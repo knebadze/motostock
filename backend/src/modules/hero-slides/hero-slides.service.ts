@@ -17,6 +17,11 @@ import type {
 // admin-typed (buttonLink), DISCOUNT's link is always computed instead (see
 // discountCategoryId/discountProductBrandId).
 const TYPES_WITH_BUTTON_LABEL = new Set<HeroSlideTypeInput>(["CTA", "DISCOUNT"]);
+// Types that may carry a button at all: the required ones above, plus
+// POSTER, whose button is optional (label + link both set, or neither).
+const TYPES_ALLOWING_BUTTON_LABEL = new Set<HeroSlideTypeInput>(["CTA", "DISCOUNT", "POSTER"]);
+// Types whose button link is admin-typed (DISCOUNT's is always computed).
+const TYPES_WITH_BUTTON_LINK = new Set<HeroSlideTypeInput>(["CTA", "POSTER"]);
 
 export type HeroSlideRow = {
   id: number;
@@ -54,6 +59,8 @@ export type HeroSlideRow = {
   } | null;
   textPosition: HeroSlideTextPositionInput;
   verticalPosition: HeroSlideVerticalPositionInput;
+  textColor: string | null;
+  overlayOpacity: number;
   isActive: boolean;
   sortOrder: number;
   createdAt: Date;
@@ -140,6 +147,8 @@ export function toResponse(row: HeroSlideRow) {
       : null,
     textPosition: row.textPosition,
     verticalPosition: row.verticalPosition,
+    textColor: row.textColor,
+    overlayOpacity: row.overlayOpacity,
     // The isActive column is the admin's own manual on/off toggle — it knows
     // nothing about a linked campaign's own end date. A campaign-linked
     // slide the admin never bothered to turn off should still stop showing
@@ -169,6 +178,22 @@ function assertButtonLabelPresent(
 function assertButtonLinkPresent(buttonLink: string | null | undefined) {
   if (!buttonLink || !buttonLink.trim()) {
     throw new ApiError(400, "CTA ტიპის სლაიდისთვის სავალდებულოა ღილაკის ბმული");
+  }
+}
+
+// POSTER's button is optional, but half a button isn't: a label with no link
+// (or a link with no label) is rejected rather than silently dropped.
+function assertPosterButtonComplete(
+  buttonLabel: { ka: string; en: string; ru: string } | null | undefined,
+  buttonLink: string | null | undefined,
+) {
+  const hasLabel = Boolean(buttonLabel);
+  const hasLink = Boolean(buttonLink && buttonLink.trim());
+  if (hasLabel && !hasLink) {
+    throw new ApiError(400, "ღილაკის ჩვენებისთვის სავალდებულოა ღილაკის ბმული");
+  }
+  if (hasLink && !hasLabel) {
+    throw new ApiError(400, "სავალდებულოა ღილაკის ტექსტი (სამივე ენაზე)");
   }
 }
 
@@ -218,6 +243,9 @@ export async function createHeroSlide(input: CreateHeroSlideInput) {
   if (input.type === "CTA") {
     assertButtonLinkPresent(input.buttonLink);
   }
+  if (input.type === "POSTER") {
+    assertPosterButtonComplete(input.buttonLabel, input.buttonLink);
+  }
   if (input.type === "DISCOUNT") {
     await assertDiscountTargetsExist(input.discountCategoryId, input.discountProductBrandId);
   }
@@ -230,15 +258,17 @@ export async function createHeroSlide(input: CreateHeroSlideInput) {
     subtitleKa: input.subtitle?.ka ?? null,
     subtitleEn: input.subtitle?.en ?? null,
     subtitleRu: input.subtitle?.ru ?? null,
-    buttonLabelKa: TYPES_WITH_BUTTON_LABEL.has(input.type) ? (input.buttonLabel?.ka ?? null) : null,
-    buttonLabelEn: TYPES_WITH_BUTTON_LABEL.has(input.type) ? (input.buttonLabel?.en ?? null) : null,
-    buttonLabelRu: TYPES_WITH_BUTTON_LABEL.has(input.type) ? (input.buttonLabel?.ru ?? null) : null,
-    buttonLink: input.type === "CTA" ? (input.buttonLink ?? null) : null,
+    buttonLabelKa: TYPES_ALLOWING_BUTTON_LABEL.has(input.type) ? (input.buttonLabel?.ka ?? null) : null,
+    buttonLabelEn: TYPES_ALLOWING_BUTTON_LABEL.has(input.type) ? (input.buttonLabel?.en ?? null) : null,
+    buttonLabelRu: TYPES_ALLOWING_BUTTON_LABEL.has(input.type) ? (input.buttonLabel?.ru ?? null) : null,
+    buttonLink: TYPES_WITH_BUTTON_LINK.has(input.type) ? (input.buttonLink?.trim() || null) : null,
     discountCategoryId: input.type === "DISCOUNT" ? (input.discountCategoryId ?? null) : null,
     discountProductBrandId:
       input.type === "DISCOUNT" ? (input.discountProductBrandId ?? null) : null,
     textPosition: input.textPosition ?? "LEFT",
     verticalPosition: input.verticalPosition ?? "BOTTOM",
+    textColor: input.textColor ?? null,
+    overlayOpacity: input.overlayOpacity ?? 70,
     isActive: input.isActive ?? true,
   });
   return toResponse(row);
@@ -264,6 +294,16 @@ export async function updateHeroSlide(id: number, input: UpdateHeroSlideInput) {
   if (effectiveType === "CTA") {
     const buttonLink = input.buttonLink !== undefined ? input.buttonLink : existing.buttonLink;
     assertButtonLinkPresent(buttonLink);
+  }
+  if (effectiveType === "POSTER") {
+    const buttonLabel =
+      input.buttonLabel !== undefined
+        ? input.buttonLabel
+        : existing.buttonLabelKa != null
+          ? { ka: existing.buttonLabelKa, en: existing.buttonLabelEn as string, ru: existing.buttonLabelRu as string }
+          : null;
+    const buttonLink = input.buttonLink !== undefined ? input.buttonLink : existing.buttonLink;
+    assertPosterButtonComplete(buttonLabel, buttonLink);
   }
   if (effectiveType === "DISCOUNT") {
     const discountCategoryId =
@@ -294,7 +334,7 @@ export async function updateHeroSlide(id: number, input: UpdateHeroSlideInput) {
           buttonLabelRu: input.buttonLabel?.ru ?? null,
         }
       : {}),
-    ...(input.buttonLink !== undefined ? { buttonLink: input.buttonLink ?? null } : {}),
+    ...(input.buttonLink !== undefined ? { buttonLink: input.buttonLink?.trim() || null } : {}),
     ...(input.discountCategoryId !== undefined
       ? { discountCategoryId: input.discountCategoryId }
       : {}),
@@ -303,13 +343,15 @@ export async function updateHeroSlide(id: number, input: UpdateHeroSlideInput) {
       : {}),
     ...(input.textPosition !== undefined ? { textPosition: input.textPosition } : {}),
     ...(input.verticalPosition !== undefined ? { verticalPosition: input.verticalPosition } : {}),
+    ...(input.textColor !== undefined ? { textColor: input.textColor } : {}),
+    ...(input.overlayOpacity !== undefined ? { overlayOpacity: input.overlayOpacity } : {}),
     ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
     // Clear fields that don't belong to the effective type — placed last so
     // they win over the conditional spreads above.
-    ...(TYPES_WITH_BUTTON_LABEL.has(effectiveType)
+    ...(TYPES_ALLOWING_BUTTON_LABEL.has(effectiveType)
       ? {}
       : { buttonLabelKa: null, buttonLabelEn: null, buttonLabelRu: null }),
-    ...(effectiveType === "CTA" ? {} : { buttonLink: null }),
+    ...(TYPES_WITH_BUTTON_LINK.has(effectiveType) ? {} : { buttonLink: null }),
     ...(effectiveType === "DISCOUNT" ? {} : { discountCategoryId: null, discountProductBrandId: null }),
   });
   return toResponse(row);

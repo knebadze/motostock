@@ -19396,6 +19396,10 @@ export interface components {
             textPosition?: "LEFT" | "CENTER" | "RIGHT";
             /** @enum {string} */
             verticalPosition?: "TOP" | "MIDDLE" | "BOTTOM";
+            /** @example #ffdc00 */
+            textColor?: string | null;
+            /** @example 70 */
+            overlayOpacity?: number;
             isActive?: boolean;
         };
         UpdateHeroSlideInput: {
@@ -19430,6 +19434,10 @@ export interface components {
             textPosition?: "LEFT" | "CENTER" | "RIGHT";
             /** @enum {string} */
             verticalPosition?: "TOP" | "MIDDLE" | "BOTTOM";
+            /** @example #ffdc00 */
+            textColor?: string | null;
+            /** @example 70 */
+            overlayOpacity?: number;
             isActive?: boolean;
         };
         ReorderHeroSlidesInput: {
@@ -19499,6 +19507,8 @@ export interface components {
             textPosition: "LEFT" | "CENTER" | "RIGHT";
             /** @enum {string} */
             verticalPosition: "TOP" | "MIDDLE" | "BOTTOM";
+            textColor: string | null;
+            overlayOpacity: number;
             isActive: boolean;
             sortOrder: number;
             /** Format: date-time */

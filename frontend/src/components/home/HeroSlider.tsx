@@ -17,6 +17,7 @@ import { VEHICLE_ROOT_CATEGORY_SLUG } from "@/lib/categories-tree";
 import { formatDate } from "@/lib/format";
 import { VehicleSearchForm } from "./VehicleSearchForm";
 import { CategorySearchForm } from "./CategorySearchForm";
+import { DEFAULT_HERO_TEXT_COLOR, heroOverlayBackground } from "@/lib/hero-slide-style";
 
 const AUTOPLAY_MS = 6000;
 // Minimum horizontal drag distance (px) before a touch gesture counts as a
@@ -187,7 +188,7 @@ export function HeroSlider({
       onFocusCapture={() => setFocusHoldIndex(index)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className={`relative w-full overflow-hidden border-b border-border sm:aspect-video sm:min-h-0 lg:aspect-21/9 lg:max-h-130 ${
+      className={`relative w-full overflow-hidden border-b border-border sm:aspect-video sm:min-h-0 lg:aspect-21/9 lg:max-h-120 ${
         hasFormSlide ? "min-h-[34rem]" : "aspect-4/3"
       }`}
     >
@@ -216,7 +217,10 @@ export function HeroSlider({
           label, deliberately not rendered here. */}
       {slide.type !== "POSTER" && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+          <div
+            className="absolute inset-0"
+            style={{ background: heroOverlayBackground(slide.overlayOpacity) }}
+          />
 
           <div
             className={`${isFormSlide ? "relative min-h-[34rem] sm:absolute sm:min-h-0" : "absolute"} inset-0 flex flex-col px-4 py-8 sm:px-8 sm:py-12 lg:px-16 ${VERTICAL_POSITION_CLASSES[slide.verticalPosition]}`}
@@ -228,7 +232,10 @@ export function HeroSlider({
                   stable <h1> (see [locale]/page.tsx), since this per-slide
                   heading is conditional (absent entirely for POSTER slides)
                   and changes with whichever slide is currently showing. */}
-              <h2 className="max-w-2xl text-2xl font-extrabold tracking-tight text-white sm:text-5xl">
+              <h2
+                className="max-w-2xl text-2xl font-extrabold tracking-tight sm:text-5xl"
+                style={{ color: slide.textColor ?? DEFAULT_HERO_TEXT_COLOR }}
+              >
                 {slide.title[locale]}
               </h2>
               {slide.type === "DISCOUNT" && slide.bulkDiscountEvent && (
@@ -252,7 +259,12 @@ export function HeroSlider({
                 </span>
               )}
               {slide.subtitle && (
-                <p className="max-w-xl text-base text-white/90 sm:text-lg">{slide.subtitle[locale]}</p>
+                <p
+                  className="max-w-xl text-base opacity-90 sm:text-lg"
+                  style={{ color: slide.textColor ?? DEFAULT_HERO_TEXT_COLOR }}
+                >
+                  {slide.subtitle[locale]}
+                </p>
               )}
 
               {slide.type === "CTA" && slide.buttonLabel && slide.buttonLink && (
@@ -280,6 +292,24 @@ export function HeroSlider({
             </div>
           </div>
         </>
+      )}
+
+      {/* POSTER's optional button — the image already carries its own text,
+          so this is just the button (no overlay, title or subtitle), placed
+          by the same horizontal/vertical position settings. */}
+      {slide.type === "POSTER" && slide.buttonLabel && slide.buttonLink && (
+        <div
+          className={`absolute inset-0 flex flex-col px-4 py-8 sm:px-8 sm:py-12 lg:px-16 ${VERTICAL_POSITION_CLASSES[slide.verticalPosition]}`}
+        >
+          <div className={`mx-auto flex w-full max-w-6xl flex-col ${TEXT_POSITION_CLASSES[slide.textPosition]}`}>
+            <Link
+              href={slide.buttonLink}
+              className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg transition-colors hover:bg-primary-hover"
+            >
+              {slide.buttonLabel[locale]}
+            </Link>
+          </div>
+        </div>
       )}
 
       {slides.length > 1 && (

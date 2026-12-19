@@ -33,6 +33,7 @@ import {
 } from "@/lib/validation/hero-slides";
 import { getFieldErrors, type FieldErrors } from "@/lib/validation/common";
 import { uploadFailedMessage } from "@/lib/upload-error";
+import { DEFAULT_HERO_OVERLAY_OPACITY, DEFAULT_HERO_TEXT_COLOR, heroOverlayBackground } from "@/lib/hero-slide-style";
 
 const TEXT_POSITION_OPTIONS: { value: HeroSlideTextPosition; label: string }[] = [
   { value: "LEFT", label: "მარცხნივ" },
@@ -54,6 +55,20 @@ function CharCount({ value, max }: { value: string; max: number }) {
     </span>
   );
 }
+
+// Text color swatches: white (default) and the brand yellow first, then a
+// few that stay readable over a darkened photo. "სხვა ფერი" (the native
+// color input) covers anything else.
+const TEXT_COLOR_PALETTE = [
+  { value: "#ffffff", label: "თეთრი (ნაგულისხმევი)" },
+  { value: "#ffdc00", label: "ყვითელი (ლოგოს ფერი)" },
+  { value: "#e4e6ea", label: "ღია ნაცრისფერი" },
+  { value: "#0f172a", label: "შავი" },
+  { value: "#f87171", label: "წითელი" },
+  { value: "#fb923c", label: "ნარინჯისფერი" },
+  { value: "#4ade80", label: "მწვანე" },
+  { value: "#38bdf8", label: "ცისფერი" },
+];
 
 export function HeroSlideFormModal({
   open,
@@ -96,6 +111,12 @@ export function HeroSlideFormModal({
     slide?.verticalPosition ?? "BOTTOM",
   );
   const [isActive, setIsActive] = useState(slide?.isActive ?? true);
+  // POSTER's button is optional — on when an existing poster already has one.
+  const [posterButton, setPosterButton] = useState(slide?.type === "POSTER" && slide.buttonLabel != null);
+  // null = default white (stored as null, so a later change of the default
+  // still applies to slides nobody recolored).
+  const [textColor, setTextColor] = useState<string | null>(slide?.textColor ?? null);
+  const [overlayOpacity, setOverlayOpacity] = useState(slide?.overlayOpacity ?? DEFAULT_HERO_OVERLAY_OPACITY);
   const { file: imageFile, previewUrl, onChange: handleImageChange } = useFileUploadPreview(
     resolveMediaUrl(slide?.imageUrl ?? null),
   );
@@ -114,6 +135,12 @@ export function HeroSlideFormModal({
     ...productBrands.map((brand) => ({ value: String(brand.id), label: brand.name })),
   ];
 
+  // Which button fields apply: CTA/DISCOUNT always have a button, POSTER
+  // only when switched on; the link is typed for CTA and POSTER (DISCOUNT's
+  // is computed).
+  const hasButton = type === "CTA" || type === "DISCOUNT" || (type === "POSTER" && posterButton);
+  const hasButtonLink = type === "CTA" || (type === "POSTER" && posterButton);
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
@@ -127,6 +154,7 @@ export function HeroSlideFormModal({
       buttonLabelEn,
       buttonLabelRu,
       buttonLink,
+      posterButton,
     });
     if (!result.success) {
       setErrors(getFieldErrors(result.error));
@@ -144,17 +172,18 @@ export function HeroSlideFormModal({
         subtitle: hasSubtitle
           ? { ka: subtitleKa.trim(), en: subtitleEn.trim(), ru: subtitleRu.trim() }
           : null,
-        buttonLabel:
-          type === "CTA" || type === "DISCOUNT"
-            ? { ka: buttonLabelKa.trim(), en: buttonLabelEn.trim(), ru: buttonLabelRu.trim() }
-            : null,
-        buttonLink: type === "CTA" ? buttonLink.trim() : null,
+        buttonLabel: hasButton
+          ? { ka: buttonLabelKa.trim(), en: buttonLabelEn.trim(), ru: buttonLabelRu.trim() }
+          : null,
+        buttonLink: hasButtonLink ? buttonLink.trim() : null,
         discountCategoryId:
           type === "DISCOUNT" && discountCategoryId ? Number(discountCategoryId) : null,
         discountProductBrandId:
           type === "DISCOUNT" && discountProductBrandId ? Number(discountProductBrandId) : null,
         textPosition,
         verticalPosition,
+        textColor,
+        overlayOpacity,
         isActive,
       };
 
@@ -248,11 +277,11 @@ export function HeroSlideFormModal({
             <FieldError message={errors["title.ru"]} />
           </div>
 
-          {type !== "POSTER" && (
+          {(type !== "POSTER" || posterButton) && (
             <>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="hero-text-position" className="text-sm font-medium">
-                  ტექსტის ჰორიზონტალური პოზიცია
+                  {type === "POSTER" ? "ღილაკის ჰორიზონტალური პოზიცია" : "ტექსტის ჰორიზონტალური პოზიცია"}
                 </label>
                 <Select
                   id="hero-text-position"
@@ -263,7 +292,7 @@ export function HeroSlideFormModal({
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="hero-vertical-position" className="text-sm font-medium">
-                  ტექსტის ვერტიკალური პოზიცია
+                  {type === "POSTER" ? "ღილაკის ვერტიკალური პოზიცია" : "ტექსტის ვერტიკალური პოზიცია"}
                 </label>
                 <Select
                   id="hero-vertical-position"
@@ -326,7 +355,14 @@ export function HeroSlideFormModal({
           </div>
         )}
 
-        {(type === "CTA" || type === "DISCOUNT") && (
+        {type === "POSTER" && (
+          <label className="flex items-center gap-3 text-sm font-medium">
+            <Toggle checked={posterButton} onChange={setPosterButton} />
+            ღილაკის ჩვენება სურათზე
+          </label>
+        )}
+
+        {hasButton && (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
@@ -378,7 +414,7 @@ export function HeroSlideFormModal({
                 <FieldError message={errors.buttonLabelRu} />
               </div>
 
-              {type === "CTA" && (
+              {hasButtonLink && (
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="hero-button-link" className="text-sm font-medium">
                     ღილაკის ბმული *
@@ -438,7 +474,9 @@ export function HeroSlideFormModal({
             ფონური სურათი
           </label>
           <p className="text-xs text-muted-foreground">
-            რეკომენდებული ზომა: 1920×800px (თანაფარდობა ~21:9), მაქს. 5MB, ფორმატი: jpg/png/webp.
+            რეკომენდებული ზომა: 1920×480px (თანაფარდობა 4:1 — ზუსტად ასე ჩანს დიდ ეკრანზე), მაქს. 5MB, ფორმატი:
+            jpg/png/webp. პატარა ეკრანებზე სურათის გვერდები იჭრება, ამიტომ ტექსტი და მთავარი ობიექტი ცენტრში,
+            ~1000px სიგანის ზოლში მოათავსეთ.
           </p>
           {previewUrl && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -452,6 +490,81 @@ export function HeroSlideFormModal({
             className="text-sm text-muted-foreground file:mr-3 file:rounded-full file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-foreground hover:file:bg-border"
           />
         </div>
+
+        {type !== "POSTER" && (
+          <div className="flex flex-col gap-4 rounded-xl border border-border p-4">
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium">ტექსტის ფერი</span>
+              <div className="flex flex-wrap items-center gap-2">
+                {TEXT_COLOR_PALETTE.map((swatch) => {
+                  const isSelected = (textColor ?? DEFAULT_HERO_TEXT_COLOR) === swatch.value;
+                  return (
+                    <button
+                      key={swatch.value}
+                      type="button"
+                      onClick={() => setTextColor(swatch.value === DEFAULT_HERO_TEXT_COLOR ? null : swatch.value)}
+                      title={swatch.label}
+                      aria-label={swatch.label}
+                      aria-pressed={isSelected}
+                      className={`size-8 rounded-full border border-border transition-shadow ${
+                        isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
+                      }`}
+                      style={{ backgroundColor: swatch.value }}
+                    />
+                  );
+                })}
+                <label
+                  className="flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-xs text-muted-foreground"
+                  title="სხვა ფერი"
+                >
+                  <input
+                    type="color"
+                    value={textColor ?? DEFAULT_HERO_TEXT_COLOR}
+                    onChange={(event) => setTextColor(event.target.value.toLowerCase())}
+                    className="size-6 cursor-pointer rounded-full border-0 bg-transparent p-0"
+                  />
+                  სხვა ფერი
+                </label>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <label htmlFor="hero-overlay-opacity" className="text-sm font-medium">
+                  სურათის ჩამუქება
+                </label>
+                <span className="text-xs text-muted-foreground">{overlayOpacity}%</span>
+              </div>
+              <input
+                id="hero-overlay-opacity"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={overlayOpacity}
+                onChange={(event) => setOverlayOpacity(Number(event.target.value))}
+                className="w-full accent-primary"
+              />
+              <p className="text-xs text-muted-foreground">
+                0% — ჩამუქების გარეშე. რაც მეტია, მით უფრო მუქია სურათი ქვემოდან და მით უკეთ იკითხება ტექსტი.
+                ნაგულისხმევი: {DEFAULT_HERO_OVERLAY_OPACITY}%.
+              </p>
+            </div>
+
+            {/* Live preview — same overlay/colors as the storefront slider. */}
+            <div className="relative flex h-40 items-end overflow-hidden rounded-lg border border-border bg-muted p-4">
+              {previewUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={previewUrl} alt="" className="absolute inset-0 size-full object-cover" />
+              )}
+              <div className="absolute inset-0" style={{ background: heroOverlayBackground(overlayOpacity) }} />
+              <div className="relative flex flex-col gap-1" style={{ color: textColor ?? DEFAULT_HERO_TEXT_COLOR }}>
+                <span className="text-lg font-extrabold tracking-tight">{titleKa.trim() || "სათაური"}</span>
+                {subtitleKa.trim() && <span className="text-sm opacity-90">{subtitleKa.trim()}</span>}
+              </div>
+            </div>
+          </div>
+        )}
 
         <label className="flex items-center gap-3 text-sm font-medium">
           <Toggle checked={isActive} onChange={setIsActive} />

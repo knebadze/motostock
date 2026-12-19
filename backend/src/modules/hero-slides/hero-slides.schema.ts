@@ -17,6 +17,13 @@ export type HeroSlideTypeInput = z.infer<typeof heroSlideTypeSchema>;
 export const heroSlideTextPositionSchema = z.enum(["LEFT", "CENTER", "RIGHT"]);
 export type HeroSlideTextPositionInput = z.infer<typeof heroSlideTextPositionSchema>;
 
+// #RRGGBB only — it's dropped straight into a CSS color on the storefront.
+const textColorSchema = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/)
+  .transform((value) => value.toLowerCase());
+const overlayOpacitySchema = z.int().min(0).max(100);
+
 export const heroSlideVerticalPositionSchema = z.enum(["TOP", "MIDDLE", "BOTTOM"]);
 export type HeroSlideVerticalPositionInput = z.infer<typeof heroSlideVerticalPositionSchema>;
 
@@ -47,11 +54,11 @@ export const createHeroSlideSchema = registry.register(
       example: { ka: "მოძებნე ნაწილები შენი ტრანსპორტის მიხედვით", en: "Find parts for your vehicle", ru: "Найдите запчасти для вашей техники" },
     }),
     subtitle: subtitleFieldSchema.nullable().optional(),
-    // CTA and DISCOUNT only — required by the service layer for those two
-    // types, ignored/cleared for every other slide type.
+    // Required for CTA and DISCOUNT, optional for POSTER (together with
+    // buttonLink), ignored/cleared for every other slide type.
     buttonLabel: buttonLabelFieldSchema.nullable().optional(),
-    // CTA-only — free-typed link. DISCOUNT's link is always computed, never
-    // stored here.
+    // CTA (required) and POSTER (optional) — free-typed link. DISCOUNT's
+    // link is always computed, never stored here.
     buttonLink: z.string().max(500).nullable().optional(),
     // DISCOUNT-only — both optional; neither set means "general discount
     // page" (/shop?onSale=true).
@@ -59,6 +66,10 @@ export const createHeroSlideSchema = registry.register(
     discountProductBrandId: z.int().positive().nullable().optional(),
     textPosition: heroSlideTextPositionSchema.optional(),
     verticalPosition: heroSlideVerticalPositionSchema.optional(),
+    // null = default white text.
+    textColor: textColorSchema.nullable().optional().openapi({ example: "#ffdc00" }),
+    // Dark overlay strength over the image, 0 (none) – 100 (strongest).
+    overlayOpacity: overlayOpacitySchema.optional().openapi({ example: 70 }),
     isActive: z.boolean().optional(),
   }),
 );
@@ -122,6 +133,8 @@ export const heroSlideResponseSchema = registry.register(
       .nullable(),
     textPosition: heroSlideTextPositionSchema,
     verticalPosition: heroSlideVerticalPositionSchema,
+    textColor: z.string().nullable(),
+    overlayOpacity: z.int(),
     isActive: z.boolean(),
     sortOrder: z.int(),
     createdAt: z.iso.datetime(),

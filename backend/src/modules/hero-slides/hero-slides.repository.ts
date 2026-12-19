@@ -22,6 +22,8 @@ type HeroSlideWriteData = {
   discountProductBrandId?: number | null;
   textPosition?: HeroSlideTextPosition;
   verticalPosition?: HeroSlideVerticalPosition;
+  textColor?: string | null;
+  overlayOpacity?: number;
   isActive?: boolean;
 };
 

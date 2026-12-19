@@ -24,12 +24,15 @@ export const heroSlideFormSchema = z
     buttonLabelEn: z.string().max(HERO_SLIDE_BUTTON_LABEL_MAX_LENGTH),
     buttonLabelRu: z.string().max(HERO_SLIDE_BUTTON_LABEL_MAX_LENGTH),
     buttonLink: z.string(),
+    // POSTER only — whether its optional button is switched on.
+    posterButton: z.boolean(),
   })
   // Button-text is required for CTA and DISCOUNT slides; CTA additionally
   // requires a hand-typed link (DISCOUNT's link is always computed) — can't
   // express either with plain per-field schemas since both depend on `type`.
   .superRefine((data, ctx) => {
-    if (TYPES_WITH_BUTTON_LABEL.has(data.type)) {
+    const posterButtonOn = data.type === "POSTER" && data.posterButton;
+    if (TYPES_WITH_BUTTON_LABEL.has(data.type) || posterButtonOn) {
       if (!data.buttonLabelKa.trim()) {
         ctx.addIssue({ code: "custom", path: ["buttonLabelKa"], message: "შეავსეთ ღილაკის ტექსტი (ქართულად)" });
       }
@@ -40,7 +43,7 @@ export const heroSlideFormSchema = z
         ctx.addIssue({ code: "custom", path: ["buttonLabelRu"], message: "შეავსეთ ღილაკის ტექსტი (რუსულად)" });
       }
     }
-    if (data.type === "CTA" && !data.buttonLink.trim()) {
+    if ((data.type === "CTA" || posterButtonOn) && !data.buttonLink.trim()) {
       ctx.addIssue({ code: "custom", path: ["buttonLink"], message: "შეავსეთ ღილაკის ბმული" });
     }
   });
