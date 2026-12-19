@@ -55,7 +55,10 @@
     "themeHeading": "Theme",
     "viewAll": "View all",
     "mainMenu": "Main menu",
-    "megaMenuHint": "Press the down arrow to open its subcategories"
+    "megaMenuHint": "Press the down arrow to open its subcategories",
+    "groupViewAll": "All products in this group",
+    "garageCardTitle": "My garage",
+    "garageCardText": "Choose your vehicle to see compatible parts."
   },
   "Shop": {
     "filtersHeading": "Filters",

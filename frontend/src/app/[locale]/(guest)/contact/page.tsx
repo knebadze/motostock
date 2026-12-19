@@ -11,6 +11,7 @@ import { siteConfig } from "@/config/site";
 import { localizedLookupName } from "@/lib/api/lookups";
 import type { CompanyInfo, WeekDay } from "@/lib/api/company-info";
 import { buildSocialMetadata } from "@/lib/share-metadata";
+import { telHref } from "@/lib/format";
 
 export async function generateMetadata({
   params,
@@ -134,7 +135,7 @@ function ContactPageView({ companyInfo }: { companyInfo: CompanyInfo }) {
 
           {companyInfo.phone && (
             <InfoCard icon={phoneIcon} label={t("phoneLabel")}>
-              <a href={`tel:${companyInfo.phone}`} className="transition-colors hover:text-primary-text">
+              <a href={telHref(companyInfo.phone)} className="transition-colors hover:text-primary-text">
                 {companyInfo.phone}
               </a>
             </InfoCard>

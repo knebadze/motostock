@@ -96,3 +96,13 @@ export function formatVehicleCatalogLabel(entry: {
   const variant = entry.variant ? ` ${entry.variant}` : "";
   return `${entry.brand.name} ${entry.model.name}${variant}${year}`;
 }
+
+// `tel:` href for a phone number as typed (e.g. "+995 (555) 12-34-56").
+// Spaces, dashes and brackets in the href make some phones' dialers
+// ignore the link or dial a mangled number — keep only digits and a
+// leading "+" so tapping it always opens the call screen.
+export function telHref(phone: string): string {
+  const trimmed = phone.trim();
+  const digits = trimmed.replace(/\D/g, "");
+  return `tel:${trimmed.startsWith("+") ? "+" : ""}${digits}`;
+}

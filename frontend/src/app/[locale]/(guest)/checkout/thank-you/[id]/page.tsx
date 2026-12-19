@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getCompanyInfoFromServer, getMyOrderFromServer } from "@/lib/api/server";
 import { localizedLookupName } from "@/lib/api/lookups";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, telHref } from "@/lib/format";
 import { noindexMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -102,7 +102,7 @@ export default async function CheckoutThankYouPage({ params }: { params: Promise
         {companyInfo.phone && (
           <p className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">
             {t("thankYouQuestions")}{" "}
-            <a href={`tel:${companyInfo.phone}`} className="font-semibold text-primary-text hover:underline">
+            <a href={telHref(companyInfo.phone)} className="font-semibold text-primary-text hover:underline">
               {companyInfo.phone}
             </a>
           </p>

@@ -21,12 +21,17 @@ import { setKnownAuthState } from "@/lib/api/auth-state";
 import { setKnownGuestFeatureStatus } from "@/lib/api/guest-feature-state";
 import { COMPARE_COUNT_CHANGED_EVENT, WISHLIST_COUNT_CHANGED_EVENT, setKnownCount } from "@/lib/badge-count-events";
 import type { GuestFeatureStatus } from "@/lib/api/server";
-import { formatShortName } from "@/lib/format";
+import { formatShortName, telHref } from "@/lib/format";
 import type { HeaderCategory } from "@/lib/api/categories";
 
 import type { CompanyInfo } from "@/lib/api/company-info";
 
 const MEGA_MENU_CLOSE_DELAY_MS = 150;
+// A top-level category with more direct children than this (e.g.
+// "სათადარიგო ნაწილები") gets the two-pane mega menu — its children as a
+// list on the left, the hovered one's own children on the right — instead
+// of every group laid out at once, which grew too tall to fit on screen.
+const SPLIT_MEGA_MENU_MIN_CHILDREN = 10;
 
 // Kept in brand color (independent of the surrounding link's muted/hover
 // text color) so they read as small badges against the label text instead
@@ -47,7 +52,7 @@ const phoneIcon = (
   </span>
 );
 
-const mailIcon = (
+const locationPinIcon = (
   <span className="text-primary-text">
     <svg
       viewBox="0 0 24 24"
@@ -58,8 +63,8 @@ const mailIcon = (
       strokeLinejoin="round"
       className="size-4"
     >
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="m2 7 8.9 6.2a2 2 0 0 0 2.2 0L22 7" />
+      <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" />
+      <circle cx="12" cy="9.5" r="2.5" />
     </svg>
   </span>
 );
@@ -80,6 +85,24 @@ function buildMegaMenuGroups(root: HeaderCategory, childrenOf: (id: number) => H
     .map((child) => ({ heading: child, items: childrenOf(child.id) }));
   return leaves.length > 0 ? [{ heading: null, items: leaves }, ...groups] : groups;
 }
+
+const garageIcon = (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="size-7 shrink-0"
+    aria-hidden
+  >
+    <path d="M3 21V9l9-5 9 5v12" />
+    <path d="M7 21v-9h10v9" />
+    <path d="M7 15h10M7 18h10" />
+  </svg>
+);
 
 const chevronRightIcon = (
   <svg
@@ -130,6 +153,9 @@ export function Header({
     triggerRef: accountMenuTriggerRef,
   } = usePopoverMenu({ arrowNav: true });
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null);
+  // Two-pane mega menu: which of the open category's children is shown on
+  // the right (null = its first child).
+  const [activeMegaGroupId, setActiveMegaGroupId] = useState<number | null>(null);
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Mobile menu drill-down: the stack of category ids the visitor has
   // tapped into (empty = the main menu). Reset whenever the menu is opened.
@@ -172,8 +198,17 @@ export function Header({
     { href: companyInfo?.youtubeUrl, icon: youtubeIcon, label: "YouTube" },
     { href: companyInfo?.tiktokUrl, icon: tiktokIcon, label: "TikTok" },
   ].filter((social): social is { href: string; icon: typeof facebookIcon; label: string } => Boolean(social.href));
+  // Icon-only "where we are" link — the contact page's map, or just the
+  // page when no coordinates are set (the map only renders with them).
+  const locationHref =
+    companyInfo?.latitude != null && companyInfo?.longitude != null ? "/contact#map" : "/contact";
   const activeCategory = categories.find((category) => category.id === activeCategoryId) ?? null;
   const megaMenuGroups = activeCategory ? buildMegaMenuGroups(activeCategory, childrenOf) : [];
+  const activeCategoryChildren = activeCategory ? childrenOf(activeCategory.id) : [];
+  const isSplitMegaMenu = activeCategoryChildren.length > SPLIT_MEGA_MENU_MIN_CHILDREN;
+  const activeMegaGroup = isSplitMegaMenu
+    ? (activeCategoryChildren.find((child) => child.id === activeMegaGroupId) ?? activeCategoryChildren[0])
+    : null;
   const mobileCategory =
     mobileCategoryPath.length > 0
       ? (categories.find((category) => category.id === mobileCategoryPath[mobileCategoryPath.length - 1]) ?? null)
@@ -226,6 +261,7 @@ export function Header({
 
   function openMegaMenu(categoryId: number) {
     cancelMegaMenuClose();
+    if (categoryId !== activeCategoryId) setActiveMegaGroupId(null);
     setActiveCategoryId(categoryId);
   }
 
@@ -285,22 +321,21 @@ export function Header({
           <div className="flex items-center gap-4">
             {companyInfo?.phone && (
               <a
-                href={`tel:${companyInfo.phone}`}
+                href={telHref(companyInfo.phone)}
                 className="flex items-center gap-1.5 transition-colors hover:text-primary-text"
               >
                 {phoneIcon}
                 {companyInfo.phone}
               </a>
             )}
-            {companyInfo?.email && (
-              <a
-                href={`mailto:${companyInfo.email}`}
-                className="flex items-center gap-1.5 transition-colors hover:text-primary-text"
-              >
-                {mailIcon}
-                {companyInfo.email}
-              </a>
-            )}
+            <Link
+              href={locationHref}
+              aria-label={tFooter("locationLabel")}
+              title={tFooter("locationLabel")}
+              className="flex items-center transition-opacity hover:opacity-70"
+            >
+              {locationPinIcon}
+            </Link>
             {socialLinks.length > 0 && (
               <>
                 <span className="h-3.5 w-px bg-border" aria-hidden />
@@ -323,9 +358,6 @@ export function Header({
           </div>
           <div className="flex items-center gap-3">
             <nav className="flex items-center gap-4">
-              <Link href="/service" className="transition-colors hover:text-primary-text">
-                {tFooter("serviceTitle")}
-              </Link>
               <Link href="/about" className="transition-colors hover:text-primary-text">
                 {tFooter("aboutUs")}
               </Link>
@@ -462,20 +494,30 @@ export function Header({
               )}
             </div>
           ) : (
-            <div className="hidden items-center gap-2 lg:flex">
-              <Link
-                href="/register"
-                className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary-text"
+            // One icon-only "My account" entry for guests, styled like the
+            // cart/wishlist buttons next to it — the login page links on to
+            // registration, so a separate sign-up button isn't needed.
+            <Link
+              href="/login"
+              aria-label={tHeader("myAccount")}
+              title={tHeader("myAccount")}
+              className="hidden size-9 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:border-primary hover:text-primary-text sm:size-10 lg:flex"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-5"
+                aria-hidden
               >
-                {tHeader("register")}
-              </Link>
-              <Link
-                href="/login"
-                className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-              >
-                {tHeader("login")}
-              </Link>
-            </div>
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" />
+              </svg>
+            </Link>
           )}
 
           <button
@@ -578,6 +620,20 @@ export function Header({
               </div>
             );
           })}
+          {/* Workshop — last item of the category row, no dropdown. */}
+          <div onMouseEnter={scheduleMegaMenuClose}>
+            <Link
+              href="/service"
+              onFocus={scheduleMegaMenuClose}
+              className={`flex h-11 items-center border-b-2 px-3 text-sm font-semibold transition-colors ${
+                pathname === "/service"
+                  ? "border-primary text-primary-text"
+                  : "border-transparent text-foreground hover:text-primary-text"
+              }`}
+            >
+              {tFooter("serviceTitle")}
+            </Link>
+          </div>
         </div>
       </nav>
 
@@ -603,52 +659,125 @@ export function Header({
                 </Link>
               </div>
 
-              {/* Groups flow top-to-bottom through up to 4 columns; a
-                  category with a single list (only leaf children) spreads
-                  that list over 3 columns instead. */}
-              <div
-                className="gap-x-10"
-                style={{
-                  columnCount: megaMenuGroups.length === 1 ? 1 : Math.min(megaMenuGroups.length, 4),
-                }}
-              >
-                {megaMenuGroups.map((group) => {
-                  const heading = group.heading ?? activeCategory;
-                  return (
-                    <div key={heading.id} className="mb-7 break-inside-avoid">
-                      <Link
-                        href={`/${heading.slug}`}
-                        onClick={() => setActiveCategoryId(null)}
-                        className="mb-2.5 block text-xs font-bold uppercase tracking-wider text-foreground transition-colors hover:text-primary-text"
-                      >
-                        {heading.name}
-                      </Link>
-                      <ul
-                        className={`flex flex-col gap-1.5 ${megaMenuGroups.length === 1 ? "columns-3 gap-x-10 [&>li]:mb-1.5 [&>li]:break-inside-avoid" : ""}`}
-                        style={megaMenuGroups.length === 1 ? { display: "block" } : undefined}
-                      >
-                        {group.items.map((item) => {
-                          // The menu stops at this level (category → group →
-                          // item): anything deeper (e.g. the sensor types under
-                          // "სენსორები") is picked on that category's page via
-                          // its subcategory filter, not listed here.
-                          return (
-                            <li key={item.id}>
-                              <Link
-                                href={`/${item.slug}`}
-                                onClick={() => setActiveCategoryId(null)}
-                                className="text-sm text-muted-foreground transition-colors hover:text-primary-text"
-                              >
-                                {item.name}
-                              </Link>
-                            </li>
-                          );
-                        })}
+              {isSplitMegaMenu && activeMegaGroup ? (
+                <div className="flex gap-8">
+                  <ul className="flex w-72 shrink-0 flex-col gap-0.5 border-r border-border pr-6">
+                    {activeCategoryChildren.map((child) => {
+                      const isSelected = child.id === activeMegaGroup.id;
+                      return (
+                        <li key={child.id}>
+                          <Link
+                            href={`/${child.slug}`}
+                            onClick={() => setActiveCategoryId(null)}
+                            onMouseEnter={() => setActiveMegaGroupId(child.id)}
+                            onFocus={() => setActiveMegaGroupId(child.id)}
+                            aria-current={isSelected ? "true" : undefined}
+                            className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                              isSelected
+                                ? "bg-primary/70 font-semibold text-primary-foreground [&_svg]:text-current"
+                                : "text-foreground hover:bg-muted"
+                            }`}
+                          >
+                            <span className="min-w-0">{child.name}</span>
+                            {childrenOf(child.id).length > 0 && chevronRightIcon}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2.5 text-base font-bold text-foreground">
+                      <span className="h-5 w-1 shrink-0 rounded-full bg-primary" aria-hidden />
+                      {activeMegaGroup.name}
+                    </p>
+                    {childrenOf(activeMegaGroup.id).length > 0 && (
+                      <ul className="mt-5 grid grid-cols-2 gap-x-10 gap-y-3">
+                        {childrenOf(activeMegaGroup.id).map((item) => (
+                          <li key={item.id}>
+                            <Link
+                              href={`/${item.slug}`}
+                              onClick={() => setActiveCategoryId(null)}
+                              className="text-sm text-muted-foreground transition-colors hover:text-primary-text"
+                            >
+                              {item.name}
+                            </Link>
+                          </li>
+                        ))}
                       </ul>
-                    </div>
-                  );
-                })}
-              </div>
+                    )}
+                    <Link
+                      href={`/${activeMegaGroup.slug}`}
+                      onClick={() => setActiveCategoryId(null)}
+                      className="mt-7 inline-block text-sm font-bold text-foreground transition-colors hover:text-primary-text"
+                    >
+                      {tHeader("groupViewAll")} →
+                    </Link>
+
+                    {/* Garage prompt — compatible parts are filtered by the
+                        visitor's vehicles (guests land on login first). */}
+                    <Link
+                      href="/account/garage"
+                      onClick={() => setActiveCategoryId(null)}
+                      className="mt-6 flex flex-col gap-3 rounded-2xl bg-muted p-6 transition-colors hover:bg-border/60"
+                    >
+                      <span className="flex items-center gap-3 text-sm font-bold text-foreground">
+                        {garageIcon}
+                        {tHeader("garageCardTitle")}
+                      </span>
+                      <span className="text-sm text-foreground">{tHeader("garageCardText")}</span>
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                // Groups flow top-to-bottom through up to 4 columns; a
+                // category with a single list (only leaf children) spreads
+                // that list over 3 columns instead.
+                <div
+                  className="gap-x-10"
+                  style={{
+                    columnCount: megaMenuGroups.length === 1 ? 1 : Math.min(megaMenuGroups.length, 4),
+                  }}
+                >
+                  {megaMenuGroups.map((group) => {
+                    const heading = group.heading ?? activeCategory;
+                    return (
+                      <div key={heading.id} className="mb-7 break-inside-avoid">
+                        <Link
+                          href={`/${heading.slug}`}
+                          onClick={() => setActiveCategoryId(null)}
+                          className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground transition-colors hover:text-primary-text"
+                        >
+                          <span className="h-4 w-1 shrink-0 rounded-full bg-primary" aria-hidden />
+                          {heading.name}
+                        </Link>
+                        <ul
+                          className={`flex flex-col gap-1.5 ${megaMenuGroups.length === 1 ? "columns-3 gap-x-10 [&>li]:mb-1.5 [&>li]:break-inside-avoid" : ""}`}
+                          style={megaMenuGroups.length === 1 ? { display: "block" } : undefined}
+                        >
+                          {group.items.map((item) => {
+                            // The menu stops at this level (category → group →
+                            // item): anything deeper (e.g. the sensor types under
+                            // "სენსორები") is picked on that category's page via
+                            // its subcategory filter, not listed here.
+                            return (
+                              <li key={item.id}>
+                                <Link
+                                  href={`/${item.slug}`}
+                                  onClick={() => setActiveCategoryId(null)}
+                                  className="text-sm text-muted-foreground transition-colors hover:text-primary-text"
+                                >
+                                  {item.name}
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Promo tile — the category's menu image (Category.menuImageUrl,
@@ -827,16 +956,17 @@ export function Header({
                       </Link>
                     );
                   })}
-
-                  <div className="my-2 border-t border-border" />
-
                   <Link
                     href="/service"
                     onClick={() => setIsOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-foreground transition-colors hover:bg-muted hover:text-primary-text"
+                    className={`rounded-lg px-3 py-3 transition-colors hover:bg-muted hover:text-primary-text ${
+                      pathname === "/service" ? "text-primary-text" : "text-foreground"
+                    }`}
                   >
                     {tFooter("serviceTitle")}
                   </Link>
+
+                  <div className="my-2 border-t border-border" />
 
                   <Link
                     href="/about"
@@ -935,63 +1065,52 @@ export function Header({
                       </button>
                     </>
                   ) : (
-                    <>
-                      <Link
-                        href="/register"
-                        onClick={() => setIsOpen(false)}
-                        className="mt-2 rounded-lg border border-border px-3 py-2.5 text-center font-semibold text-foreground transition-colors hover:bg-muted hover:text-primary-text"
-                      >
-                        {tHeader("register")}
-                      </Link>
-                      <Link
-                        href="/login"
-                        onClick={() => setIsOpen(false)}
-                        className="rounded-full bg-primary px-4 py-2.5 text-center font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-                      >
-                        {tHeader("login")}
-                      </Link>
-                    </>
+                    <Link
+                      href="/login"
+                      onClick={() => setIsOpen(false)}
+                      className="mt-2 rounded-full bg-primary px-4 py-2.5 text-center font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+                    >
+                      {tHeader("myAccount")}
+                    </Link>
                   )}
 
-                  {(companyInfo?.phone || companyInfo?.email || socialLinks.length > 0) && (
+                  {companyInfo && (
                     <div className="mt-4 flex flex-col gap-1 border-t border-border pt-4">
                       <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         {tFooter("contactTitle")}
                       </p>
                       {companyInfo?.phone && (
                         <a
-                          href={`tel:${companyInfo.phone}`}
+                          href={telHref(companyInfo.phone)}
                           className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-foreground transition-colors hover:bg-muted hover:text-primary-text"
                         >
                           {phoneIcon}
                           {companyInfo.phone}
                         </a>
                       )}
-                      {companyInfo?.email && (
-                        <a
-                          href={`mailto:${companyInfo.email}`}
-                          className="flex min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-foreground transition-colors hover:bg-muted hover:text-primary-text"
+                      <div className="mt-2 flex items-center gap-2 px-3">
+                        <Link
+                          href={locationHref}
+                          onClick={() => setIsOpen(false)}
+                          aria-label={tFooter("locationLabel")}
+                          title={tFooter("locationLabel")}
+                          className="flex size-9 items-center justify-center rounded-full border border-border transition-colors hover:border-primary"
                         >
-                          {mailIcon}
-                          <span className="truncate">{companyInfo.email}</span>
-                        </a>
-                      )}
-                      {socialLinks.length > 0 && (
-                        <div className="mt-2 flex items-center gap-2 px-3">
-                          {socialLinks.map((social) => (
-                            <a
-                              key={social.label}
-                              href={social.href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={social.label}
-                              className="flex size-9 items-center justify-center rounded-full border border-border text-primary-text transition-colors hover:border-primary [&>svg]:size-4"
-                            >
-                              {social.icon}
-                            </a>
-                          ))}
-                        </div>
-                      )}
+                          {locationPinIcon}
+                        </Link>
+                        {socialLinks.map((social) => (
+                          <a
+                            key={social.label}
+                            href={social.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={social.label}
+                            className="flex size-9 items-center justify-center rounded-full border border-border text-primary-text transition-colors hover:border-primary [&>svg]:size-4"
+                          >
+                            {social.icon}
+                          </a>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </nav>

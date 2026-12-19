@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Modal } from "@/components/shared/Modal";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, telHref } from "@/lib/format";
 import { createOrderRequest, type OrderRequest, type OrderRequestType } from "@/lib/api/orders";
 
 const CANCELLABLE_STATUS_KEYS = new Set(["PENDING", "CONFIRMED"]);
@@ -79,7 +79,7 @@ export function OrderRequestPanel({
       {shopPhone ? (
         <>
           {t("requestContactNoteWithPhone")}{" "}
-          <a href={`tel:${shopPhone}`} className="font-semibold text-primary-text hover:underline">
+          <a href={telHref(shopPhone)} className="font-semibold text-primary-text hover:underline">
             {shopPhone}
           </a>
         </>

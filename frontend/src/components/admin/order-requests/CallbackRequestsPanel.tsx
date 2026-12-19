@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { ApiRequestError } from "@/lib/api/client";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, telHref } from "@/lib/format";
 import {
   listCallbackRequests,
   resolveCallbackRequest,
@@ -50,7 +50,7 @@ function CallbackCard({
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">მომხმარებელი</p>
           <p className="mt-1 text-foreground">{request.name}</p>
-          <a href={`tel:${request.phone}`} className="block font-medium text-primary-text hover:underline">
+          <a href={telHref(request.phone)} className="block font-medium text-primary-text hover:underline">
             {request.phone}
           </a>
           {request.preferredTime && (

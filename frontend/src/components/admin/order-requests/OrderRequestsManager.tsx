@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ApiRequestError } from "@/lib/api/client";
-import { formatDateTime, formatPrice } from "@/lib/format";
+import { formatDateTime, formatPrice, telHref } from "@/lib/format";
 import { Select } from "@/components/shared/Select";
 import {
   listOrderRequests,
@@ -126,7 +126,7 @@ function RequestCard({
             {request.buyer.firstName} {request.buyer.lastName}
           </p>
           {request.buyer.phone && (
-            <a href={`tel:${request.buyer.phone}`} className="block font-medium text-primary-text hover:underline">
+            <a href={telHref(request.buyer.phone)} className="block font-medium text-primary-text hover:underline">
               {request.buyer.phone}
             </a>
           )}

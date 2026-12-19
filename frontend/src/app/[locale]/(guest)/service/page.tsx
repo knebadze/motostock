@@ -8,6 +8,7 @@ import { localizedLookupName } from "@/lib/api/lookups";
 import type { WeekDay } from "@/lib/api/company-info";
 import { JsonLd } from "@/components/shared/JsonLd";
 import { buildSocialMetadata } from "@/lib/share-metadata";
+import { telHref } from "@/lib/format";
 
 type Locale = "ka" | "en" | "ru";
 
@@ -165,7 +166,7 @@ export default async function ServicePage({ params }: { params: Promise<{ locale
             <div className="mt-4 flex flex-wrap gap-2">
               {companyInfo.phone && (
                 <a
-                  href={`tel:${companyInfo.phone}`}
+                  href={telHref(companyInfo.phone)}
                   className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
                   {t("callButton")} · {companyInfo.phone}

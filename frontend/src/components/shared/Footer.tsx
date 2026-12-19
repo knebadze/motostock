@@ -8,6 +8,7 @@ import { facebookIcon, instagramIcon, locationIcon, tiktokIcon, youtubeIcon } fr
 import { groupWorkingHours } from "@/lib/working-hours";
 import { localizedLookupName } from "@/lib/api/lookups";
 import type { CompanyInfo, WeekDay } from "@/lib/api/company-info";
+import { telHref } from "@/lib/format";
 
 const WEEK_DAY_SHORT_KEYS: Record<WeekDay, string> = {
   MONDAY: "mondayShort",
@@ -117,7 +118,7 @@ function FooterView({ companyInfo }: { companyInfo: CompanyInfo }) {
             {address && <span>{address}</span>}
             {companyInfo.phone && (
               <a
-                href={`tel:${companyInfo.phone}`}
+                href={telHref(companyInfo.phone)}
                 className="w-fit font-semibold text-foreground transition-colors hover:text-primary-text"
               >
                 {companyInfo.phone}
