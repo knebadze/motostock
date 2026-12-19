@@ -46,6 +46,22 @@ export async function uploadHeroSlideImage(id: number, file: File): Promise<Hero
   return data.item;
 }
 
+// Phone-only image (below `sm`); without one, phones get the main image.
+export async function uploadHeroSlideMobileImage(id: number, file: File): Promise<HeroSlide> {
+  const formData = new FormData();
+  formData.append("image", file);
+
+  const { data } = await apiClient.post<{ item: HeroSlide }>(`/hero-slides/${id}/mobile-image`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data.item;
+}
+
+export async function deleteHeroSlideMobileImage(id: number): Promise<HeroSlide> {
+  const { data } = await apiClient.delete<{ item: HeroSlide }>(`/hero-slides/${id}/mobile-image`);
+  return data.item;
+}
+
 export async function reorderHeroSlides(ids: number[]): Promise<HeroSlide[]> {
   const { data } = await apiClient.put<{ items: HeroSlide[] }>("/hero-slides/order", { ids });
   return data.items;

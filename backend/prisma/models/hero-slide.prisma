@@ -57,6 +57,10 @@ model HeroSlide {
   subtitleEn             String?
   subtitleRu             String?
   imageUrl               String?
+  // Optional phone-only version of imageUrl (below the `sm` breakpoint,
+  // where the slider is a 4:3 box instead of a wide banner). null = phones
+  // get imageUrl too, cropped to fit.
+  mobileImageUrl         String?
   buttonLabelKa          String?
   buttonLabelEn          String?
   buttonLabelRu          String?

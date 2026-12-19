@@ -38,6 +38,19 @@ export async function uploadImage(req: Request<{ id: string }>, res: Response) {
   res.status(200).json({ item });
 }
 
+export async function uploadMobileImage(req: Request<{ id: string }>, res: Response) {
+  if (!req.file) {
+    throw new ApiError(400, "სურათი არ არის ატვირთული");
+  }
+  const item = await heroSlidesService.setHeroSlideMobileImage(Number(req.params.id), req.file);
+  res.status(200).json({ item });
+}
+
+export async function removeMobileImage(req: Request<{ id: string }>, res: Response) {
+  const item = await heroSlidesService.removeHeroSlideMobileImage(Number(req.params.id));
+  res.status(200).json({ item });
+}
+
 export async function reorder(
   req: Request<unknown, unknown, ReorderHeroSlidesInput>,
   res: Response,

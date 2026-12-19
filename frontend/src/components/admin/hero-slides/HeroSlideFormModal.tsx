@@ -12,6 +12,8 @@ import {
   createHeroSlide,
   updateHeroSlide,
   uploadHeroSlideImage,
+  uploadHeroSlideMobileImage,
+  deleteHeroSlideMobileImage,
   type HeroSlide,
   type HeroSlideTextPosition,
   type HeroSlideType,
@@ -120,6 +122,14 @@ export function HeroSlideFormModal({
   const { file: imageFile, previewUrl, onChange: handleImageChange } = useFileUploadPreview(
     resolveMediaUrl(slide?.imageUrl ?? null),
   );
+  const {
+    file: mobileImageFile,
+    previewUrl: mobilePreviewUrl,
+    onChange: handleMobileImageChange,
+    reset: resetMobileImage,
+  } = useFileUploadPreview(resolveMediaUrl(slide?.mobileImageUrl ?? null));
+  // The saved phone image was removed in this form (applied on save).
+  const [mobileImageRemoved, setMobileImageRemoved] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -198,6 +208,19 @@ export function HeroSlideFormModal({
           onClose();
           return;
         }
+      }
+
+      try {
+        if (mobileImageFile) {
+          await uploadHeroSlideMobileImage(saved.id, mobileImageFile);
+        } else if (mobileImageRemoved && slide?.mobileImageUrl) {
+          await deleteHeroSlideMobileImage(saved.id);
+        }
+      } catch (error) {
+        toast.error(uploadFailedMessage("სლაიდი შენახულია, მაგრამ მობილური სურათის შენახვა ვერ მოხერხდა", error));
+        onSaved();
+        onClose();
+        return;
       }
 
       toast.success(isEditing ? "სლაიდი განახლდა" : "სლაიდი დაემატა");
@@ -487,6 +510,48 @@ export function HeroSlideFormModal({
             type="file"
             accept="image/*"
             onChange={handleImageChange}
+            className="text-sm text-muted-foreground file:mr-3 file:rounded-full file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-foreground hover:file:bg-border"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="hero-mobile-image" className="text-sm font-medium">
+            მობილური სურათი (არასავალდებულო)
+          </label>
+          <p className="text-xs text-muted-foreground">
+            ჩანს მხოლოდ ტელეფონზე (640px-ზე ვიწრო ეკრანი), სადაც სლაიდერი ფართო ბანერის ნაცვლად 4:3 ჩარჩოა. რეკომენდებული
+            ზომა: 1200×900px (თანაფარდობა 4:3), მაქს. 5MB, ფორმატი: jpg/png/webp. თუ სლაიდერში ძიების ფორმიანი სლაიდიც
+            არის, ტელეფონზე ჩარჩო უფრო მაღალია — მთავარი შიგთავსი ცენტრში მოათავსეთ. თუ არ ატვირთავთ, ტელეფონზე მთავარი
+            სურათი გამოჩნდება, გვერდებმოჭრილი.
+          </p>
+          {mobilePreviewUrl && !mobileImageRemoved && (
+            <div className="flex items-end gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={mobilePreviewUrl}
+                alt=""
+                className="aspect-4/3 w-48 rounded-lg border border-border object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  resetMobileImage(null);
+                  setMobileImageRemoved(true);
+                }}
+                className="text-sm font-semibold text-destructive hover:underline"
+              >
+                წაშლა
+              </button>
+            </div>
+          )}
+          <input
+            id="hero-mobile-image"
+            type="file"
+            accept="image/*"
+            onChange={(event) => {
+              handleMobileImageChange(event);
+              if (event.target.files?.[0]) setMobileImageRemoved(false);
+            }}
             className="text-sm text-muted-foreground file:mr-3 file:rounded-full file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-foreground hover:file:bg-border"
           />
         </div>

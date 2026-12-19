@@ -95,6 +95,14 @@ export const heroSlidesRepository = {
     });
   },
 
+  updateMobileImage(id: number, mobileImageUrl: string | null) {
+    return prisma.heroSlide.update({
+      where: { id },
+      data: { mobileImageUrl },
+      include: campaignIncludes,
+    });
+  },
+
   async reorder(ids: number[]) {
     await Promise.all(ids.map((id, index) => prisma.heroSlide.update({ where: { id }, data: { sortOrder: index } })));
   },

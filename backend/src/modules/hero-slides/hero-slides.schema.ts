@@ -101,6 +101,8 @@ export const heroSlideResponseSchema = registry.register(
     title: localizedStringSchema,
     subtitle: localizedStringSchema.nullable(),
     imageUrl: z.string().nullable(),
+    // Phone-only image; null = phones use imageUrl.
+    mobileImageUrl: z.string().nullable(),
     buttonLabel: localizedStringSchema.nullable(),
     buttonLink: z.string().nullable(),
     discountCategoryId: z.int().nullable(),

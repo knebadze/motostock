@@ -41,6 +41,18 @@ heroSlidesRouter.post(
   imageUpload().single("image"),
   heroSlidesController.uploadImage,
 );
+heroSlidesRouter.post(
+  "/:id/mobile-image",
+  uploadRateLimit,
+  validate(heroSlideIdParamSchema, "params"),
+  imageUpload().single("image"),
+  heroSlidesController.uploadMobileImage,
+);
+heroSlidesRouter.delete(
+  "/:id/mobile-image",
+  validate(heroSlideIdParamSchema, "params"),
+  heroSlidesController.removeMobileImage,
+);
 heroSlidesRouter.put(
   "/order",
   validate(reorderHeroSlidesSchema),
@@ -111,6 +123,32 @@ registry.registerPath({
   path: "/hero-slides/{id}/image",
   tags: ["HeroSlides"],
   summary: "Upload a hero slide's background image",
+  security,
+  request: { params: heroSlideIdParamSchema },
+  responses: {
+    200: { description: "Updated", content: { "application/json": { schema: itemResponse } } },
+    404: { description: "Not found", content: { "application/json": { schema: errorResponseSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/hero-slides/{id}/mobile-image",
+  tags: ["HeroSlides"],
+  summary: "Upload a hero slide's phone-only image (multipart field: image)",
+  security,
+  request: { params: heroSlideIdParamSchema },
+  responses: {
+    200: { description: "Updated", content: { "application/json": { schema: itemResponse } } },
+    404: { description: "Not found", content: { "application/json": { schema: errorResponseSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/hero-slides/{id}/mobile-image",
+  tags: ["HeroSlides"],
+  summary: "Remove a hero slide's phone-only image (phones fall back to the main image)",
   security,
   request: { params: heroSlideIdParamSchema },
   responses: {

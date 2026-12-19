@@ -33,6 +33,7 @@ export type HeroSlideRow = {
   subtitleEn: string | null;
   subtitleRu: string | null;
   imageUrl: string | null;
+  mobileImageUrl: string | null;
   buttonLabelKa: string | null;
   buttonLabelEn: string | null;
   buttonLabelRu: string | null;
@@ -103,6 +104,7 @@ export function toResponse(row: HeroSlideRow) {
       ? { ka: row.subtitleKa as string, en: row.subtitleEn as string, ru: row.subtitleRu as string }
       : null,
     imageUrl: row.imageUrl,
+    mobileImageUrl: row.mobileImageUrl,
     buttonLabel: hasButtonLabel
       ? {
           ka: row.buttonLabelKa as string,
@@ -369,6 +371,30 @@ export async function setHeroSlideImage(id: number, file: Express.Multer.File) {
   return toResponse(row);
 }
 
+export async function setHeroSlideMobileImage(id: number, file: Express.Multer.File) {
+  const existing = await heroSlidesRepository.findById(id);
+  if (!existing) {
+    throw new ApiError(404, "სლაიდი ვერ მოიძებნა");
+  }
+
+  const mobileImageUrl = await saveUploadedImage("hero-slides", file);
+  const row = await heroSlidesRepository.updateMobileImage(id, mobileImageUrl);
+  void deleteUploadedImage(existing.mobileImageUrl);
+  return toResponse(row);
+}
+
+// Back to "phones use the main image".
+export async function removeHeroSlideMobileImage(id: number) {
+  const existing = await heroSlidesRepository.findById(id);
+  if (!existing) {
+    throw new ApiError(404, "სლაიდი ვერ მოიძებნა");
+  }
+
+  const row = await heroSlidesRepository.updateMobileImage(id, null);
+  void deleteUploadedImage(existing.mobileImageUrl);
+  return toResponse(row);
+}
+
 export async function reorderHeroSlides(input: ReorderHeroSlidesInput) {
   const existing = await heroSlidesRepository.findMany();
   const existingIds = new Set(existing.map((row) => row.id));
@@ -389,4 +415,5 @@ export async function deleteHeroSlide(id: number) {
 
   await heroSlidesRepository.delete(id);
   void deleteUploadedImage(existing.imageUrl);
+  void deleteUploadedImage(existing.mobileImageUrl);
 }

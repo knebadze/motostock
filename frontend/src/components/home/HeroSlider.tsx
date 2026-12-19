@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { resolveMediaUrl } from "@/lib/api/client";
@@ -89,6 +89,36 @@ function promoCodeScopeText(
   return promoCode.productBrand ? `${categoryName} · ${promoCode.productBrand.name}` : categoryName;
 }
 
+// A slide with a phone-only image: <picture> so each device downloads just
+// its own version (phones below `sm` = 640px get mobileUrl, wider screens
+// desktopUrl) — two <Image>s toggled by CSS would make both download.
+// fetchPriority instead of `preload`: a <link rel=preload> can only point at
+// one of the two, so it would fetch the wrong one on half the devices.
+function SlideArtDirectedImage({
+  desktopUrl,
+  mobileUrl,
+  isFirst,
+}: {
+  desktopUrl: string | null;
+  mobileUrl: string;
+  isFirst: boolean;
+}) {
+  const common = { alt: "", fill: true, sizes: "100vw" } as const;
+  const desktopSrcSet = desktopUrl ? getImageProps({ ...common, src: desktopUrl }).props.srcSet : undefined;
+  const { props: mobileProps } = getImageProps({
+    ...common,
+    src: mobileUrl,
+    loading: isFirst ? "eager" : "lazy",
+    fetchPriority: isFirst ? "high" : undefined,
+  });
+  return (
+    <picture>
+      {desktopSrcSet && <source media="(min-width: 640px)" srcSet={desktopSrcSet} sizes="100vw" />}
+      <img {...mobileProps} alt="" className="object-cover" />
+    </picture>
+  );
+}
+
 export function HeroSlider({
   slides,
   vehicleCatalog,
@@ -163,6 +193,7 @@ export function HeroSlider({
 
   const slide = slides[index];
   const imageUrl = resolveMediaUrl(slide.imageUrl);
+  const mobileImageUrl = resolveMediaUrl(slide.mobileImageUrl);
   // On phones a 4:3 box (~270px tall at 360px wide) can't fit the stacked
   // vehicle-search/category form, and overflow-hidden clipped its button.
   // When the slider has any form slide, phones get one shared min-height
@@ -192,7 +223,9 @@ export function HeroSlider({
         hasFormSlide ? "min-h-[34rem]" : "aspect-4/3"
       }`}
     >
-      {imageUrl ? (
+      {mobileImageUrl ? (
+        <SlideArtDirectedImage desktopUrl={imageUrl} mobileUrl={mobileImageUrl} isFirst={index === 0} />
+      ) : imageUrl ? (
         <Image
           src={imageUrl}
           alt=""
