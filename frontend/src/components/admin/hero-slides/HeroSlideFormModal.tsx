@@ -37,6 +37,7 @@ import { getFieldErrors, type FieldErrors } from "@/lib/validation/common";
 import { uploadFailedMessage } from "@/lib/upload-error";
 import { DEFAULT_HERO_OVERLAY_OPACITY, DEFAULT_HERO_TEXT_COLOR, heroOverlayBackground } from "@/lib/hero-slide-style";
 import type { Collection } from "@/lib/api/collections";
+import { PromoPreviewButtons } from "@/components/admin/shared/PromoPreviewButtons";
 
 const TEXT_POSITION_OPTIONS: { value: HeroSlideTextPosition; label: string }[] = [
   { value: "LEFT", label: "მარცხნივ" },
@@ -240,6 +241,46 @@ export function HeroSlideFormModal({
       setLoading(false);
     }
   }
+
+  // The form's current, unsaved state as a storefront HeroSlide — for the
+  // "გადახედვა" preview window (lib/promo-preview.ts).
+  const previewCollection = collections.find((collection) => String(collection.id) === collectionId) ?? null;
+  const previewSlide: HeroSlide = {
+    id: slide?.id ?? 0,
+    type,
+    title: { ka: titleKa, en: titleEn, ru: titleRu },
+    subtitle:
+      subtitleKa.trim() || subtitleEn.trim() || subtitleRu.trim()
+        ? { ka: subtitleKa, en: subtitleEn, ru: subtitleRu }
+        : null,
+    imageUrl: previewUrl,
+    mobileImageUrl: mobileImageRemoved ? null : mobilePreviewUrl,
+    buttonLabel: hasButton ? { ka: buttonLabelKa, en: buttonLabelEn, ru: buttonLabelRu } : null,
+    buttonLink: hasButtonLink ? buttonLink : null,
+    discountCategoryId: type === "DISCOUNT" && discountCategoryId ? Number(discountCategoryId) : null,
+    discountProductBrandId: type === "DISCOUNT" && discountProductBrandId ? Number(discountProductBrandId) : null,
+    bulkDiscountEvent: type === "DISCOUNT" ? (slide?.bulkDiscountEvent ?? null) : null,
+    promoCode: type === "DISCOUNT" ? (slide?.promoCode ?? null) : null,
+    collection:
+      type === "COLLECTION" && previewCollection
+        ? { id: previewCollection.id, slug: previewCollection.slug, isLive: previewCollection.isLive }
+        : null,
+    endsAt:
+      type === "COLLECTION"
+        ? (previewCollection?.endDate ?? null)
+        : type === "DISCOUNT"
+          ? (slide?.endsAt ?? null)
+          : null,
+    textPosition,
+    verticalPosition,
+    textColor,
+    overlayOpacity,
+    isActive,
+    sortOrder: slide?.sortOrder ?? 0,
+    clickCount: slide?.clickCount ?? 0,
+    createdAt: slide?.createdAt ?? new Date().toISOString(),
+    updatedAt: slide?.updatedAt ?? new Date().toISOString(),
+  };
 
   return (
     <Modal open={open} onClose={onClose} title={isEditing ? "სლაიდის რედაქტირება" : "ახალი სლაიდი"} size="2xl">
@@ -667,6 +708,8 @@ export function HeroSlideFormModal({
           <Toggle checked={isActive} onChange={setIsActive} />
           აქტიურია
         </label>
+
+        <PromoPreviewButtons draft={{ kind: "slide", slide: previewSlide }} />
 
         <FormActions onCancel={onClose} loading={loading} />
       </form>

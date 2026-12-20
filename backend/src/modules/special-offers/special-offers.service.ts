@@ -77,6 +77,15 @@ function toResponse(row: SpecialOfferRow) {
     },
     startDate: toTbilisiDateOnly(row.startDate),
     endDate: toTbilisiDateOnly(row.endDate),
+    endsAt: toTbilisiDateOnly(
+      new Date(
+        Math.min(
+          ...[row.endDate, row.collection?.endDate, row.bulkDiscountEvent?.endDate, row.promoCode?.endDate]
+            .filter((date): date is Date => date instanceof Date)
+            .map((date) => date.getTime()),
+        ),
+      ),
+    ),
     isActive: row.isActive,
     isLive: isOfferLive(row),
     sortOrder: row.sortOrder,

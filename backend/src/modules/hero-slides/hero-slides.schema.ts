@@ -139,6 +139,10 @@ export const heroSlideResponseSchema = registry.register(
       .nullable(),
     // COLLECTION slides: the linked collection (button → /collections/{slug}).
     collection: z.object({ id: z.int(), slug: z.string(), isLive: z.boolean() }).nullable(),
+    // Last day (Tbilisi) the slide can show: the earliest end among its
+    // linked campaign / promo code / collection; null = no deadline. The
+    // storefront shows it as "ends …" / "N days left".
+    endsAt: z.iso.date().nullable(),
     textPosition: heroSlideTextPositionSchema,
     verticalPosition: heroSlideVerticalPositionSchema,
     textColor: z.string().nullable(),

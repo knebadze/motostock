@@ -27,6 +27,7 @@ import { flattenTree } from "@/lib/categories-tree";
 import { uploadFailedMessage } from "@/lib/upload-error";
 import { isSafeLink, UNSAFE_LINK_MESSAGE } from "@/lib/safe-link";
 import { contrastRatio, MIN_CONTRAST_LARGE_TEXT, MIN_CONTRAST_NORMAL_TEXT } from "@/lib/color-contrast";
+import { PromoPreviewButtons } from "@/components/admin/shared/PromoPreviewButtons";
 
 type Localized = { ka: string; en: string; ru: string };
 type SelectOption = { value: string; label: string };
@@ -334,6 +335,39 @@ export function SpecialOfferFormModal({
     }
   }
 
+  // The form's current, unsaved state as a storefront SpecialOffer — for
+  // the "გადახედვა" preview window (lib/promo-preview.ts).
+  const previewCollection =
+    linkType === "COLLECTION" ? (collections.find((collection) => String(collection.id) === collectionId) ?? null) : null;
+  const previewEndDate = endDate || startDate || new Date().toISOString().slice(0, 10);
+  const previewOffer: SpecialOffer = {
+    id: offer?.id ?? 0,
+    title,
+    highlight: highlight.ka.trim() ? highlight : null,
+    buttonLabel,
+    imageUrl: previewUrl,
+    wideImageUrl: widePreviewUrl,
+    ...colors,
+    linkType,
+    customLink: linkType === "CUSTOM" ? customLink : null,
+    collectionId: previewCollection?.id ?? null,
+    bulkDiscountEventId: linkType === "BULK_EVENT" && bulkDiscountEventId ? Number(bulkDiscountEventId) : null,
+    promoCodeId: linkType === "PROMO_CODE" && promoCodeId ? Number(promoCodeId) : null,
+    categoryId: linkType === "SALE" && categoryId ? Number(categoryId) : null,
+    productBrandId: linkType === "SALE" && productBrandId ? Number(productBrandId) : null,
+    link: { collectionSlug: previewCollection?.slug ?? null, bulkEventTargetType: null, promoCodeDomain: null, promoCodeCategory: null },
+    startDate: startDate || previewEndDate,
+    endDate: previewEndDate,
+    endsAt:
+      previewCollection?.endDate && previewCollection.endDate < previewEndDate ? previewCollection.endDate : previewEndDate,
+    isActive,
+    isLive: true,
+    sortOrder: offer?.sortOrder ?? 0,
+    clickCount: offer?.clickCount ?? 0,
+    createdAt: offer?.createdAt ?? new Date().toISOString(),
+    updatedAt: offer?.updatedAt ?? new Date().toISOString(),
+  };
+
   return (
     <Modal open={open} onClose={onClose} title={isEditing ? "შეთავაზების რედაქტირება" : "ახალი შეთავაზება"} size="2xl">
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -535,6 +569,8 @@ export function SpecialOfferFormModal({
           <p className="text-sm font-medium">აქტიური</p>
           <Toggle checked={isActive} onChange={setIsActive} label="აქტიური" />
         </div>
+
+        <PromoPreviewButtons draft={{ kind: "offer", offer: previewOffer }} />
 
         <FormActions onCancel={onClose} loading={loading} />
       </form>

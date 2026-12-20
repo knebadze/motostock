@@ -16,6 +16,7 @@ import { HeroSlider } from "@/components/home/HeroSlider";
 import { HomepageSectionContent } from "@/components/home/HomepageSectionsContent";
 import { HomeSectionsSkeleton } from "@/components/home/HomeSectionsSkeleton";
 import { HomeInfoCardsSection } from "@/components/home/HomeInfoCardsSection";
+import { promoEndsLabel } from "@/lib/promo-ends";
 
 type Locale = "ka" | "en" | "ru";
 
@@ -27,6 +28,7 @@ export default async function HomePage({
   const { locale } = await params;
   const localeKey = locale as Locale;
   const t = await getTranslations({ locale, namespace: "Home" });
+  const tEnds = await getTranslations({ locale, namespace: "PromoEnds" });
 
   // Neither of these depends on the other's result — fetched in parallel
   // instead of two sequential round-trips before the hero/LCP content can
@@ -83,6 +85,11 @@ export default async function HomePage({
             vehicleCatalog={vehicleCatalog}
             garageVehicles={garageVehicles}
             categories={allCategories}
+            endsLabels={Object.fromEntries(
+              slides
+                .filter((slide) => slide.endsAt)
+                .map((slide) => [slide.id, promoEndsLabel(slide.endsAt!, tEnds)]),
+            )}
           />
         </>
       ) : (

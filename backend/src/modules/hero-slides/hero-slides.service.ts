@@ -6,6 +6,7 @@ import { productBrandsRepository } from "../product-brands/product-brands.reposi
 import { heroSlidesRepository } from "./hero-slides.repository.js";
 import { isCollectionLive } from "../collections/collections.service.js";
 import { prisma } from "../../config/prisma.js";
+import { toTbilisiDateOnly } from "../../lib/tbilisi-dates.js";
 import type {
   CreateHeroSlideInput,
   HeroSlideTextPositionInput,
@@ -88,6 +89,13 @@ export type HeroSlideRow = {
 // advertising a code that no longer works). It also needs a background
 // image: these slides are created image-less (a promo code has none of its
 // own) and used to go live with an empty background.
+// Earliest of the given deadlines as a Tbilisi calendar date, or null.
+function earliestEnd(dates: (Date | null | undefined)[]): string | null {
+  const present = dates.filter((date): date is Date => date instanceof Date);
+  if (present.length === 0) return null;
+  return toTbilisiDateOnly(new Date(Math.min(...present.map((date) => date.getTime()))));
+}
+
 function isEffectivelyActive(row: HeroSlideRow, now = new Date()): boolean {
   if (!row.isActive) return false;
   const event = row.discountBulkEvent;
@@ -160,6 +168,7 @@ export function toResponse(row: HeroSlideRow) {
     collection: row.collection
       ? { id: row.collection.id, slug: row.collection.slug, isLive: isCollectionLive(row.collection) }
       : null,
+    endsAt: earliestEnd([row.discountBulkEvent?.endDate, row.discountPromoCode?.endDate, row.collection?.endDate]),
     textPosition: row.textPosition,
     verticalPosition: row.verticalPosition,
     textColor: row.textColor,

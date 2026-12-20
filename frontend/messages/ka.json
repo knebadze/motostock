@@ -61,7 +61,9 @@
     "garageCardText": "აირჩიე ტრანსპორტი თავსებადი ნაწილების სანახავად."
   },
   "SpecialOffers": {
-    "limitedBadge": "დროებით",
+    "limitedBadge": "დროებით"
+  },
+  "PromoEnds": {
     "endsToday": "მთავრდება დღეს",
     "endsTomorrow": "მთავრდება ხვალ",
     "daysLeft": "დარჩა {count} დღე",

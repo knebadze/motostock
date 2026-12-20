@@ -90,6 +90,10 @@ export const specialOfferResponseSchema = registry.register(
     }),
     startDate: z.iso.date(),
     endDate: z.iso.date(),
+    // The offer's own endDate, or its linked campaign / promo code /
+    // collection's end if that comes first — what the storefront's
+    // "ends …" label shows.
+    endsAt: z.iso.date(),
     isActive: z.boolean(),
     // isActive, inside its dates and its link target still valid — what
     // the storefront goes by.

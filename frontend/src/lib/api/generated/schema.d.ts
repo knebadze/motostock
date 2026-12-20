@@ -20447,6 +20447,8 @@ export interface components {
                 slug: string;
                 isLive: boolean;
             } | null;
+            /** Format: date */
+            endsAt: string | null;
             /** @enum {string} */
             textPosition: "LEFT" | "CENTER" | "RIGHT";
             /** @enum {string} */
@@ -20722,6 +20724,8 @@ export interface components {
             startDate: string;
             /** Format: date */
             endDate: string;
+            /** Format: date */
+            endsAt: string;
             isActive: boolean;
             isLive: boolean;
             sortOrder: number;

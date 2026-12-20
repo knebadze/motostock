@@ -96,8 +96,12 @@ export function HeroSlider({
   vehicleCatalog,
   garageVehicles,
   categories,
+  endsLabels = {},
 }: {
   slides: HeroSlide[];
+  // slide id → "ends …" text for slides with a deadline (HeroSlide.endsAt),
+  // computed by the page on the server (see lib/promo-ends.ts).
+  endsLabels?: Record<number, string>;
   // Compact (see VehicleSearchData) — expanded once here.
   vehicleCatalog: VehicleSearchData;
   garageVehicles: GarageVehicle[];
@@ -328,6 +332,12 @@ export function HeroSlider({
             </Link>
           </div>
         </div>
+      )}
+
+      {endsLabels[slide.id] && (
+        <span className="absolute right-3 top-3 z-10 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm sm:right-5 sm:top-5 sm:text-sm">
+          {endsLabels[slide.id]}
+        </span>
       )}
 
       {slides.length > 1 && (
