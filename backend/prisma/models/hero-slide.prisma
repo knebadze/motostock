@@ -21,6 +21,10 @@ enum HeroSlideType {
   // purely an internal label for identifying the slide in the admin list —
   // never shown to a site visitor for this type.
   POSTER
+  // Title/subtitle + a button that always links to collectionId's own page
+  // (/collections/{slug}); hidden while that collection isn't live (see
+  // hero-slides.service.ts's isEffectivelyActive).
+  COLLECTION
 
   @@schema("dbo")
 }
@@ -91,6 +95,11 @@ model HeroSlide {
   // module's own create/update. @unique + SetNull for the same reasons.
   discountPromoCodeId    Int?                      @unique
   discountPromoCode      PromoCode?                @relation(fields: [discountPromoCodeId], references: [id], onDelete: SetNull)
+  // COLLECTION-only. SetNull, not Cascade: the prune job deletes a
+  // collection's slides itself first (so their image files go too); a
+  // slide whose collection vanished some other way just stops showing.
+  collectionId           Int?
+  collection             Collection?               @relation(fields: [collectionId], references: [id], onDelete: SetNull)
   textPosition           HeroSlideTextPosition     @default(LEFT)
   verticalPosition       HeroSlideVerticalPosition @default(BOTTOM)
   // Admin-picked color (#RRGGBB) for the slide's title/subtitle; null = the
@@ -107,5 +116,6 @@ model HeroSlide {
 
   @@index([discountCategoryId])
   @@index([discountProductBrandId])
+  @@index([collectionId])
   @@schema("dbo")
 }

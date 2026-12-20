@@ -65,6 +65,8 @@ export type ProductListFilters = {
   // /shop's own ?eventId= URL param (see the homepage hero-slider's
   // event-scoped DISCOUNT slides).
   bulkDiscountEventId?: number;
+  // The /collections/{slug} page — one collection's members.
+  collectionId?: number;
   // Homepage "New Arrivals" mixed slider — a plain admin-curated flag, not
   // computed from any discount/popularity data.
   featured?: boolean;
@@ -102,6 +104,7 @@ async function fetchProductsList(filters: ProductListFilters): Promise<ProductLi
       priceMax: filters.priceMax,
       onSale: filters.onSale || undefined,
       bulkDiscountEventId: filters.bulkDiscountEventId,
+      collectionId: filters.collectionId,
       featured: filters.featured || undefined,
       attributeFilters:
         filters.attributeFilters && !isEmptyAttributeFilters(filters.attributeFilters)

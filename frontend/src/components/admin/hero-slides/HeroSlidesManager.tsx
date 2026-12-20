@@ -17,11 +17,17 @@ import type { ProductBrand } from "@/lib/api/product-brands";
 import { ApiRequestError, resolveMediaUrl } from "@/lib/api/client";
 import { HERO_SLIDE_TYPE_SHORT_LABELS as TYPE_LABELS } from "@/lib/hero-slide-labels";
 import { HeroSlideFormModal } from "./HeroSlideFormModal";
+import type { Collection } from "@/lib/api/collections";
 
 // Why a promo-code / event slide is held off the homepage even when its own
 // switch is on (mirrors the backend's isEffectivelyActive) — otherwise the
 // switch just snaps back off with no explanation.
 function campaignHoldReason(slide: HeroSlide): string | null {
+  if (slide.type === "COLLECTION") {
+    if (!slide.collection) return "კოლექცია წაშლილია";
+    if (!slide.collection.isLive) return "კოლექცია ახლა არ ჩანს";
+    return null;
+  }
   const campaign = slide.promoCode ?? slide.bulkDiscountEvent;
   if (!campaign) return null;
   const today = new Date().toISOString().slice(0, 10);
@@ -36,10 +42,12 @@ export function HeroSlidesManager({
   initialSlides,
   categories,
   productBrands,
+  collections,
 }: {
   initialSlides: HeroSlide[];
   categories: Category[];
   productBrands: ProductBrand[];
+  collections: Collection[];
 }) {
   const [slides, setSlides] = useState(initialSlides);
   const [formOpen, setFormOpen] = useState(false);
@@ -185,6 +193,7 @@ export function HeroSlidesManager({
         slide={editingSlide}
         categories={categories}
         productBrands={productBrands}
+        collections={collections}
       />
 
       <ConfirmDialog

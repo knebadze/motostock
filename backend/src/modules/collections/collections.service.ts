@@ -1,0 +1,295 @@
+import { prisma } from "../../config/prisma.js";
+import { ApiError } from "../../lib/ApiError.js";
+import { runUniqueCheckedWrite } from "../../lib/prismaErrors.js";
+import { deleteUploadedImage, saveUploadedImage } from "../../lib/storage.js";
+import { endOfDayTbilisi, startOfDayTbilisi, toTbilisiDateOnly } from "../../lib/tbilisi-dates.js";
+import type { Prisma } from "../../generated/prisma/index.js";
+import { resolveCategoryAndDescendantIds } from "../categories/categories.service.js";
+import { getCategoryTree } from "../categories/category-tree-cache.js";
+import { collectionsRepository, type CollectionRow } from "./collections.repository.js";
+import type { CollectionRulesInput, CreateCollectionInput, UpdateCollectionInput } from "./collections.schema.js";
+
+const NOT_FOUND = "კოლექცია ვერ მოიძებნა";
+const SLUG_TAKEN = "ეს slug უკვე გამოყენებულია";
+
+// Live = switched on and today inside its (optional) date window. The one
+// definition the storefront page, the product filter's callers and the
+// COLLECTION slide (hero-slides.service.ts) all go by.
+export function isCollectionLive(
+  collection: { isActive: boolean; startDate: Date | null; endDate: Date | null },
+  now = new Date(),
+): boolean {
+  if (!collection.isActive) return false;
+  if (collection.startDate && now < collection.startDate) return false;
+  if (collection.endDate && now > collection.endDate) return false;
+  return true;
+}
+
+function toResponse(row: CollectionRow) {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: { ka: row.nameKa, en: row.nameEn, ru: row.nameRu },
+    description:
+      row.descriptionKa != null
+        ? { ka: row.descriptionKa, en: row.descriptionEn ?? "", ru: row.descriptionRu ?? "" }
+        : null,
+    imageUrl: row.imageUrl,
+    mobileImageUrl: row.mobileImageUrl,
+    startDate: row.startDate ? toTbilisiDateOnly(row.startDate) : null,
+    endDate: row.endDate ? toTbilisiDateOnly(row.endDate) : null,
+    newSince: row.newSince ? toTbilisiDateOnly(row.newSince) : null,
+    isActive: row.isActive,
+    isLive: isCollectionLive(row),
+    categoryIds: row.categories.map((link) => link.categoryId),
+    brandIds: row.brands.map((link) => link.productBrandId),
+    products: row.products.map((link) => ({ id: link.productId, name: link.product.nameKa })),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+// Hybrid membership: (every rule that's set, ANDed) OR hand-picked. With no
+// rule set the rules side matches nothing (a manual-only collection), and
+// with nothing at all the collection is empty — never "every product".
+export async function buildMembershipWhere(rules: {
+  categoryIds: number[];
+  brandIds: number[];
+  newSince: Date | null;
+  productIds: number[];
+}): Promise<Prisma.ProductWhereInput> {
+  const ruleClauses: Prisma.ProductWhereInput[] = [];
+  if (rules.categoryIds.length > 0) {
+    const tree = await getCategoryTree();
+    const expanded = new Set<number>();
+    for (const categoryId of rules.categoryIds) {
+      for (const id of await resolveCategoryAndDescendantIds(categoryId, tree)) expanded.add(id);
+    }
+    ruleClauses.push({ categoryId: { in: [...expanded] } });
+  }
+  if (rules.brandIds.length > 0) ruleClauses.push({ productBrandId: { in: rules.brandIds } });
+  if (rules.newSince) ruleClauses.push({ createdAt: { gte: rules.newSince } });
+
+  const or: Prisma.ProductWhereInput[] = [];
+  if (ruleClauses.length > 0) or.push({ AND: ruleClauses });
+  if (rules.productIds.length > 0) or.push({ id: { in: rules.productIds } });
+  return or.length > 0 ? { OR: or } : { id: { in: [] } };
+}
+
+// The product-list filter (products.service.ts, ?collectionId=). An unknown
+// id matches nothing rather than erroring — it's a public query param.
+export async function buildCollectionProductWhere(collectionId: number): Promise<Prisma.ProductWhereInput> {
+  const rules = await collectionsRepository.findRules(collectionId);
+  if (!rules) return { id: { in: [] } };
+  return buildMembershipWhere({
+    categoryIds: rules.categories.map((link) => link.categoryId),
+    brandIds: rules.brands.map((link) => link.productBrandId),
+    newSince: rules.newSince,
+    productIds: rules.products.map((link) => link.productId),
+  });
+}
+
+// Admin form's live counter — same rules, not yet saved.
+export async function previewCollectionProductCount(input: CollectionRulesInput) {
+  const where = await buildMembershipWhere({
+    categoryIds: input.categoryIds ?? [],
+    brandIds: input.brandIds ?? [],
+    newSince: input.newSince ? startOfDayTbilisi(input.newSince) : null,
+    productIds: input.productIds ?? [],
+  });
+  return { count: await collectionsRepository.countProducts(where) };
+}
+
+async function assertIdsExist(model: "category" | "productBrand" | "product", ids: number[] | undefined, message: string) {
+  if (!ids || ids.length === 0) return;
+  const unique = [...new Set(ids)];
+  const found = await collectionsRepository.existingIds(model, unique);
+  if (found.size !== unique.length) throw new ApiError(400, message);
+}
+
+async function assertMembershipValid(input: CollectionRulesInput) {
+  await assertIdsExist("category", input.categoryIds, "მითითებული კატეგორია არ არსებობს");
+  await assertIdsExist("productBrand", input.brandIds, "მითითებული ბრენდი არ არსებობს");
+  await assertIdsExist("product", input.productIds, "მითითებული პროდუქტი არ არსებობს");
+}
+
+function assertDateOrder(startDate: string | null | undefined, endDate: string | null | undefined) {
+  if (startDate && endDate && startDate > endDate) {
+    throw new ApiError(400, "დასრულების თარიღი დაწყების თარიღზე ადრე ვერ იქნება");
+  }
+}
+
+// "sitemap" would be shadowed by GET /collections/public/sitemap.
+function assertSlugAllowed(slug: string | undefined) {
+  if (slug === "sitemap") throw new ApiError(409, "ეს slug დაცულია სისტემისთვის, აირჩიეთ სხვა");
+}
+
+const dedupe = (ids: number[] | undefined) => (ids === undefined ? undefined : [...new Set(ids)]);
+
+export async function listCollections() {
+  const rows = await collectionsRepository.findMany();
+  return rows.map(toResponse);
+}
+
+export async function getCollection(id: number) {
+  const row = await collectionsRepository.findById(id);
+  if (!row) throw new ApiError(404, NOT_FOUND);
+  return toResponse(row);
+}
+
+// Storefront page. 404 = no such collection; isLive false = it exists but
+// isn't showing (switched off, not started, or expired and not yet pruned)
+// — the page redirects to /shop then, so old links keep working.
+export async function getPublicCollection(slug: string) {
+  const row = await collectionsRepository.findBySlug(slug);
+  if (!row) throw new ApiError(404, NOT_FOUND);
+  if (!isCollectionLive(row)) return { item: null, isLive: false };
+  return {
+    isLive: true,
+    item: {
+      id: row.id,
+      slug: row.slug,
+      name: { ka: row.nameKa, en: row.nameEn, ru: row.nameRu },
+      description:
+        row.descriptionKa != null
+          ? { ka: row.descriptionKa, en: row.descriptionEn ?? "", ru: row.descriptionRu ?? "" }
+          : null,
+      imageUrl: row.imageUrl,
+      mobileImageUrl: row.mobileImageUrl,
+      endDate: row.endDate ? toTbilisiDateOnly(row.endDate) : null,
+    },
+  };
+}
+
+// Live collections' URLs — the storefront sitemap's feed.
+export async function listLiveCollectionSitemapEntries() {
+  const rows = await prisma.collection.findMany({
+    where: { isActive: true },
+    select: { slug: true, isActive: true, startDate: true, endDate: true, updatedAt: true },
+  });
+  return rows.filter((row) => isCollectionLive(row)).map((row) => ({ slug: row.slug, updatedAt: row.updatedAt }));
+}
+
+export async function createCollection(input: CreateCollectionInput) {
+  assertSlugAllowed(input.slug);
+  assertDateOrder(input.startDate, input.endDate);
+  await assertMembershipValid(input);
+  if (await collectionsRepository.findBySlug(input.slug)) throw new ApiError(409, SLUG_TAKEN);
+
+  const row = await runUniqueCheckedWrite(
+    () =>
+      collectionsRepository.create({
+        slug: input.slug,
+        nameKa: input.name.ka,
+        nameEn: input.name.en,
+        nameRu: input.name.ru,
+        descriptionKa: input.description?.ka ?? null,
+        descriptionEn: input.description?.en ?? null,
+        descriptionRu: input.description?.ru ?? null,
+        startDate: input.startDate ? startOfDayTbilisi(input.startDate) : null,
+        endDate: input.endDate ? endOfDayTbilisi(input.endDate) : null,
+        newSince: input.newSince ? startOfDayTbilisi(input.newSince) : null,
+        isActive: input.isActive ?? true,
+        categoryIds: dedupe(input.categoryIds) ?? [],
+        brandIds: dedupe(input.brandIds) ?? [],
+        productIds: dedupe(input.productIds) ?? [],
+      }),
+    "slug",
+    SLUG_TAKEN,
+  );
+  return toResponse(row);
+}
+
+export async function updateCollection(id: number, input: UpdateCollectionInput) {
+  const existing = await collectionsRepository.findById(id);
+  if (!existing) throw new ApiError(404, NOT_FOUND);
+
+  const startDate =
+    input.startDate !== undefined ? input.startDate : existing.startDate && toTbilisiDateOnly(existing.startDate);
+  const endDate = input.endDate !== undefined ? input.endDate : existing.endDate && toTbilisiDateOnly(existing.endDate);
+  assertSlugAllowed(input.slug);
+  assertDateOrder(startDate, endDate);
+  await assertMembershipValid(input);
+  if (input.slug && input.slug !== existing.slug && (await collectionsRepository.findBySlug(input.slug))) {
+    throw new ApiError(409, SLUG_TAKEN);
+  }
+
+  const row = await runUniqueCheckedWrite(
+    () =>
+      collectionsRepository.update(id, {
+        ...(input.slug !== undefined ? { slug: input.slug } : {}),
+        ...(input.name !== undefined ? { nameKa: input.name.ka, nameEn: input.name.en, nameRu: input.name.ru } : {}),
+        ...(input.description !== undefined
+          ? {
+              descriptionKa: input.description?.ka ?? null,
+              descriptionEn: input.description?.en ?? null,
+              descriptionRu: input.description?.ru ?? null,
+            }
+          : {}),
+        ...(input.startDate !== undefined
+          ? { startDate: input.startDate ? startOfDayTbilisi(input.startDate) : null }
+          : {}),
+        ...(input.endDate !== undefined ? { endDate: input.endDate ? endOfDayTbilisi(input.endDate) : null } : {}),
+        ...(input.newSince !== undefined
+          ? { newSince: input.newSince ? startOfDayTbilisi(input.newSince) : null }
+          : {}),
+        ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+        categoryIds: dedupe(input.categoryIds),
+        brandIds: dedupe(input.brandIds),
+        productIds: dedupe(input.productIds),
+      }),
+    "slug",
+    SLUG_TAKEN,
+  );
+  return toResponse(row);
+}
+
+export async function setCollectionImage(id: number, kind: "desktop" | "mobile", file: Express.Multer.File) {
+  const existing = await collectionsRepository.findById(id);
+  if (!existing) throw new ApiError(404, NOT_FOUND);
+
+  const url = await saveUploadedImage("collections", file);
+  const row = await collectionsRepository.updateImages(
+    id,
+    kind === "desktop" ? { imageUrl: url } : { mobileImageUrl: url },
+  );
+  void deleteUploadedImage(kind === "desktop" ? existing.imageUrl : existing.mobileImageUrl);
+  return toResponse(row);
+}
+
+export async function removeCollectionMobileImage(id: number) {
+  const existing = await collectionsRepository.findById(id);
+  if (!existing) throw new ApiError(404, NOT_FOUND);
+
+  const row = await collectionsRepository.updateImages(id, { mobileImageUrl: null });
+  void deleteUploadedImage(existing.mobileImageUrl);
+  return toResponse(row);
+}
+
+// Deletes a collection together with its COLLECTION slides (which would
+// otherwise linger, pointing nowhere) and every image file involved. Shared
+// by the admin delete and the expired-collections prune job.
+export async function deleteCollectionWithSlides(id: number) {
+  const collection = await prisma.collection.findUnique({
+    where: { id },
+    select: { imageUrl: true, mobileImageUrl: true, heroSlides: { select: { imageUrl: true, mobileImageUrl: true } } },
+  });
+  if (!collection) return false;
+
+  await prisma.$transaction([
+    prisma.heroSlide.deleteMany({ where: { collectionId: id } }),
+    prisma.collection.delete({ where: { id } }),
+  ]);
+  for (const url of [
+    collection.imageUrl,
+    collection.mobileImageUrl,
+    ...collection.heroSlides.flatMap((slide) => [slide.imageUrl, slide.mobileImageUrl]),
+  ]) {
+    void deleteUploadedImage(url);
+  }
+  return true;
+}
+
+export async function deleteCollection(id: number) {
+  if (!(await deleteCollectionWithSlides(id))) throw new ApiError(404, NOT_FOUND);
+}

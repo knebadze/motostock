@@ -6,6 +6,7 @@ import {
   brandsIcon,
   buyTogetherIcon,
   tagsIcon,
+  collectionsIcon,
   categoriesIcon,
   classifierIcon,
   companyInfoIcon,
@@ -140,6 +141,7 @@ export const adminNav: AdminNavSection[] = [
     label: "მარკეტინგი",
     items: [
       { label: "მთავარი გვერდის სერვისი", href: "/admin/hero-slides", icon: heroSlidesIcon },
+      { label: "კოლექციები", href: "/admin/collections", icon: collectionsIcon },
       {
         label: "მასობრივი ფასდაკლებები",
         href: "/admin/bulk-discounts",

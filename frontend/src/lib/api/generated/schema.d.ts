@@ -6954,6 +6954,7 @@ export interface paths {
                     priceMax?: number | null;
                     onSale?: boolean | null;
                     bulkDiscountEventId?: number;
+                    collectionId?: number;
                     featured?: boolean | null;
                     seasonal?: boolean | null;
                     limit?: number;
@@ -7087,6 +7088,7 @@ export interface paths {
                     brandIds?: number[];
                     onSale?: boolean | null;
                     bulkDiscountEventId?: number;
+                    collectionId?: number;
                     search?: string;
                 };
                 header?: never;
@@ -7557,6 +7559,7 @@ export interface paths {
                     priceMax?: number | null;
                     onSale?: boolean | null;
                     bulkDiscountEventId?: number;
+                    collectionId?: number;
                     featured?: boolean | null;
                     seasonal?: boolean | null;
                     limit?: number;
@@ -9449,13 +9452,13 @@ export interface paths {
                         "application/json": {
                             jobs: {
                                 /** @enum {string} */
-                                key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS";
+                                key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
                                 labelKa: string;
                                 scheduleLabelKa: string;
                                 lastRun: {
                                     id: number;
                                     /** @enum {string} */
-                                    jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS";
+                                    jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
                                     /** @enum {string} */
                                     trigger: "SCHEDULED" | "MANUAL";
                                     /** @enum {string} */
@@ -9499,7 +9502,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    jobKey?: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS";
+                    jobKey?: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
                     page?: number;
                     pageSize?: number;
                 };
@@ -9519,7 +9522,7 @@ export interface paths {
                             runs: {
                                 id: number;
                                 /** @enum {string} */
-                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS";
+                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
                                 /** @enum {string} */
                                 trigger: "SCHEDULED" | "MANUAL";
                                 /** @enum {string} */
@@ -9569,7 +9572,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS";
+                    key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
                 };
                 cookie?: never;
             };
@@ -9585,7 +9588,7 @@ export interface paths {
                             run: {
                                 id: number;
                                 /** @enum {string} */
-                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS";
+                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
                                 /** @enum {string} */
                                 trigger: "SCHEDULED" | "MANUAL";
                                 /** @enum {string} */
@@ -11127,6 +11130,459 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collections/public/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A collection's storefront data — item is null (isLive false) when it exists but isn't showing, public */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Found */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            isLive: boolean;
+                            item: components["schemas"]["PublicCollection"] | null;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collections/public/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every live collection's slug and updatedAt — the frontend sitemap's feed, public */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sitemap entries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                slug: string;
+                                /** Format: date-time */
+                                updatedAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List collections */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Collection"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a collection */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateCollectionInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["Collection"];
+                        };
+                    };
+                };
+                /** @description Slug taken */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collections/preview-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** How many products the given (unsaved) membership rules match */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CollectionRulesInput"];
+                };
+            };
+            responses: {
+                /** @description Count */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a collection */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Found */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["Collection"];
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a collection together with its COLLECTION hero slides */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update a collection (each membership list given replaces the stored one) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateCollectionInput"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["Collection"];
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/collections/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a collection's page banner (multipart field: image) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["Collection"];
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collections/{id}/mobile-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a collection's phone-only banner (multipart field: image) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["Collection"];
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        /** Remove a collection's phone-only banner */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["Collection"];
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -19448,7 +19904,7 @@ export interface components {
         };
         CreateHeroSlideInput: {
             /** @enum {string} */
-            type: "CTA" | "VEHICLE_SEARCH" | "INFO" | "CATEGORY_FILTER" | "DISCOUNT" | "POSTER";
+            type: "CTA" | "VEHICLE_SEARCH" | "INFO" | "CATEGORY_FILTER" | "DISCOUNT" | "POSTER" | "COLLECTION";
             /**
              * @example {
              *       "ka": "მოძებნე ნაწილები შენი ტრანსპორტის მიხედვით",
@@ -19474,6 +19930,7 @@ export interface components {
             buttonLink?: string | null;
             discountCategoryId?: number | null;
             discountProductBrandId?: number | null;
+            collectionId?: number | null;
             /** @enum {string} */
             textPosition?: "LEFT" | "CENTER" | "RIGHT";
             /** @enum {string} */
@@ -19486,7 +19943,7 @@ export interface components {
         };
         UpdateHeroSlideInput: {
             /** @enum {string} */
-            type?: "CTA" | "VEHICLE_SEARCH" | "INFO" | "CATEGORY_FILTER" | "DISCOUNT" | "POSTER";
+            type?: "CTA" | "VEHICLE_SEARCH" | "INFO" | "CATEGORY_FILTER" | "DISCOUNT" | "POSTER" | "COLLECTION";
             /**
              * @example {
              *       "ka": "მოძებნე ნაწილები შენი ტრანსპორტის მიხედვით",
@@ -19512,6 +19969,7 @@ export interface components {
             buttonLink?: string | null;
             discountCategoryId?: number | null;
             discountProductBrandId?: number | null;
+            collectionId?: number | null;
             /** @enum {string} */
             textPosition?: "LEFT" | "CENTER" | "RIGHT";
             /** @enum {string} */
@@ -19529,7 +19987,7 @@ export interface components {
             /** @example 1 */
             id: number;
             /** @enum {string} */
-            type: "CTA" | "VEHICLE_SEARCH" | "INFO" | "CATEGORY_FILTER" | "DISCOUNT" | "POSTER";
+            type: "CTA" | "VEHICLE_SEARCH" | "INFO" | "CATEGORY_FILTER" | "DISCOUNT" | "POSTER" | "COLLECTION";
             title: {
                 ka: string;
                 en: string;
@@ -19586,6 +20044,11 @@ export interface components {
                     slug: string;
                 } | null;
             } | null;
+            collection: {
+                id: number;
+                slug: string;
+                isLive: boolean;
+            } | null;
             /** @enum {string} */
             textPosition: "LEFT" | "CENTER" | "RIGHT";
             /** @enum {string} */
@@ -19598,6 +20061,122 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        CollectionRulesInput: {
+            categoryIds?: number[];
+            brandIds?: number[];
+            /** Format: date */
+            newSince?: string | null;
+            productIds?: number[];
+        };
+        CreateCollectionInput: components["schemas"]["CollectionRulesInput"] & {
+            /** @example alpinestars-new-collection */
+            slug: string;
+            /**
+             * @example {
+             *       "ka": "Alpinestars-ის ახალი კოლექცია",
+             *       "en": "New Alpinestars collection",
+             *       "ru": "Новая коллекция Alpinestars"
+             *     }
+             */
+            name: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            description?: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
+            /** Format: date */
+            startDate?: string | null;
+            /** Format: date */
+            endDate?: string | null;
+            isActive?: boolean;
+        };
+        UpdateCollectionInput: {
+            categoryIds?: number[];
+            brandIds?: number[];
+            /** Format: date */
+            newSince?: string | null;
+            productIds?: number[];
+            /** @example alpinestars-new-collection */
+            slug?: string;
+            /**
+             * @example {
+             *       "ka": "Alpinestars-ის ახალი კოლექცია",
+             *       "en": "New Alpinestars collection",
+             *       "ru": "Новая коллекция Alpinestars"
+             *     }
+             */
+            name?: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            description?: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
+            /** Format: date */
+            startDate?: string | null;
+            /** Format: date */
+            endDate?: string | null;
+            isActive?: boolean;
+        };
+        Collection: {
+            id: number;
+            slug: string;
+            name: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            description: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
+            imageUrl: string | null;
+            mobileImageUrl: string | null;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: date */
+            endDate: string | null;
+            /** Format: date */
+            newSince: string | null;
+            isActive: boolean;
+            isLive: boolean;
+            categoryIds: number[];
+            brandIds: number[];
+            products: {
+                id: number;
+                name: string;
+            }[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PublicCollection: {
+            id: number;
+            slug: string;
+            name: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            description: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
+            imageUrl: string | null;
+            mobileImageUrl: string | null;
+            /** Format: date */
+            endDate: string | null;
         };
         MoveHomepageSectionInput: {
             /** @enum {string} */

@@ -43,6 +43,7 @@ export function ShopAllProductsPage({
   initialCategoryId,
   initialBrandIds,
   initialEventId,
+  initialCollectionId,
   initialSearch = "",
   title,
 }: {
@@ -62,6 +63,8 @@ export function ShopAllProductsPage({
   // for this page's lifetime, same "not a togglable UI control" treatment as
   // initialOnSale/initialCategoryId/initialBrandIds above.
   initialEventId?: number;
+  // The /collections/{slug} page — fixed to one collection's members.
+  initialCollectionId?: number;
   // The /search results page — seeds the search box (initialData is already
   // filtered by it server-side).
   initialSearch?: string;
@@ -108,6 +111,7 @@ export function ShopAllProductsPage({
           brandIds: initialBrandIds,
           onSale: initialOnSale || undefined,
           bulkDiscountEventId: initialEventId,
+          collectionId: initialCollectionId,
           search: search.trim() || undefined,
           page,
           pageSize: data.pageSize,

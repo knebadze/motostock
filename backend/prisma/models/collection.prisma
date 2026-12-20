@@ -1,0 +1,82 @@
+// A marketing product collection ("Alpinestars-ის ახალი კოლექცია") — a
+// curated product set with its own storefront page (/collections/{slug})
+// and an optional hero-slider COLLECTION slide linking to it. Pure
+// selection, no pricing: a collection never discounts anything (discounts
+// stay with BulkDiscountEvent / PromoCode).
+//
+// Membership is hybrid (see collections.service.ts's
+// buildCollectionProductWhere): a product belongs when it matches the RULES
+// (every rule set ANDed — in one of `categories` incl. their descendants,
+// by one of `brands`, created on/after `newSince`) OR it was picked by hand
+// (`products`). A collection with no rule set at all is manual-only.
+//
+// Lifecycle: shown while isActive and inside [startDate, endDate] (both
+// optional). Past endDate its page redirects to /shop and its slide hides;
+// the DAILY_PRUNE_EXPIRED_COLLECTIONS job deletes it (and its slides) once
+// it has been expired for the retention window.
+model Collection {
+  id             Int                      @id @default(autoincrement())
+  slug           String                   @unique
+  nameKa         String
+  nameEn         String
+  nameRu         String
+  descriptionKa  String?
+  descriptionEn  String?
+  descriptionRu  String?
+  // Page banner (desktop) and its optional phone-only version — same
+  // split as HeroSlide.imageUrl/mobileImageUrl.
+  imageUrl       String?
+  mobileImageUrl String?
+  startDate      DateTime?
+  endDate        DateTime?
+  // Rule: only products created on/after this moment ("new collection").
+  newSince       DateTime?
+  isActive       Boolean                  @default(true)
+  categories     CollectionCategory[]
+  brands         CollectionProductBrand[]
+  products       CollectionProduct[]
+  heroSlides     HeroSlide[]
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  @@index([endDate])
+  @@schema("dbo")
+}
+
+// Rule: products in this category or any of its descendants. CASCADE both
+// ways — deleting a category just drops it from the collection's rules.
+model CollectionCategory {
+  collectionId Int
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  categoryId   Int
+  category     Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, categoryId])
+  @@index([categoryId])
+  @@schema("dbo")
+}
+
+// Rule: products of this brand.
+model CollectionProductBrand {
+  collectionId   Int
+  collection     Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  productBrandId Int
+  productBrand   ProductBrand @relation(fields: [productBrandId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, productBrandId])
+  @@index([productBrandId])
+  @@schema("dbo")
+}
+
+// Hand-picked member, in addition to whatever the rules match.
+model CollectionProduct {
+  collectionId Int
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  productId    Int
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@id([collectionId, productId])
+  @@index([productId])
+  @@schema("dbo")
+}

@@ -60,6 +60,10 @@
     "garageCardTitle": "ჩემი გარაჟი",
     "garageCardText": "აირჩიე ტრანსპორტი თავსებადი ნაწილების სანახავად."
   },
+  "Collections": {
+    "productsHeading": "კოლექციის პროდუქტები",
+    "availableUntil": "მოქმედებს {date}-მდე"
+  },
   "Shop": {
     "filtersHeading": "ფილტრი",
     "clearFiltersLabel": "ყველას გასუფთავება",

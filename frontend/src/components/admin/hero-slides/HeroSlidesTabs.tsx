@@ -5,6 +5,7 @@ import type { HeroSlide } from "@/lib/api/hero-slides";
 import type { HomepageSection } from "@/lib/api/homepage-sections";
 import type { Category } from "@/lib/api/categories";
 import type { ProductBrand } from "@/lib/api/product-brands";
+import type { Collection } from "@/lib/api/collections";
 import { HeroSlidesManager } from "./HeroSlidesManager";
 import { HomepageSectionsManager } from "./HomepageSectionsManager";
 
@@ -13,11 +14,13 @@ export function HeroSlidesTabs({
   categories,
   productBrands,
   sections,
+  collections,
 }: {
   slides: HeroSlide[];
   categories: Category[];
   productBrands: ProductBrand[];
   sections: HomepageSection[];
+  collections: Collection[];
 }) {
   return (
     <div>
@@ -37,6 +40,7 @@ export function HeroSlidesTabs({
                   initialSlides={slides}
                   categories={categories}
                   productBrands={productBrands}
+                  collections={collections}
                 />
               ),
             },

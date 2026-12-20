@@ -20,6 +20,7 @@ type HeroSlideWriteData = {
   buttonLink?: string | null;
   discountCategoryId?: number | null;
   discountProductBrandId?: number | null;
+  collectionId?: number | null;
   textPosition?: HeroSlideTextPosition;
   verticalPosition?: HeroSlideVerticalPosition;
   textColor?: string | null;
@@ -58,6 +59,7 @@ const campaignIncludes = {
       productBrand: { select: { id: true, name: true, slug: true } },
     },
   },
+  collection: { select: { id: true, slug: true, isActive: true, startDate: true, endDate: true } },
 } as const;
 
 export const heroSlidesRepository = {

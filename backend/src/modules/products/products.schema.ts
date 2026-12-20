@@ -131,6 +131,8 @@ export const productCategoryFacetsQuerySchema = z.object({
   brandIds: brandIdsQuerySchema,
   onSale: z.coerce.boolean().optional(),
   bulkDiscountEventId: z.coerce.number().int().positive().optional(),
+  // The /collections/{slug} page: only categories with collection members.
+  collectionId: z.coerce.number().int().positive().optional(),
   // The /search results page: only categories with matching products.
   search: z.string().trim().min(1).max(200).optional(),
 });
@@ -193,6 +195,10 @@ export const productListQuerySchema = z.object({
   // homepage hero-slider's event-scoped DISCOUNT slides link here (see
   // bulk-discount-events.service.ts's setEventHeroSlide).
   bulkDiscountEventId: z.coerce.number().int().positive().optional(),
+  // Narrows to one Collection's members (rules OR hand-picked — see
+  // collections.service.ts's buildCollectionProductWhere). Backs the
+  // /collections/{slug} page.
+  collectionId: z.coerce.number().int().positive().optional(),
   // Homepage's FEATURED_MIXED slider — narrows to products with their own
   // isFeaturedOnHomepage checkbox ticked (see createProductSchema below),
   // across every category. Unlike onSale/bulkDiscountEventId this isn't

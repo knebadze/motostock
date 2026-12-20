@@ -246,7 +246,18 @@ export async function getCategory(id: number) {
   return toResponse(category);
 }
 
+// Top-level storefront paths a category slug (/{slug}) must not shadow —
+// e.g. /collections/{slug} (the collection pages).
+const RESERVED_CATEGORY_SLUGS = new Set(["collections"]);
+
+function assertSlugNotReserved(slug: string) {
+  if (RESERVED_CATEGORY_SLUGS.has(slug)) {
+    throw new ApiError(409, "ეს slug დაცულია სისტემისთვის, აირჩიეთ სხვა");
+  }
+}
+
 export async function createCategory(input: CreateCategoryInput) {
+  assertSlugNotReserved(input.slug);
   const existing = await categoriesRepository.findBySlug(input.slug);
   if (existing) {
     throw new ApiError(409, "ეს slug უკვე გამოყენებულია");
@@ -293,6 +304,7 @@ export async function updateCategory(id: number, input: UpdateCategoryInput) {
   }
 
   if (input.slug && input.slug !== existing.slug) {
+    assertSlugNotReserved(input.slug);
     const bySlug = await categoriesRepository.findBySlug(input.slug);
     if (bySlug) {
       throw new ApiError(409, "ეს slug უკვე გამოყენებულია");

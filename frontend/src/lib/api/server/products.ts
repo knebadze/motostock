@@ -264,6 +264,7 @@ export const getShopCategoryFacetsFromServer = cache(async (filters: {
   brandIds?: number[];
   onSale?: boolean;
   bulkDiscountEventId?: number;
+  collectionId?: number;
   search?: string;
 }): Promise<NamedRef[]> => {
   // Public endpoint (the /shop page) — must not bail out just because there
@@ -275,6 +276,7 @@ export const getShopCategoryFacetsFromServer = cache(async (filters: {
       brandIds: filters.brandIds?.length ? filters.brandIds : undefined,
       onSale: filters.onSale || undefined,
       bulkDiscountEventId: filters.bulkDiscountEventId,
+      collectionId: filters.collectionId,
       search: filters.search || undefined,
     },
     fallback: [],
@@ -291,6 +293,7 @@ export const getShopProductsPageFromServer = cache(async (filters: {
   brandIds?: number[];
   onSale?: boolean;
   bulkDiscountEventId?: number;
+  collectionId?: number;
   search?: string;
 }): Promise<AdminListPage<ProductListItem>> => {
   return fetchFromServer<AdminListPage<ProductListItem>, AdminListPage<ProductListItem>>("/products", {
@@ -299,6 +302,7 @@ export const getShopProductsPageFromServer = cache(async (filters: {
       brandIds: filters.brandIds?.length ? filters.brandIds : undefined,
       onSale: filters.onSale || undefined,
       bulkDiscountEventId: filters.bulkDiscountEventId,
+      collectionId: filters.collectionId,
       search: filters.search || undefined,
       page: 1,
       pageSize: SHOP_PAGE_SIZE,

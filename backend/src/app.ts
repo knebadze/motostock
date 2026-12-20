@@ -60,6 +60,7 @@ import { emailTemplatesRouter } from "./modules/email-templates/email-templates.
 import { orderStatusesRouter } from "./modules/order-statuses/order-statuses.routes.js";
 import { vinDecodeRouter } from "./modules/vin-decode/vin-decode.routes.js";
 import { heroSlidesRouter } from "./modules/hero-slides/hero-slides.routes.js";
+import { collectionsRouter } from "./modules/collections/collections.routes.js";
 import { homepageSectionsRouter } from "./modules/homepage-sections/homepage-sections.routes.js";
 import { bulkDiscountsRouter } from "./modules/bulk-discounts/bulk-discounts.routes.js";
 import { bulkDiscountEventsRouter } from "./modules/bulk-discount-events/bulk-discount-events.routes.js";
@@ -260,6 +261,7 @@ app.use("/api/email-templates", emailTemplatesRouter);
 app.use("/api/order-statuses", orderStatusesRouter);
 app.use("/api/vin-decode", vinDecodeRouter);
 app.use("/api/hero-slides", heroSlidesRouter);
+app.use("/api/collections", collectionsRouter);
 app.use("/api/homepage-sections", homepageSectionsRouter);
 app.use("/api/bulk-discounts", bulkDiscountsRouter);
 app.use("/api/bulk-discount-events", bulkDiscountEventsRouter);

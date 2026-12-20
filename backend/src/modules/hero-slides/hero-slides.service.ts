@@ -4,6 +4,8 @@ import { deleteUploadedImage, saveUploadedImage } from "../../lib/storage.js";
 import { categoriesRepository } from "../categories/categories.repository.js";
 import { productBrandsRepository } from "../product-brands/product-brands.repository.js";
 import { heroSlidesRepository } from "./hero-slides.repository.js";
+import { isCollectionLive } from "../collections/collections.service.js";
+import { prisma } from "../../config/prisma.js";
 import type {
   CreateHeroSlideInput,
   HeroSlideTextPositionInput,
@@ -16,10 +18,10 @@ import type {
 // Slide types whose button carries admin-typed text — CTA's link is also
 // admin-typed (buttonLink), DISCOUNT's link is always computed instead (see
 // discountCategoryId/discountProductBrandId).
-const TYPES_WITH_BUTTON_LABEL = new Set<HeroSlideTypeInput>(["CTA", "DISCOUNT"]);
+const TYPES_WITH_BUTTON_LABEL = new Set<HeroSlideTypeInput>(["CTA", "DISCOUNT", "COLLECTION"]);
 // Types that may carry a button at all: the required ones above, plus
 // POSTER, whose button is optional (label + link both set, or neither).
-const TYPES_ALLOWING_BUTTON_LABEL = new Set<HeroSlideTypeInput>(["CTA", "DISCOUNT", "POSTER"]);
+const TYPES_ALLOWING_BUTTON_LABEL = new Set<HeroSlideTypeInput>(["CTA", "DISCOUNT", "POSTER", "COLLECTION"]);
 // Types whose button link is admin-typed (DISCOUNT's is always computed).
 const TYPES_WITH_BUTTON_LINK = new Set<HeroSlideTypeInput>(["CTA", "POSTER"]);
 
@@ -58,6 +60,10 @@ export type HeroSlideRow = {
     category: { id: number; nameKa: string; nameEn: string; nameRu: string; slug: string } | null;
     productBrand: { id: number; name: string; slug: string } | null;
   } | null;
+  collectionId?: number | null;
+  // Absent on rows loaded through another module's include (bulk events,
+  // promo codes) — those are never COLLECTION slides.
+  collection?: { id: number; slug: string; isActive: boolean; startDate: Date | null; endDate: Date | null } | null;
   textPosition: HeroSlideTextPositionInput;
   verticalPosition: HeroSlideVerticalPositionInput;
   textColor: string | null;
@@ -86,6 +92,9 @@ function isEffectivelyActive(row: HeroSlideRow, now = new Date()): boolean {
   const event = row.discountBulkEvent;
   const promo = row.discountPromoCode;
   if (event && (now < event.startDate || now > event.endDate)) return false;
+  // A COLLECTION slide only shows while its collection is live (switched
+  // on, inside its date window) — and not at all once the link is gone.
+  if (row.type === "COLLECTION" && (!row.collection || !isCollectionLive(row.collection, now))) return false;
   if (promo && (!promo.isActive || now < promo.startDate || now > promo.endDate)) return false;
   if ((event || promo) && !row.imageUrl) return false;
   return true;
@@ -147,6 +156,9 @@ export function toResponse(row: HeroSlideRow) {
           productBrand: row.discountPromoCode.productBrand,
         }
       : null,
+    collection: row.collection
+      ? { id: row.collection.id, slug: row.collection.slug, isLive: isCollectionLive(row.collection) }
+      : null,
     textPosition: row.textPosition,
     verticalPosition: row.verticalPosition,
     textColor: row.textColor,
@@ -199,6 +211,16 @@ function assertPosterButtonComplete(
   }
 }
 
+async function assertCollectionExists(collectionId: number | null | undefined) {
+  if (collectionId == null) {
+    throw new ApiError(400, "კოლექციის სლაიდისთვის აირჩიეთ კოლექცია");
+  }
+  const collection = await prisma.collection.findUnique({ where: { id: collectionId }, select: { id: true } });
+  if (!collection) {
+    throw new ApiError(400, "მითითებული კოლექცია არ არსებობს");
+  }
+}
+
 async function assertDiscountTargetsExist(
   categoryId: number | null | undefined,
   productBrandId: number | null | undefined,
@@ -248,6 +270,9 @@ export async function createHeroSlide(input: CreateHeroSlideInput) {
   if (input.type === "POSTER") {
     assertPosterButtonComplete(input.buttonLabel, input.buttonLink);
   }
+  if (input.type === "COLLECTION") {
+    await assertCollectionExists(input.collectionId);
+  }
   if (input.type === "DISCOUNT") {
     await assertDiscountTargetsExist(input.discountCategoryId, input.discountProductBrandId);
   }
@@ -267,6 +292,7 @@ export async function createHeroSlide(input: CreateHeroSlideInput) {
     discountCategoryId: input.type === "DISCOUNT" ? (input.discountCategoryId ?? null) : null,
     discountProductBrandId:
       input.type === "DISCOUNT" ? (input.discountProductBrandId ?? null) : null,
+    collectionId: input.type === "COLLECTION" ? (input.collectionId ?? null) : null,
     textPosition: input.textPosition ?? "LEFT",
     verticalPosition: input.verticalPosition ?? "BOTTOM",
     textColor: input.textColor ?? null,
@@ -296,6 +322,9 @@ export async function updateHeroSlide(id: number, input: UpdateHeroSlideInput) {
   if (effectiveType === "CTA") {
     const buttonLink = input.buttonLink !== undefined ? input.buttonLink : existing.buttonLink;
     assertButtonLinkPresent(buttonLink);
+  }
+  if (effectiveType === "COLLECTION") {
+    await assertCollectionExists(input.collectionId !== undefined ? input.collectionId : existing.collectionId);
   }
   if (effectiveType === "POSTER") {
     const buttonLabel =
@@ -343,6 +372,7 @@ export async function updateHeroSlide(id: number, input: UpdateHeroSlideInput) {
     ...(input.discountProductBrandId !== undefined
       ? { discountProductBrandId: input.discountProductBrandId }
       : {}),
+    ...(input.collectionId !== undefined ? { collectionId: input.collectionId } : {}),
     ...(input.textPosition !== undefined ? { textPosition: input.textPosition } : {}),
     ...(input.verticalPosition !== undefined ? { verticalPosition: input.verticalPosition } : {}),
     ...(input.textColor !== undefined ? { textColor: input.textColor } : {}),
@@ -355,6 +385,7 @@ export async function updateHeroSlide(id: number, input: UpdateHeroSlideInput) {
       : { buttonLabelKa: null, buttonLabelEn: null, buttonLabelRu: null }),
     ...(TYPES_WITH_BUTTON_LINK.has(effectiveType) ? {} : { buttonLink: null }),
     ...(effectiveType === "DISCOUNT" ? {} : { discountCategoryId: null, discountProductBrandId: null }),
+    ...(effectiveType === "COLLECTION" ? {} : { collectionId: null }),
   });
   return toResponse(row);
 }

@@ -36,6 +36,7 @@ import {
 import { getFieldErrors, type FieldErrors } from "@/lib/validation/common";
 import { uploadFailedMessage } from "@/lib/upload-error";
 import { DEFAULT_HERO_OVERLAY_OPACITY, DEFAULT_HERO_TEXT_COLOR, heroOverlayBackground } from "@/lib/hero-slide-style";
+import type { Collection } from "@/lib/api/collections";
 
 const TEXT_POSITION_OPTIONS: { value: HeroSlideTextPosition; label: string }[] = [
   { value: "LEFT", label: "მარცხნივ" },
@@ -79,6 +80,7 @@ export function HeroSlideFormModal({
   slide,
   categories,
   productBrands,
+  collections,
 }: {
   open: boolean;
   onClose: () => void;
@@ -86,10 +88,12 @@ export function HeroSlideFormModal({
   slide: HeroSlide | null;
   categories: Category[];
   productBrands: ProductBrand[];
+  collections: Collection[];
 }) {
   const isEditing = slide !== null;
 
   const [type, setType] = useState<HeroSlideType>(slide?.type ?? "CTA");
+  const [collectionId, setCollectionId] = useState(slide?.collection ? String(slide.collection.id) : "");
   const [titleKa, setTitleKa] = useState(slide?.title.ka ?? "");
   const [titleEn, setTitleEn] = useState(slide?.title.en ?? "");
   const [titleRu, setTitleRu] = useState(slide?.title.ru ?? "");
@@ -148,7 +152,8 @@ export function HeroSlideFormModal({
   // Which button fields apply: CTA/DISCOUNT always have a button, POSTER
   // only when switched on; the link is typed for CTA and POSTER (DISCOUNT's
   // is computed).
-  const hasButton = type === "CTA" || type === "DISCOUNT" || (type === "POSTER" && posterButton);
+  const hasButton =
+    type === "CTA" || type === "DISCOUNT" || type === "COLLECTION" || (type === "POSTER" && posterButton);
   const hasButtonLink = type === "CTA" || (type === "POSTER" && posterButton);
 
   async function handleSubmit(event: FormEvent) {
@@ -165,6 +170,7 @@ export function HeroSlideFormModal({
       buttonLabelRu,
       buttonLink,
       posterButton,
+      collectionId,
     });
     if (!result.success) {
       setErrors(getFieldErrors(result.error));
@@ -190,6 +196,7 @@ export function HeroSlideFormModal({
           type === "DISCOUNT" && discountCategoryId ? Number(discountCategoryId) : null,
         discountProductBrandId:
           type === "DISCOUNT" && discountProductBrandId ? Number(discountProductBrandId) : null,
+        collectionId: type === "COLLECTION" && collectionId ? Number(collectionId) : null,
         textPosition,
         verticalPosition,
         textColor,
@@ -450,6 +457,31 @@ export function HeroSlideFormModal({
                     className="rounded-lg border border-border bg-background px-3 py-2 text-sm font-mono outline-none focus:border-primary"
                   />
                   <FieldError message={errors.buttonLink} />
+                </div>
+              )}
+
+              {type === "COLLECTION" && (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="hero-collection" className="text-sm font-medium">
+                    კოლექცია *
+                  </label>
+                  <Select
+                    id="hero-collection"
+                    options={collections.map((collection) => ({
+                      value: String(collection.id),
+                      label: `${collection.name.ka}${collection.isLive ? "" : " (ახლა არ ჩანს)"}`,
+                    }))}
+                    value={collectionId}
+                    onChange={setCollectionId}
+                    searchable
+                    placeholder="აირჩიეთ კოლექცია"
+                  />
+                  <FieldError message={errors.collectionId} />
+                  {collections.length === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      კოლექცია ჯერ არ არსებობს — ჯერ შექმენით „კოლექციების“ გვერდზე.
+                    </p>
+                  )}
                 </div>
               )}
 

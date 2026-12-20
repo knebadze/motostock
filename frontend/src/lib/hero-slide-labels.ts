@@ -18,6 +18,7 @@ export const HERO_SLIDE_TYPE_SHORT_LABELS: Record<HeroSlideType, string> = {
   CATEGORY_FILTER: "კატეგორიის არჩევა",
   INFO: "საინფორმაციო",
   POSTER: "პოსტერი",
+  COLLECTION: "კოლექცია",
 };
 
 export const HERO_SLIDE_TYPE_PICKER_LABELS: Record<HeroSlideType, string> = {
@@ -27,6 +28,7 @@ export const HERO_SLIDE_TYPE_PICKER_LABELS: Record<HeroSlideType, string> = {
   CATEGORY_FILTER: "კატეგორიის არჩევის ფორმა",
   INFO: "საინფორმაციო (ღილაკის/ფორმის გარეშე)",
   POSTER: "პოსტერი (მხოლოდ სურათი)",
+  COLLECTION: "კოლექცია (ბმული ავტომატურად)",
 };
 
 export const HERO_SLIDE_TYPE_OPTIONS: { value: HeroSlideType; label: string }[] = (
@@ -43,4 +45,6 @@ export const HERO_SLIDE_TYPE_DESCRIPTIONS: Record<HeroSlideType, string> = {
   INFO: "მხოლოდ ფონური სურათი, სათაური და ქვესათაური — არც ღილაკი, არც ფორმა.",
   POSTER:
     "მხოლოდ სურათი — არც სათაური, არც ქვესათაური, არც ღილაკი ჩანს საიტზე. სათაური მხოლოდ ადმინის სიაში ამოცნობისთვისაა გამოსადეგი (მაგ. პოსტერის დასახელება).",
+  COLLECTION:
+    "ფონური სურათი, სათაური, ქვესათაური და ღილაკი, რომელიც არჩეული კოლექციის გვერდზე გადადის. სლაიდი ავტომატურად ჩანს მხოლოდ მაშინ, როცა კოლექცია აქტიურია და მისი პერიოდი მიმდინარეობს.",
 };

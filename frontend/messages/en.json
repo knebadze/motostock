@@ -60,6 +60,10 @@
     "garageCardTitle": "My garage",
     "garageCardText": "Choose your vehicle to see compatible parts."
   },
+  "Collections": {
+    "productsHeading": "Products in this collection",
+    "availableUntil": "Available until {date}"
+  },
   "Shop": {
     "filtersHeading": "Filters",
     "clearFiltersLabel": "Clear all",

@@ -22,6 +22,7 @@ import { productVariantImagesRepository } from "../product-variant-images/produc
 import { attributeOptionsRepository } from "../attribute-options/attribute-options.repository.js";
 import { resolveAttributeCategoryIds, resolveCategoryAndAncestorIds } from "../attributes/attributes.service.js";
 import { resolveCategoryAndDescendantIds } from "../categories/categories.service.js";
+import { buildCollectionProductWhere } from "../collections/collections.service.js";
 import { vehicleCatalogRepository } from "../vehicle-catalog/vehicle-catalog.repository.js";
 import { getLookupDelegate } from "../lookups/lookups.registry.js";
 import { lookupsRepository } from "../lookups/lookups.repository.js";
@@ -542,6 +543,17 @@ export async function includeVehicleIndependent(
 // got served the *unbounded, unpaginated* cached array back as if it were
 // "page 1" — silently breaking pagination, sorting, and category filtering
 // on that page for up to the cache TTL.
+// The free-form where slot buildWhere ANDs in (named for its first user,
+// vehicle compatibility): every extra condition a query carries — vehicle
+// fit, current season, collection membership — combined into one clause.
+function combineWhere(
+  ...clauses: (Prisma.ProductWhereInput | undefined)[]
+): Prisma.ProductWhereInput | undefined {
+  const present = clauses.filter((clause): clause is Prisma.ProductWhereInput => clause != null);
+  if (present.length === 0) return undefined;
+  return present.length === 1 ? present[0] : { AND: present };
+}
+
 function isCacheableOnSaleQuery(query: ProductListQuery): boolean {
   return (
     query.onSale === true &&
@@ -553,6 +565,7 @@ function isCacheableOnSaleQuery(query: ProductListQuery): boolean {
     query.priceMin == null &&
     query.priceMax == null &&
     query.bulkDiscountEventId == null &&
+    query.collectionId == null &&
     query.featured == null &&
     query.seasonal == null &&
     query.attributeFilters == null &&
@@ -579,12 +592,15 @@ export async function listProductCategoryFacets(query: {
   brandIds?: number[];
   onSale?: boolean;
   bulkDiscountEventId?: number;
+  collectionId?: number;
   search?: string;
 }) {
   const categoryIds =
     query.categoryId != null ? await resolveCategoryAndDescendantIds(query.categoryId) : undefined;
-  const vehicleCompatibilityWhere =
-    query.vehicleCatalogId != null ? await buildVehicleCompatibilityWhere(query.vehicleCatalogId) : undefined;
+  const vehicleCompatibilityWhere = combineWhere(
+    query.vehicleCatalogId != null ? await buildVehicleCompatibilityWhere(query.vehicleCatalogId) : undefined,
+    query.collectionId != null ? await buildCollectionProductWhere(query.collectionId) : undefined,
+  );
   const searchIds = query.search != null ? await productsRepository.findSearchRankedIds(query.search) : undefined;
   const rows = await productsRepository.findDistinctCategoryFacets({
     categoryIds,
@@ -635,8 +651,10 @@ export async function searchProductsForPicker(query: { q?: string; limit: number
 export async function getProductFacetCounts(query: ProductListQuery) {
   const categoryIds =
     query.categoryId != null ? await resolveCategoryAndDescendantIds(query.categoryId) : query.categoryIds;
-  const vehicleCompatibilityWhere =
-    query.vehicleCatalogId != null ? await buildVehicleCompatibilityWhere(query.vehicleCatalogId) : undefined;
+  const vehicleCompatibilityWhere = combineWhere(
+    query.vehicleCatalogId != null ? await buildVehicleCompatibilityWhere(query.vehicleCatalogId) : undefined,
+    query.collectionId != null ? await buildCollectionProductWhere(query.collectionId) : undefined,
+  );
   const searchIds = query.search != null ? await productsRepository.findSearchRankedIds(query.search) : undefined;
   const base = { categoryIds, vehicleCompatibilityWhere, searchIds, priceMin: query.priceMin, priceMax: query.priceMax };
   const attributeFilters = query.attributeFilters ?? {};
@@ -708,10 +726,11 @@ export async function listProducts(query: ProductListQuery) {
   const seasonalWhere: Prisma.ProductWhereInput | undefined = query.seasonal
     ? { attributeValues: { some: { option: { key: currentSeasonKey() } } } }
     : undefined;
-  const vehicleCompatibilityWhere =
-    compatibilityWhere && seasonalWhere
-      ? { AND: [compatibilityWhere, seasonalWhere] }
-      : (compatibilityWhere ?? seasonalWhere);
+  const vehicleCompatibilityWhere = combineWhere(
+    compatibilityWhere,
+    seasonalWhere,
+    query.collectionId != null ? await buildCollectionProductWhere(query.collectionId) : undefined,
+  );
   // Resolved to a ranked id list first (see findSearchRankedIds) so
   // buildWhere can AND it together with every other structured filter, the
   // same way buildVehicleCompatibilityWhere's output is threaded through.

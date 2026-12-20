@@ -13,7 +13,8 @@ export type ScheduledJobKey =
   | "DAILY_PRUNE_GUEST_COLLECTIONS"
   | "DAILY_PRUNE_AUTH_EVENTS"
   | "DAILY_PRUNE_CALLBACK_REQUESTS"
-  | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS";
+  | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS"
+  | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
 
 export type ScheduledJobRun = ScheduledJobRunsPage["runs"][number];
 

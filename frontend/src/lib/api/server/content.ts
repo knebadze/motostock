@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import { PUBLIC_STATIC_CACHE_SECONDS, fetchFromServer, fetchPublicCacheable, withPublicFallback, withUnavailableError } from "./core";
 import type { Category } from "../categories";
 import type { HeroSlide } from "../hero-slides";
+import type { Collection, PublicCollection } from "../collections";
 import type { TeamMember } from "../team-members";
 import type { PublicBank } from "../banks";
 import type { HomepageSection } from "../homepage-sections";
@@ -328,3 +329,33 @@ export const getDeliveryInfoFromServer = cache(async (): Promise<PublicDeliveryI
   if (!info) return null;
   return { ...info, methods: { ...DEFAULT_DELIVERY_METHODS, ...info.methods } };
 });
+
+// Admin collections list (also feeds the hero-slide form's COLLECTION picker).
+export const getCollectionsFromServer = cache(async (): Promise<Collection[]> => {
+  return fetchFromServer<{ items: Collection[] }, Collection[]>("/collections", {
+    fallback: [],
+    extract: (data) => data.items,
+    requireAuth: true,
+  });
+});
+
+// The /collections/{slug} page: null = no such collection (→ 404); isLive
+// false = it exists but isn't showing (→ redirect to /shop). Uncached, so a
+// collection switched off or expired stops showing immediately.
+export const getPublicCollectionFromServer = cache(
+  async (slug: string): Promise<{ isLive: boolean; item: PublicCollection | null } | null> => {
+    return fetchFromServer<{ isLive: boolean; item: PublicCollection | null }, { isLive: boolean; item: PublicCollection | null } | null>(
+      `/collections/public/${encodeURIComponent(slug)}`,
+      { fallback: null, extract: (data) => data, throwIfUnavailable: true },
+    );
+  },
+);
+
+export const getCollectionSitemapEntriesFromServer = cache(
+  async (): Promise<{ slug: string; updatedAt: string }[]> => {
+    return fetchFromServer<{ items: { slug: string; updatedAt: string }[] }, { slug: string; updatedAt: string }[]>(
+      "/collections/public/sitemap",
+      { fallback: [], extract: (data) => data.items },
+    );
+  },
+);

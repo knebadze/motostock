@@ -1,0 +1,106 @@
+import { z } from "zod";
+import { registry } from "../../docs/registry.js";
+import { localizedStringSchema } from "../../lib/localized.js";
+
+// Same shape as categories' slug — it becomes /collections/{slug}.
+const slugField = z
+  .string()
+  .min(1)
+  .max(120)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "მხოლოდ პატარა ლათინური ასოები, ციფრები და დეფისი")
+  .openapi({ example: "alpinestars-new-collection" });
+
+const localizedNameField = z.object({
+  ka: z.string().trim().min(1).max(120),
+  en: z.string().trim().min(1).max(120),
+  ru: z.string().trim().min(1).max(120),
+});
+const localizedDescriptionField = z.object({
+  ka: z.string().trim().min(1).max(1000),
+  en: z.string().trim().min(1).max(1000),
+  ru: z.string().trim().min(1).max(1000),
+});
+const idList = (max: number) => z.array(z.int().positive()).max(max);
+
+// The membership rules on their own — shared by create/update and the
+// admin form's live "how many products match" preview.
+export const collectionRulesSchema = registry.register(
+  "CollectionRulesInput",
+  z.object({
+    // Rule: in one of these categories (or their descendants).
+    categoryIds: idList(100).optional(),
+    // Rule: by one of these brands.
+    brandIds: idList(100).optional(),
+    // Rule: created on/after this Tbilisi calendar date ("new collection").
+    newSince: z.iso.date().nullable().optional(),
+    // Hand-picked members, on top of whatever the rules match.
+    productIds: idList(1000).optional(),
+  }),
+);
+export type CollectionRulesInput = z.infer<typeof collectionRulesSchema>;
+
+export const createCollectionSchema = registry.register(
+  "CreateCollectionInput",
+  collectionRulesSchema.extend({
+    slug: slugField,
+    name: localizedNameField.openapi({
+      example: { ka: "Alpinestars-ის ახალი კოლექცია", en: "New Alpinestars collection", ru: "Новая коллекция Alpinestars" },
+    }),
+    description: localizedDescriptionField.nullable().optional(),
+    // Tbilisi calendar dates, both optional (open-ended either way).
+    startDate: z.iso.date().nullable().optional(),
+    endDate: z.iso.date().nullable().optional(),
+    isActive: z.boolean().optional(),
+  }),
+);
+export type CreateCollectionInput = z.infer<typeof createCollectionSchema>;
+
+export const updateCollectionSchema = registry.register("UpdateCollectionInput", createCollectionSchema.partial());
+export type UpdateCollectionInput = z.infer<typeof updateCollectionSchema>;
+
+export const collectionIdParamSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export const collectionSlugParamSchema = z.object({
+  slug: z.string().min(1).max(120),
+});
+
+export const collectionResponseSchema = registry.register(
+  "Collection",
+  z.object({
+    id: z.int(),
+    slug: z.string(),
+    name: localizedStringSchema,
+    description: localizedStringSchema.nullable(),
+    imageUrl: z.string().nullable(),
+    mobileImageUrl: z.string().nullable(),
+    startDate: z.iso.date().nullable(),
+    endDate: z.iso.date().nullable(),
+    newSince: z.iso.date().nullable(),
+    isActive: z.boolean(),
+    // isActive AND today inside [startDate, endDate] — what the storefront
+    // page and the COLLECTION slide actually go by.
+    isLive: z.boolean(),
+    categoryIds: z.array(z.int()),
+    brandIds: z.array(z.int()),
+    // Hand-picked members, with a label for the admin picker's chips.
+    products: z.array(z.object({ id: z.int(), name: z.string() })),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  }),
+);
+
+// The storefront page's data — only ever the live collection's own fields.
+export const publicCollectionResponseSchema = registry.register(
+  "PublicCollection",
+  z.object({
+    id: z.int(),
+    slug: z.string(),
+    name: localizedStringSchema,
+    description: localizedStringSchema.nullable(),
+    imageUrl: z.string().nullable(),
+    mobileImageUrl: z.string().nullable(),
+    endDate: z.iso.date().nullable(),
+  }),
+);

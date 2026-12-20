@@ -11,6 +11,7 @@ export const heroSlideTypeSchema = z.enum([
   "CATEGORY_FILTER",
   "DISCOUNT",
   "POSTER",
+  "COLLECTION",
 ]);
 export type HeroSlideTypeInput = z.infer<typeof heroSlideTypeSchema>;
 
@@ -64,6 +65,8 @@ export const createHeroSlideSchema = registry.register(
     // page" (/shop?onSale=true).
     discountCategoryId: z.int().positive().nullable().optional(),
     discountProductBrandId: z.int().positive().nullable().optional(),
+    // COLLECTION-only (required there) — the button links to its page.
+    collectionId: z.int().positive().nullable().optional(),
     textPosition: heroSlideTextPositionSchema.optional(),
     verticalPosition: heroSlideVerticalPositionSchema.optional(),
     // null = default white text.
@@ -133,6 +136,8 @@ export const heroSlideResponseSchema = registry.register(
         productBrand: z.object({ id: z.int(), name: z.string(), slug: z.string() }).nullable(),
       })
       .nullable(),
+    // COLLECTION slides: the linked collection (button → /collections/{slug}).
+    collection: z.object({ id: z.int(), slug: z.string(), isLive: z.boolean() }).nullable(),
     textPosition: heroSlideTextPositionSchema,
     verticalPosition: heroSlideVerticalPositionSchema,
     textColor: z.string().nullable(),

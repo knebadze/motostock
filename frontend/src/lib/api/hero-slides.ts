@@ -5,7 +5,14 @@ import type { components } from "./generated/schema";
 // backend's OpenAPI document (npm run api:types → generated/schema.d.ts).
 type Schemas = components["schemas"];
 
-export type HeroSlideType = "CTA" | "VEHICLE_SEARCH" | "INFO" | "CATEGORY_FILTER" | "DISCOUNT" | "POSTER";
+export type HeroSlideType =
+  | "CTA"
+  | "VEHICLE_SEARCH"
+  | "INFO"
+  | "CATEGORY_FILTER"
+  | "DISCOUNT"
+  | "POSTER"
+  | "COLLECTION";
 export type HeroSlideTextPosition = "LEFT" | "CENTER" | "RIGHT";
 export type HeroSlideVerticalPosition = "TOP" | "MIDDLE" | "BOTTOM";
 

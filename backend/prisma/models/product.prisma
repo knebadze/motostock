@@ -48,6 +48,7 @@ model Product {
   buyTogether          ProductBuyTogether[]    @relation("BuyTogetherAnchor")
   buyTogetherOf        ProductBuyTogether[]    @relation("BuyTogetherRelated")
   tags                 ProductTag[]
+  collections          CollectionProduct[]
   wishlistItems        WishlistItem[]
   compareItems         CompareItem[]
   views                ProductView[]

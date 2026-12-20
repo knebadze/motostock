@@ -7,11 +7,11 @@ export const HERO_SLIDE_TITLE_MAX_LENGTH = 60;
 export const HERO_SLIDE_SUBTITLE_MAX_LENGTH = 120;
 export const HERO_SLIDE_BUTTON_LABEL_MAX_LENGTH = 30;
 
-const TYPES_WITH_BUTTON_LABEL = new Set(["CTA", "DISCOUNT"]);
+const TYPES_WITH_BUTTON_LABEL = new Set(["CTA", "DISCOUNT", "COLLECTION"]);
 
 export const heroSlideFormSchema = z
   .object({
-    type: z.enum(["CTA", "VEHICLE_SEARCH", "INFO", "CATEGORY_FILTER", "DISCOUNT", "POSTER"]),
+    type: z.enum(["CTA", "VEHICLE_SEARCH", "INFO", "CATEGORY_FILTER", "DISCOUNT", "POSTER", "COLLECTION"]),
     title: z.object({
       ka: z.string().trim().min(1, "შეავსეთ სათაური (ქართულად)").max(HERO_SLIDE_TITLE_MAX_LENGTH),
       en: z.string().trim().min(1, "შეავსეთ სათაური (ინგლისურად)").max(HERO_SLIDE_TITLE_MAX_LENGTH),
@@ -26,6 +26,8 @@ export const heroSlideFormSchema = z
     buttonLink: z.string(),
     // POSTER only — whether its optional button is switched on.
     posterButton: z.boolean(),
+    // COLLECTION only — the picked collection's id ("" = none).
+    collectionId: z.string(),
   })
   // Button-text is required for CTA and DISCOUNT slides; CTA additionally
   // requires a hand-typed link (DISCOUNT's link is always computed) — can't
@@ -45,5 +47,8 @@ export const heroSlideFormSchema = z
     }
     if ((data.type === "CTA" || posterButtonOn) && !data.buttonLink.trim()) {
       ctx.addIssue({ code: "custom", path: ["buttonLink"], message: "შეავსეთ ღილაკის ბმული" });
+    }
+    if (data.type === "COLLECTION" && !data.collectionId) {
+      ctx.addIssue({ code: "custom", path: ["collectionId"], message: "აირჩიეთ კოლექცია" });
     }
   });

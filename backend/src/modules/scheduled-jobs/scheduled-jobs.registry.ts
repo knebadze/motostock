@@ -10,6 +10,10 @@ import { pruneOldAuthEvents } from "../fraud/fraud.service.js";
 import { pruneStaleGuestCollections } from "./guest-collections-prune.js";
 import { pruneSuccessfulJobRuns } from "./job-runs-prune.js";
 import {
+  EXPIRED_COLLECTION_RETENTION_DAYS,
+  pruneExpiredCollections,
+} from "../collections/collections-prune.js";
+import {
   RESOLVED_CALLBACK_RETENTION_DAYS,
   pruneResolvedCallbackRequests,
 } from "../callback-requests/callback-requests-prune.js";
@@ -167,6 +171,12 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
     labelKa: `დამუშავებული დარეკვის თხოვნების წაშლა (${RESOLVED_CALLBACK_RETENTION_DAYS} დღეზე ძველი)`,
     cron: "18 3 * * *",
     run: async () => ({ itemsAffected: await pruneResolvedCallbackRequests() }),
+  },
+  {
+    key: "DAILY_PRUNE_EXPIRED_COLLECTIONS",
+    labelKa: `ვადაგასული კოლექციების წაშლა (დასრულებიდან ${EXPIRED_COLLECTION_RETENTION_DAYS} დღის შემდეგ)`,
+    cron: "20 3 * * *",
+    run: async () => ({ itemsAffected: await pruneExpiredCollections() }),
   },
   {
     key: "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS",
