@@ -1,4 +1,5 @@
 import { ApiError } from "../../lib/ApiError.js";
+import { prisma } from "../../config/prisma.js";
 import { isUniqueConstraintViolation } from "../../lib/prismaErrors.js";
 import { homepageSectionsRepository } from "./homepage-sections.repository.js";
 import type { MoveHomepageSectionInput, UpdateHomepageSectionInput } from "./homepage-sections.schema.js";
@@ -15,6 +16,7 @@ type HomepageSectionRow = {
   itemCount: number;
   productItemCount: number | null;
   vehicleItemCount: number | null;
+  categoryIds: number[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -130,6 +132,7 @@ function toResponse(row: HomepageSectionRow) {
     itemCount: row.itemCount,
     productItemCount: row.productItemCount,
     vehicleItemCount: row.vehicleItemCount,
+    categoryIds: row.categoryIds,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -232,6 +235,18 @@ export async function updateHomepageSection(id: number, input: UpdateHomepageSec
     throw new ApiError(404, "სექცია ვერ მოიძებნა");
   }
 
+  let categoryIds: number[] | undefined;
+  if (input.categoryIds !== undefined) {
+    if (existing.type !== "CATEGORIES") {
+      throw new ApiError(400, "კატეგორიების არჩევა მხოლოდ კატეგორიების სექციისთვისაა");
+    }
+    categoryIds = [...new Set(input.categoryIds)];
+    const found = await prisma.category.count({ where: { id: { in: categoryIds } } });
+    if (found !== categoryIds.length) {
+      throw new ApiError(400, "მითითებული კატეგორია არ არსებობს");
+    }
+  }
+
   const row = await homepageSectionsRepository.update(id, {
     ...(input.title !== undefined
       ? { titleKa: input.title.ka, titleEn: input.title.en, titleRu: input.title.ru }
@@ -241,6 +256,7 @@ export async function updateHomepageSection(id: number, input: UpdateHomepageSec
     ...(input.itemCount !== undefined ? { itemCount: input.itemCount } : {}),
     ...(input.productItemCount !== undefined ? { productItemCount: input.productItemCount } : {}),
     ...(input.vehicleItemCount !== undefined ? { vehicleItemCount: input.vehicleItemCount } : {}),
+    ...(categoryIds !== undefined ? { categoryIds } : {}),
   });
   return toResponse(row);
 }

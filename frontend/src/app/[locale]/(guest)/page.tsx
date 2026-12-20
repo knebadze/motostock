@@ -131,6 +131,7 @@ export default async function HomePage({
             <HomepageSectionContent
               section={section}
               topLevelCategories={topLevelCategories}
+              allCategories={allCategories}
               categoryItemCounts={categoryItemCounts}
               selectedVehicleCatalogId={selectedVehicleCatalogId}
               localeKey={localeKey}

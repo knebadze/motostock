@@ -46,6 +46,9 @@ export const updateHomepageSectionSchema = registry.register(
     // counts instead of the shared itemCount above.
     productItemCount: z.int().positive().max(50).optional(),
     vehicleItemCount: z.int().positive().max(50).optional(),
+    // Only meaningful for CATEGORIES — the categories to show (any depth),
+    // in order; [] = the top-level categories.
+    categoryIds: z.array(z.int().positive()).max(50).optional(),
   }),
 );
 export type UpdateHomepageSectionInput = z.infer<typeof updateHomepageSectionSchema>;
@@ -61,6 +64,7 @@ export const homepageSectionResponseSchema = registry.register(
     itemCount: z.int().openapi({ example: 10 }),
     productItemCount: z.int().nullable().openapi({ example: 5 }),
     vehicleItemCount: z.int().nullable().openapi({ example: 5 }),
+    categoryIds: z.array(z.int()),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   }),

@@ -29,12 +29,15 @@ type Locale = "ka" | "en" | "ru";
 export async function HomepageSectionContent({
   section,
   topLevelCategories,
+  allCategories,
   categoryItemCounts,
   selectedVehicleCatalogId,
   localeKey,
 }: {
   section: HomepageSection;
   topLevelCategories: Category[];
+  // Every category (any depth) — for an admin-picked CATEGORIES list.
+  allCategories: Category[];
   categoryItemCounts: Record<number, number>;
   selectedVehicleCatalogId: string | undefined;
   localeKey: Locale;
@@ -88,7 +91,15 @@ export async function HomepageSectionContent({
       return (
         <CategoriesSection
           title={title}
-          categories={topLevelCategories.slice(0, section.itemCount)}
+          categories={
+            section.categoryIds.length > 0
+              ? // Admin-picked (any depth), in the admin's order; a since-deleted
+                // category just drops out.
+                section.categoryIds
+                  .map((id) => allCategories.find((category) => category.id === id))
+                  .filter((category): category is Category => category != null)
+              : topLevelCategories.slice(0, section.itemCount)
+          }
           itemCounts={categoryItemCounts}
           locale={localeKey}
         />

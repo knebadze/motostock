@@ -12,6 +12,7 @@ type HomepageSectionWriteData = {
   // other type.
   productItemCount?: number | null;
   vehicleItemCount?: number | null;
+  categoryIds?: number[];
 };
 
 export const homepageSectionsRepository = {
@@ -50,7 +51,7 @@ export const homepageSectionsRepository = {
 
   create(
     data: { type: HomepageSectionType } & Required<
-      Omit<HomepageSectionWriteData, "productItemCount" | "vehicleItemCount">
+      Omit<HomepageSectionWriteData, "productItemCount" | "vehicleItemCount" | "categoryIds">
     > &
       Pick<HomepageSectionWriteData, "productItemCount" | "vehicleItemCount">,
   ) {

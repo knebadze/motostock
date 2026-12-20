@@ -20750,6 +20750,7 @@ export interface components {
             itemCount?: number;
             productItemCount?: number;
             vehicleItemCount?: number;
+            categoryIds?: number[];
         };
         HomepageSection: {
             /** @example 1 */
@@ -20769,6 +20770,7 @@ export interface components {
             productItemCount: number | null;
             /** @example 5 */
             vehicleItemCount: number | null;
+            categoryIds: number[];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Toggle } from "@/components/shared/Toggle";
+import { Select } from "@/components/shared/Select";
+import type { Category } from "@/lib/api/categories";
 import { useOptimisticToggle } from "@/components/shared/useOptimisticToggle";
 import {
   moveHomepageSection,
@@ -29,6 +31,98 @@ const TYPE_LABELS: Record<HomepageSection["type"], string> = {
 
 const MIXED_TYPES: HomepageSection["type"][] = ["DISCOUNTED_MIXED", "POPULAR_MIXED", "FEATURED_MIXED"];
 
+// "ჩაფხუტები › ღია ჩაფხუტები" — a category's full path, so a deep pick is
+// recognizable in the list.
+function categoryPaths(categories: Category[]): Map<number, string> {
+  const byId = new Map(categories.map((category) => [category.id, category]));
+  const paths = new Map<number, string>();
+  for (const category of categories) {
+    const names: string[] = [];
+    const seen = new Set<number>();
+    let current: Category | undefined = category;
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      names.unshift(current.name.ka);
+      current = current.parentId != null ? byId.get(current.parentId) : undefined;
+    }
+    paths.set(category.id, names.join(" › "));
+  }
+  return paths;
+}
+
+// CATEGORIES section: which categories (any depth) the homepage shows, in
+// order. Empty = the top-level categories automatically.
+function CategoryPicker({
+  categories,
+  value,
+  onChange,
+}: {
+  categories: Category[];
+  value: number[];
+  onChange: (value: number[]) => void;
+}) {
+  const paths = categoryPaths(categories);
+  const options = categories
+    .filter((category) => !value.includes(category.id))
+    .map((category) => ({ value: String(category.id), label: paths.get(category.id) ?? category.name.ka }))
+    .sort((a, b) => a.label.localeCompare(b.label, "ka"));
+  const move = (index: number, direction: -1 | 1) => {
+    const next = [...value];
+    [next[index], next[index + direction]] = [next[index + direction], next[index]];
+    onChange(next);
+  };
+  const iconButton =
+    "flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30";
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+      <p className="text-sm font-medium">გამოსაჩენი კატეგორიები</p>
+      <p className="text-xs text-muted-foreground">
+        აირჩიეთ ნებისმიერი დონის კატეგორია და დაალაგეთ. თუ სია ცარიელია, ავტომატურად მთავარი კატეგორიები
+        გამოჩნდება (რაოდენობის მიხედვით).
+      </p>
+      {value.length > 0 && (
+        <ol className="flex flex-col gap-1">
+          {value.map((id, index) => (
+            <li key={id} className="flex items-center gap-2 rounded-md bg-muted px-2 py-1 text-sm">
+              <span className="w-5 text-xs text-muted-foreground">{index + 1}.</span>
+              <span className="min-w-0 flex-1 truncate">{paths.get(id) ?? `#${id} (წაშლილია)`}</span>
+              <button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label="ზემოთ" className={iconButton}>
+                ▲
+              </button>
+              <button
+                type="button"
+                onClick={() => move(index, 1)}
+                disabled={index === value.length - 1}
+                aria-label="ქვემოთ"
+                className={iconButton}
+              >
+                ▼
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange(value.filter((item) => item !== id))}
+                aria-label="ამოღება"
+                className={iconButton}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <Select
+        searchable
+        options={options}
+        value=""
+        onChange={(picked) => picked && onChange([...value, Number(picked)])}
+        placeholder="+ კატეგორიის დამატება"
+        ariaLabel="კატეგორიის დამატება"
+      />
+    </div>
+  );
+}
+
 function SectionRow({
   section,
   isFirst,
@@ -36,7 +130,9 @@ function SectionRow({
   onMove,
   onToggleActive,
   onSaved,
+  categories,
 }: {
+  categories: Category[];
   section: HomepageSection;
   isFirst: boolean;
   isLast: boolean;
@@ -56,9 +152,12 @@ function SectionRow({
   const [vehicleItemCount, setVehicleItemCount] = useState(
     String(section.vehicleItemCount ?? 5),
   );
+  const isCategories = section.type === "CATEGORIES";
+  const [categoryIds, setCategoryIds] = useState<number[]>(section.categoryIds);
   const [saving, setSaving] = useState(false);
 
   const dirty =
+    (isCategories && categoryIds.join(",") !== section.categoryIds.join(",")) ||
     titleKa !== section.title.ka ||
     titleEn !== section.title.en ||
     titleRu !== section.title.ru ||
@@ -101,7 +200,11 @@ function SectionRow({
           toast.error("ერთეულების რაოდენობა 1-დან 50-მდე უნდა იყოს");
           return;
         }
-        updated = await updateHomepageSection(section.id, { title, itemCount: count });
+        updated = await updateHomepageSection(section.id, {
+          title,
+          itemCount: count,
+          ...(isCategories ? { categoryIds } : {}),
+        });
       }
       onSaved(updated);
       toast.success("შენახულია");
@@ -194,6 +297,8 @@ function SectionRow({
         />
       </div>
 
+      {isCategories && <CategoryPicker categories={categories} value={categoryIds} onChange={setCategoryIds} />}
+
       <div className="flex items-end gap-3">
         {isMixed ? (
           <>
@@ -222,7 +327,9 @@ function SectionRow({
           </>
         ) : (
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-muted-foreground">ერთეულების რაოდენობა</label>
+            <label className="text-xs text-muted-foreground">
+              {isCategories ? "რაოდენობა (როცა სია ცარიელია)" : "ერთეულების რაოდენობა"}
+            </label>
             <input
               type="number"
               min={1}
@@ -248,8 +355,10 @@ function SectionRow({
 
 export function HomepageSectionsManager({
   initialSections,
+  categories,
 }: {
   initialSections: HomepageSection[];
+  categories: Category[];
 }) {
   const [sections, setSections] = useState(
     [...initialSections].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -300,8 +409,8 @@ export function HomepageSectionsManager({
         განსაზღვრეთ მთავარ გვერდზე გამოსაჩენი სექციების (პროდუქტის, ტრანსპორტის და შერეული
         სლაიდერები, კატეგორიები) თანმიმდევრობა, სათაური და რამდენი ერთეული ჩაერთოს თითოეულში.
         „ფასდაკლებული” ტიპები ავტომატურად აქტიური ფასდაკლების მქონე ერთეულებს იღებს, „პოპულარული” —
-        ყველაზე ხშირად შეკვეთილს, „კატეგორიები” — ბაზაში არსებულ მშობელ კატეგორიებს, თანმიმდევრობის
-        მიხედვით. „შერეული” სლაიდერები ერთ სლაიდერში აერთიანებს პროდუქტებსაც და ტრანსპორტსაც —
+        ყველაზე ხშირად შეკვეთილს, „კატეგორიები” — თქვენ მიერ არჩეულ ნებისმიერი დონის კატეგორიებს
+        (ან, თუ არცერთი არ არის არჩეული, მთავარ კატეგორიებს). „შერეული” სლაიდერები ერთ სლაიდერში აერთიანებს პროდუქტებსაც და ტრანსპორტსაც —
         თითოეულის რაოდენობა ცალ-ცალკე რეგულირდება. „პოპულარული მომხმარებლის ტრანსპორტისთვის”,
         „რეკომენდებული” და „ბოლოს ნანახი” სექციები პერსონალიზებულია — თითოეულ ვიზიტორს განსხვავებული
         შედეგი უჩნდება (ან საერთოდ არაფერი, თუ ვიზიტორს ტრანსპორტი არჩეული არ აქვს, საკმარისი
@@ -319,6 +428,7 @@ export function HomepageSectionsManager({
             onMove={(direction) => handleMove(section, direction)}
             onToggleActive={(isActive) => handleToggleActive(section, isActive)}
             onSaved={updateOne}
+            categories={categories}
           />
         ))}
       </div>

@@ -61,6 +61,10 @@ model HomepageSection {
   itemCount        Int                 @default(10)
   productItemCount Int?
   vehicleItemCount Int?
+  // CATEGORIES only: the admin-picked categories (any depth), in display
+  // order. Empty = the top-level categories, as before. Plain ids, no FK —
+  // a deleted category just drops out when the list is read.
+  categoryIds      Int[]               @default([])
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
