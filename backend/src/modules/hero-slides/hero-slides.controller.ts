@@ -51,6 +51,11 @@ export async function removeMobileImage(req: Request<{ id: string }>, res: Respo
   res.status(200).json({ item });
 }
 
+export async function recordClick(req: Request<{ id: string }>, res: Response) {
+  await heroSlidesService.recordHeroSlideClick(Number(req.params.id));
+  res.status(204).send();
+}
+
 export async function reorder(
   req: Request<unknown, unknown, ReorderHeroSlidesInput>,
   res: Response,

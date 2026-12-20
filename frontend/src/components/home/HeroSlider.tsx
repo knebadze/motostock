@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import Image from "next/image";
 import { ArtDirectedImage } from "@/components/shared/ArtDirectedImage";
+import { trackPromoClick } from "@/lib/api/promo-clicks";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { resolveMediaUrl } from "@/lib/api/client";
@@ -274,6 +275,7 @@ export function HeroSlider({
               {slide.type === "CTA" && slide.buttonLabel && slide.buttonLink && (
                 <Link
                   href={slide.buttonLink}
+                  onClick={() => trackPromoClick("hero-slides", slide.id)}
                   className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
                   {slide.buttonLabel[locale]}
@@ -283,6 +285,7 @@ export function HeroSlider({
               {slide.type === "DISCOUNT" && slide.buttonLabel && (
                 <Link
                   href={buildDiscountLink(slide)}
+                  onClick={() => trackPromoClick("hero-slides", slide.id)}
                   className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
                   {slide.buttonLabel[locale]}
@@ -292,6 +295,7 @@ export function HeroSlider({
               {slide.type === "COLLECTION" && slide.buttonLabel && slide.collection && (
                 <Link
                   href={`/collections/${slide.collection.slug}`}
+                  onClick={() => trackPromoClick("hero-slides", slide.id)}
                   className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
                   {slide.buttonLabel[locale]}
@@ -317,6 +321,7 @@ export function HeroSlider({
           <div className={`mx-auto flex w-full max-w-6xl flex-col ${TEXT_POSITION_CLASSES[slide.textPosition]}`}>
             <Link
               href={slide.buttonLink}
+              onClick={() => trackPromoClick("hero-slides", slide.id)}
               className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg transition-colors hover:bg-primary-hover"
             >
               {slide.buttonLabel[locale]}

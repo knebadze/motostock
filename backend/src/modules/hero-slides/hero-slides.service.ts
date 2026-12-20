@@ -70,6 +70,7 @@ export type HeroSlideRow = {
   overlayOpacity: number;
   isActive: boolean;
   sortOrder: number;
+  clickCount: number;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -176,6 +177,7 @@ export function toResponse(row: HeroSlideRow) {
     // since the repository's own WHERE clause only sees the raw column.
     isActive: isEffectivelyActive(row),
     sortOrder: row.sortOrder,
+    clickCount: row.clickCount,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -424,6 +426,12 @@ export async function removeHeroSlideMobileImage(id: number) {
   const row = await heroSlidesRepository.updateMobileImage(id, null);
   void deleteUploadedImage(existing.mobileImageUrl);
   return toResponse(row);
+}
+
+// Storefront click on a slide's button. updateMany: an unknown/deleted id
+// (a stale tab) is a silent no-op; a switched-off slide isn't counted.
+export async function recordHeroSlideClick(id: number) {
+  await prisma.heroSlide.updateMany({ where: { id, isActive: true }, data: { clickCount: { increment: 1 } } });
 }
 
 export async function reorderHeroSlides(input: ReorderHeroSlidesInput) {

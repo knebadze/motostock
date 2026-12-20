@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
 import { validate } from "../../middleware/validate.middleware.js";
-import { uploadRateLimit } from "../../middleware/rateLimit.middleware.js";
+import { promoClickRateLimit, uploadRateLimit } from "../../middleware/rateLimit.middleware.js";
 import { imageUpload } from "../../middleware/upload.middleware.js";
 import { registry } from "../../docs/registry.js";
 import { errorResponseSchema } from "../../docs/schemas.js";
@@ -23,6 +23,13 @@ export const heroSlidesRouter = Router();
 // /settings/vin-decode-status: the full admin resource (including inactive
 // slides) stays admin-only.
 heroSlidesRouter.get("/public", heroSlidesController.listPublic);
+// Public click counter (fire-and-forget from the slide's button).
+heroSlidesRouter.post(
+  "/:id/click",
+  promoClickRateLimit,
+  validate(heroSlideIdParamSchema, "params"),
+  heroSlidesController.recordClick,
+);
 
 heroSlidesRouter.use(requireAuth, requireRole(ROLES.ADMIN));
 
@@ -65,6 +72,15 @@ heroSlidesRouter.delete(
 );
 
 const security = [{ cookieAuth: [] }];
+
+registry.registerPath({
+  method: "post",
+  path: "/hero-slides/{id}/click",
+  tags: ["HeroSlides"],
+  summary: "Count one storefront click on a slide's button, public",
+  request: { params: heroSlideIdParamSchema },
+  responses: { 204: { description: "Counted (or ignored for a switched-off slide)" } },
+});
 const listResponse = z.object({ items: z.array(heroSlideResponseSchema) });
 const itemResponse = z.object({ item: heroSlideResponseSchema });
 

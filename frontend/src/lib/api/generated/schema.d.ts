@@ -10760,6 +10760,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/hero-slides/{id}/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count one storefront click on a slide's button, public */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Counted (or ignored for a switched-off slide) */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/hero-slides/public": {
         parameters: {
             query?: never;
@@ -20419,6 +20455,7 @@ export interface components {
             overlayOpacity: number;
             isActive: boolean;
             sortOrder: number;
+            clickCount: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

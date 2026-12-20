@@ -1,6 +1,7 @@
 import { apiClient } from "./client";
 import type { components } from "./generated/schema";
 import { VEHICLE_ROOT_CATEGORY_SLUG } from "@/lib/categories-tree";
+import { trackPromoClick } from "./promo-clicks";
 
 // Response/input shapes below aliasing `Schemas[...]` are generated from the
 // backend's OpenAPI document (npm run api:types → generated/schema.d.ts).
@@ -38,18 +39,8 @@ export function buildSpecialOfferHref(offer: SpecialOffer): string {
   }
 }
 
-// Fire-and-forget click count. keepalive lets the request finish even
-// though the click navigates away from the page right after.
 export function trackSpecialOfferClick(id: number): void {
-  try {
-    void fetch(`${process.env.NEXT_PUBLIC_API_URL}/special-offers/${id}/click`, {
-      method: "POST",
-      keepalive: true,
-      credentials: "include",
-    }).catch(() => {});
-  } catch {
-    // Never let analytics break the navigation.
-  }
+  trackPromoClick("special-offers", id);
 }
 
 export async function listSpecialOffers(): Promise<SpecialOffer[]> {

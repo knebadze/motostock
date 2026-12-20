@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
 import { validate } from "../../middleware/validate.middleware.js";
-import { specialOfferClickRateLimit, uploadRateLimit } from "../../middleware/rateLimit.middleware.js";
+import { promoClickRateLimit, uploadRateLimit } from "../../middleware/rateLimit.middleware.js";
 import { imageUpload } from "../../middleware/upload.middleware.js";
 import { registry } from "../../docs/registry.js";
 import { errorResponseSchema } from "../../docs/schemas.js";
@@ -23,7 +23,7 @@ specialOffersRouter.get("/public", specialOffersController.listPublic);
 // Public click counter (fire-and-forget from the storefront card).
 specialOffersRouter.post(
   "/:id/click",
-  specialOfferClickRateLimit,
+  promoClickRateLimit,
   validate(specialOfferIdParamSchema, "params"),
   specialOffersController.recordClick,
 );

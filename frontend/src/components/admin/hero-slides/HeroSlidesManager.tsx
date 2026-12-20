@@ -151,6 +151,9 @@ export function HeroSlidesManager({
                   {TYPE_LABELS[slide.type]}
                 </span>
                 <p className="mt-1 truncate font-semibold text-foreground">{slide.title.ka}</p>
+                {slide.buttonLabel && (
+                  <p className="mt-0.5 text-xs text-muted-foreground">{slide.clickCount} დაკლიკება ღილაკზე</p>
+                )}
                 {campaignHoldReason(slide) && (
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     მთავარ გვერდზე არ ჩანს: {campaignHoldReason(slide)}

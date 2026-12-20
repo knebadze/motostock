@@ -145,6 +145,7 @@ export const heroSlideResponseSchema = registry.register(
     overlayOpacity: z.int(),
     isActive: z.boolean(),
     sortOrder: z.int(),
+    clickCount: z.int(),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   }),
