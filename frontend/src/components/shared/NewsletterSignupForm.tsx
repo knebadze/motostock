@@ -36,8 +36,27 @@ export function NewsletterSignupForm() {
     );
   }
 
+  // One pill: mail icon + borderless field + the button inside its right
+  // end. Focus ring on the whole pill, so it still reads as one input.
   return (
-    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-2 sm:flex-row">
+    <form
+      onSubmit={handleSubmit}
+      className="flex w-full items-center gap-2 rounded-full border border-border bg-background p-1.5 pl-4 shadow-sm transition-colors focus-within:border-primary"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="size-5 shrink-0 text-muted-foreground"
+        aria-hidden
+      >
+        <rect x="2" y="4" width="20" height="16" rx="2" />
+        <path d="m2 7 8.9 6.2a2 2 0 0 0 2.2 0L22 7" />
+      </svg>
       <input
         type="email"
         required
@@ -45,14 +64,15 @@ export function NewsletterSignupForm() {
         onChange={(event) => setEmail(event.target.value)}
         placeholder={t("emailPlaceholder")}
         aria-label={t("emailPlaceholder")}
-        className="min-w-0 flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-primary"
+        className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none"
       />
       <button
         type="submit"
         disabled={loading}
-        className="shrink-0 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50 sm:px-5"
       >
         {loading ? t("subscribeSubmitting") : t("subscribeSubmit")}
+        <span aria-hidden>→</span>
       </button>
     </form>
   );

@@ -445,6 +445,14 @@
     "driveFull": "While we prepare your vehicle in the service center, you don't have to stand around waiting — the Drive space was created so you can spend your waiting time comfortably and enjoyably."
   },
   "Footer": {
+    "newsletterText": "New collections, special offers and seasonal deals — straight to your inbox.",
+    "newsletterConsent": "By subscribing you agree to receive news and offers by email.",
+    "fullCatalog": "Full catalog",
+    "servicesTitle": "Services",
+    "customersTitle": "For customers",
+    "viewOnMap": "View on map",
+    "hoursTitle": "Opening hours",
+    "paymentMethodsLabel": "We accept Visa and Mastercard",
     "description": "Accessories, clothing, helmets, and parts for motorcycles.",
     "catalogTitle": "Catalog",
     "viewCatalog": "Browse catalog",

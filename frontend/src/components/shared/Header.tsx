@@ -364,15 +364,8 @@ export function Header({
               <Link href="/contact" className="transition-colors hover:text-primary-text">
                 {tFooter("contactTitle")}
               </Link>
-              <Link href="/vacancies" className="transition-colors hover:text-primary-text">
-                {tFooter("vacanciesTitle")}
-              </Link>
-              <Link href="/catalog" className="transition-colors hover:text-primary-text">
-                {tFooter("catalogTitle")}
-              </Link>
-              {/* <Link href="/privacy" className="transition-colors hover:text-primary-text">
-                {tFooter("privacyTitle")}
-              </Link> */}
+              {/* Only these two up here — every other info page (vacancies,
+                  full catalog, FAQ, shipping, legal) lives in the footer. */}
             </nav>
             <span className="h-3.5 w-px bg-border" aria-hidden />
             <LanguageSwitcher compact />
