@@ -147,17 +147,17 @@ export function ProductFilters({
         }
 
         if (filter.filterType === "MY_VEHICLE") {
-          // Covers both "not logged in" and "empty garage" — garageVehicles
-          // is always [] for a guest (see getMyGarageFromServer), so this
-          // prompt doubles as the guest case too; clicking through lands on
-          // /account/garage, which itself redirects to /login when needed.
+          // Empty garage — a guest's cookie garage or an account's (see
+          // getMyGarageFromServer); clicking through lands on /garage (the
+          // guest garage, or for a signed-in customer a redirect to
+          // /account/garage).
           if (garageVehicles.length === 0) {
             return (
               <div key={filter.id} className="flex flex-col gap-2">
                 <span className="text-sm font-medium">{t("myVehicleFilterLabel")}</span>
                 <p className="text-sm text-muted-foreground">{t("myVehicleEmptyMessage")}</p>
                 <Link
-                  href="/account/garage"
+                  href="/garage"
                   className="self-start rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
                   {t("myVehicleAddButton")}

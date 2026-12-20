@@ -8,6 +8,7 @@ import { Select } from "@/components/shared/Select";
 import type { GarageVehicle, VehicleSearchOption } from "@/lib/api/vehicle-catalog";
 import { formatVehicleCatalogLabel } from "@/lib/format";
 import { ManualVehicleSelect } from "./ManualVehicleSelect";
+import { catalogEntryCoversYear } from "@/lib/vehicle-years";
 
 // Orchestrates the two ways a visitor can identify their vehicle: pick it
 // straight from their own garage (logged-in customers with saved vehicles
@@ -80,8 +81,7 @@ export function VehicleSearchForm({
     // which they can refine further with the destination page's own filters.
     const resolved = matchingEntries.find(
       (entry) =>
-        (entry.yearFrom == null || yearNum >= entry.yearFrom) &&
-        (entry.yearTo == null || yearNum <= entry.yearTo),
+        catalogEntryCoversYear(entry, yearNum),
     );
     if (!resolved) return;
     router.push(`/compatible-products/${buildVehicleCatalogSlug(resolved)}`);

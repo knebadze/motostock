@@ -17,15 +17,27 @@ import {
   getMyCartCountFromServer,
   getMyWishlistCountFromServer,
   getMyCompareCountFromServer,
+  getGarageContextFromServer,
 } from "@/lib/api/server";
+import { GuestGarageClaimer } from "@/components/garage/GuestGarageClaimer";
 
 export default async function GuestLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, user, categories, companyInfo, cartCount, wishlistCount, compareCount, faqs, guestFeatureStatus] =
-    await Promise.all([
+  const [
+    locale,
+    user,
+    categories,
+    companyInfo,
+    cartCount,
+    wishlistCount,
+    compareCount,
+    faqs,
+    guestFeatureStatus,
+    garage,
+  ] = await Promise.all([
       getLocale(),
       getCurrentUserFromServer(),
       getCategoriesFromServer(),
@@ -35,6 +47,7 @@ export default async function GuestLayout({
       getMyCompareCountFromServer(),
       getFaqListFromServer(),
       getGuestFeatureStatusFromServer(),
+      getGarageContextFromServer(),
     ]);
 
   const typedLocale = locale as "ka" | "en" | "ru";
@@ -63,7 +76,15 @@ export default async function GuestLayout({
         wishlistCount={wishlistCount}
         compareCount={compareCount}
         guestFeatureStatus={guestFeatureStatus}
+        garage={{
+          isGuest: garage.isGuest,
+          vehicles: garage.vehicles,
+          activeVehicleCatalogId: garage.activeVehicle?.vehicleCatalog.id ?? null,
+        }}
       />
+      {/* Signed in with vehicles still in the guest cookie → move them into
+          the account garage (once), then tell the customer. */}
+      {user && <GuestGarageClaimer />}
       {/* The page's one <main> (nested layouts use plain elements) — the
           skip link's target; tabIndex lets it take focus. */}
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">

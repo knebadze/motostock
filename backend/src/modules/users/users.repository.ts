@@ -217,7 +217,13 @@ export const usersRepository = {
         },
       });
       if (claimed.count !== 1) return null;
-      await tx.garageVehicle.updateMany({ where: { userId: fromUserId }, data: { userId: targetUserId } });
+      // Moved vehicles never bring their primary flag along — the target
+      // keeps its own primary (the storefront falls back to the newest
+      // vehicle when a garage has none).
+      await tx.garageVehicle.updateMany({
+        where: { userId: fromUserId },
+        data: { userId: targetUserId, isPrimary: false },
+      });
       if (transferPhone) {
         await tx.user.update({ where: { id: targetUserId }, data: { phone: transferPhone } });
       }

@@ -39,7 +39,10 @@ export function CompatibleProductsPage({
   vehicle,
   initialData,
   categories,
+  topSlot,
 }: {
+  // Above the heading: the one-time search bar + "save to my garage".
+  topSlot?: React.ReactNode;
   vehicle: VehicleCatalogEntry;
   initialData: PagedResult<ProductListItem>;
   categories: NamedRef[];
@@ -194,6 +197,7 @@ export function CompatibleProductsPage({
     <>
       <div className="border-t border-border bg-muted/40">
         <div className="mx-auto max-w-site px-4 py-10 sm:px-6 lg:px-8">
+          {topSlot && <div className="mb-8 flex flex-col gap-3">{topSlot}</div>}
           <h1 className="text-2xl font-bold tracking-tight">
             {t("compatibleProductsHeading", { vehicle: formatVehicleCatalogLabel(vehicle) })}
           </h1>

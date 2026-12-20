@@ -13,6 +13,16 @@ export async function list(req: Request, res: Response) {
   res.status(200).json({ items });
 }
 
+export async function importVehicles(req: Request, res: Response) {
+  const result = await garageService.importGarageVehicles(req.user!.sub, req.body);
+  res.status(200).json(result);
+}
+
+export async function setPrimary(req: Request, res: Response) {
+  const items = await garageService.setPrimaryGarageVehicle(req.user!.sub, Number(req.params.id));
+  res.status(200).json({ items });
+}
+
 export async function create(
   req: Request<unknown, unknown, CreateGarageVehicleInput>,
   res: Response,

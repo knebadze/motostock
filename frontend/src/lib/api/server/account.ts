@@ -1,6 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { fetchFromServer } from "./core";
+import { cookies } from "next/headers";
+import { fetchFromServer, SESSION_COOKIE_NAME } from "./core";
+import { GUEST_GARAGE_COOKIE, parseGuestGarage } from "@/lib/guest-garage";
+import { SELECTED_VEHICLE_COOKIE } from "@/lib/vehicle-selection";
+import type { VehicleCatalogEntry } from "../vehicle-catalog";
 import type { User } from "../auth";
 import type { Address } from "../addresses";
 import type { GarageVehicle } from "../garage";
@@ -53,12 +57,76 @@ export const getMyAddressesFromServer = cache(async (): Promise<Address[]> => {
   });
 });
 
-export const getMyGarageFromServer = cache(async (): Promise<GarageVehicle[]> => {
+const getAccountGarageFromServer = cache(async (): Promise<GarageVehicle[]> => {
   return fetchFromServer<{ items: GarageVehicle[] }, GarageVehicle[]>("/users/me/garage", {
     fallback: [],
     extract: (data) => data.items,
     requireAuth: true,
   });
+});
+
+// A signed-out visitor's cookie garage (lib/guest-garage.ts) resolved to the
+// same GarageVehicle shape the account garage has — negative ids (nothing
+// in the database to point at), no VIN/photo — so every "my vehicle" UI
+// (hero search, shop filter, fit badge) works for guests unchanged.
+const getGuestGarageFromServer = cache(async (): Promise<GarageVehicle[]> => {
+  const entries = parseGuestGarage((await cookies()).get(GUEST_GARAGE_COOKIE)?.value);
+  if (entries.length === 0) return [];
+  const catalog = await fetchFromServer<{ items: VehicleCatalogEntry[] }, VehicleCatalogEntry[]>(
+    "/vehicle-catalog/public/by-ids",
+    {
+      params: { ids: [...new Set(entries.map((entry) => entry.vehicleCatalogId))].join(",") },
+      fallback: [],
+      extract: (data) => data.items,
+    },
+  );
+  const byId = new Map(catalog.map((entry) => [entry.id, entry]));
+  const epoch = new Date(0).toISOString();
+  return entries.flatMap((entry, index) => {
+    const vehicleCatalog = byId.get(entry.vehicleCatalogId);
+    if (!vehicleCatalog) return [];
+    return [
+      {
+        id: -(index + 1),
+        year: entry.year,
+        vin: null,
+        imageUrl: null,
+        isPrimary: index === 0,
+        vehicleCatalog,
+        createdAt: epoch,
+        updatedAt: epoch,
+      },
+    ];
+  });
+});
+
+// The visitor's garage: the account's when signed in, otherwise this
+// device's cookie garage.
+export const getMyGarageFromServer = cache(async (): Promise<GarageVehicle[]> => {
+  const hasSession = (await cookies()).has(SESSION_COOKIE_NAME);
+  return hasSession ? getAccountGarageFromServer() : getGuestGarageFromServer();
+});
+
+export type GarageContext = {
+  isGuest: boolean;
+  vehicles: GarageVehicle[];
+  // The vehicle the storefront narrows to: the one picked on this device
+  // (SELECTED_VEHICLE_COOKIE) if it's in the garage, else the primary one,
+  // else the first. null = empty garage.
+  activeVehicle: GarageVehicle | null;
+};
+
+export const getGarageContextFromServer = cache(async (): Promise<GarageContext> => {
+  const cookieStore = await cookies();
+  const isGuest = !cookieStore.has(SESSION_COOKIE_NAME);
+  const vehicles = await getMyGarageFromServer();
+  const selectedId = Number(cookieStore.get(SELECTED_VEHICLE_COOKIE)?.value);
+  const activeVehicle =
+    vehicles.find((vehicle) => vehicle.vehicleCatalog.id === selectedId) ??
+    vehicles.find((vehicle) => vehicle.isPrimary) ??
+    vehicles[0] ??
+    null;
+  return { isGuest, vehicles, activeVehicle };
 });
 
 export const getMyWishlistFromServer = cache(async (): Promise<WishlistItem[]> => {

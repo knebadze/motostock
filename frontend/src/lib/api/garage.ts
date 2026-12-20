@@ -64,3 +64,18 @@ export async function createGarageVehicleForUser(
   );
   return data.item;
 }
+
+// A guest's cookie garage handed over right after sign-in (GuestGarageClaimer).
+export async function importGarageVehicles(
+  vehicles: { vehicleCatalogId: number; year: number }[],
+): Promise<{ imported: number; items: GarageVehicle[] }> {
+  const { data } = await apiClient.post<{ imported: number; items: GarageVehicle[] }>("/users/me/garage/import", {
+    vehicles,
+  });
+  return data;
+}
+
+export async function setPrimaryGarageVehicle(id: number): Promise<GarageVehicle[]> {
+  const { data } = await apiClient.post<{ items: GarageVehicle[] }>(`/users/me/garage/${id}/primary`);
+  return data.items;
+}

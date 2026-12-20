@@ -209,7 +209,7 @@ export default async function ServicePage({ params }: { params: Promise<{ locale
             <h2 className="text-lg font-semibold">{t("partsHeading")}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t("partsText")}</p>
             <Link
-              href="/account/garage"
+              href="/garage"
               className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary-text"
             >
               {t("partsLink")}

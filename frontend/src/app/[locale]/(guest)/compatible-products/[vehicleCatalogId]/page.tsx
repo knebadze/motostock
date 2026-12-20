@@ -5,7 +5,11 @@ import {
   getCompatibleProductsPageFromServer,
   getShopCategoryFacetsFromServer,
   getVehicleCatalogEntryFromServer,
+  getGarageContextFromServer,
 } from "@/lib/api/server";
+import { VehicleSearchBar } from "@/components/garage/VehicleSearchBar";
+import { SaveToGarageBar } from "@/components/garage/SaveToGarageBar";
+import { catalogEntryCoversYear } from "@/lib/vehicle-years";
 import { buildVehicleCatalogSlug, parseVehicleCatalogIdFromSlug } from "@/lib/api/vehicle-catalog";
 import { permanentRedirect } from "@/i18n/navigation";
 import { buildCanonicalUrl, getAlternateLanguages, noindexMetadata, parsePageParam } from "@/lib/seo";
@@ -18,7 +22,7 @@ import { buildSocialMetadata } from "@/lib/share-metadata";
 // buildVehicleCatalogSlug) — the folder keeps its old [vehicleCatalogId]
 // name; only the trailing id is read from it.
 type PageParams = { locale: "ka" | "en" | "ru"; vehicleCatalogId: string };
-type PageSearchParams = { page?: string };
+type PageSearchParams = { page?: string; year?: string };
 
 // Was a blanket noindex — but "parts for <brand> <model>" is exactly the
 // search this shop most wants to rank for, and this page is the answer.
@@ -80,20 +84,22 @@ export default async function VehicleCompatibleProductsPage({
   params: Promise<PageParams>;
   searchParams: Promise<PageSearchParams>;
 }) {
-  const [{ locale, vehicleCatalogId }, { page }] = await Promise.all([params, searchParams]);
+  const [{ locale, vehicleCatalogId }, { page, year }] = await Promise.all([params, searchParams]);
   const pageNum = parsePageParam(page);
   const id = parseVehicleCatalogIdFromSlug(vehicleCatalogId);
   if (id == null) {
     notFound();
   }
+  const searchedYear = Number(year);
 
   // One page of compatible products (not the whole compatible set — a
   // vehicle covered by broad CATEGORY/ALL fitment rules can match most of
   // the catalog) plus the category facets, fetched alongside the vehicle.
-  const [vehicle, firstPage, categories] = await Promise.all([
+  const [vehicle, firstPage, categories, garage] = await Promise.all([
     getVehicleCatalogEntryFromServer(id),
     getCompatibleProductsPageFromServer(id, pageNum),
     getShopCategoryFacetsFromServer({ vehicleCatalogId: id }),
+    getGarageContextFromServer(),
   ]);
   if (!vehicle) {
     notFound();
@@ -111,11 +117,45 @@ export default async function VehicleCompatibleProductsPage({
     permanentRedirect({
       href: {
         pathname: `/compatible-products/${canonicalSlug}`,
-        query: pageNum > 1 ? { page: String(pageNum) } : undefined,
+        query: {
+          ...(pageNum > 1 ? { page: String(pageNum) } : {}),
+          ...(year ? { year } : {}),
+        },
       },
       locale,
     });
   }
 
-  return <CompatibleProductsPage vehicle={vehicle} initialData={firstPage} categories={categories} />;
+  // A year the search came with (?year=), if it's one this entry covers.
+  const validYear =
+    Number.isInteger(searchedYear) && catalogEntryCoversYear(vehicle, searchedYear) ? searchedYear : null;
+  const inGarage = garage.vehicles.some(
+    (item) => item.vehicleCatalog.id === vehicle.id && (validYear == null || item.year === validYear),
+  );
+
+  return (
+    <CompatibleProductsPage
+      vehicle={vehicle}
+      initialData={firstPage}
+      categories={categories}
+      topSlot={
+        <>
+          <VehicleSearchBar
+            initial={{
+              categoryId: String(vehicle.category.id),
+              brandId: String(vehicle.brand.id),
+              modelId: String(vehicle.model.id),
+              year: validYear ? String(validYear) : "",
+            }}
+          />
+          <SaveToGarageBar
+            vehicle={vehicle}
+            initialYear={validYear}
+            isGuest={garage.isGuest}
+            alreadyInGarage={inGarage}
+          />
+        </>
+      }
+    />
+  );
 }

@@ -22,7 +22,7 @@ const TYPE_LABELS: Record<HomepageSection["type"], string> = {
   POPULAR_MIXED: "პოპულარული პროდუქტები და ტრანსპორტი (შერეული)",
   FEATURED_MIXED: "ახალი პროდუქცია და ტრანსპორტი (შერეული)",
   CATEGORIES: "კატეგორიები",
-  POPULAR_FOR_VEHICLE: "პოპულარული მომხმარებლის ტრანსპორტისთვის",
+  POPULAR_FOR_VEHICLE: "ჩემი გარაჟი — ვიზიტორის ტექნიკის ნაწილები (ცარიელ გარაჟზე — დამატების ბანერი)",
   RECOMMENDED_FOR_YOU: "რეკომენდებული (პერსონალიზებული)",
   RECENTLY_VIEWED: "ბოლოს ნანახი",
   SEASONAL_PRODUCTS: "სეზონური პროდუქტები (ავტომატური: აპრ–სექ ზაფხულის, ოქტ–მარ ზამთრის)",

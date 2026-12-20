@@ -10,6 +10,7 @@ import { ROLES } from "../../lib/roles.js";
 import * as garageController from "./garage.controller.js";
 import {
   createGarageVehicleSchema,
+  importGarageVehiclesSchema,
   garageUserIdParamSchema,
   garageVehicleIdParamSchema,
   garageVehicleResponseSchema,
@@ -28,6 +29,13 @@ garageRouter.use("/me/garage", requireAuth);
 
 garageRouter.get("/me/garage", garageController.list);
 garageRouter.post("/me/garage", validate(createGarageVehicleSchema), garageController.create);
+// A guest's cookie garage, handed over after sign-in.
+garageRouter.post("/me/garage/import", validate(importGarageVehiclesSchema), garageController.importVehicles);
+garageRouter.post(
+  "/me/garage/:id/primary",
+  validate(garageVehicleIdParamSchema, "params"),
+  garageController.setPrimary,
+);
 garageRouter.patch(
   "/me/garage/:id",
   validate(garageVehicleIdParamSchema, "params"),
@@ -73,6 +81,34 @@ garageRouter.post(
 const security = [{ cookieAuth: [] }];
 const listResponse = z.object({ items: z.array(garageVehicleResponseSchema) });
 const itemResponse = z.object({ item: garageVehicleResponseSchema });
+
+registry.registerPath({
+  method: "post",
+  path: "/users/me/garage/import",
+  tags: ["Garage"],
+  summary: "Import a guest's cookie garage after sign-in (skips duplicates and invalid entries)",
+  security: [{ cookieAuth: [] }],
+  request: { body: { content: { "application/json": { schema: importGarageVehiclesSchema } } } },
+  responses: {
+    200: {
+      description: "Imported count and the full garage",
+      content: { "application/json": { schema: z.object({ imported: z.int(), items: z.array(garageVehicleResponseSchema) }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/users/me/garage/{id}/primary",
+  tags: ["Garage"],
+  summary: "Make a vehicle the customer's primary one",
+  security: [{ cookieAuth: [] }],
+  request: { params: garageVehicleIdParamSchema },
+  responses: {
+    200: { description: "The full garage", content: { "application/json": { schema: z.object({ items: z.array(garageVehicleResponseSchema) }) } } },
+    404: { description: "Not found", content: { "application/json": { schema: errorResponseSchema } } },
+  },
+});
 
 registry.registerPath({
   method: "get",

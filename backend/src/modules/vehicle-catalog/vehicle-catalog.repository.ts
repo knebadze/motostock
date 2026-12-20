@@ -148,6 +148,10 @@ export const vehicleCatalogRepository = {
     return prisma.vehicleCatalog.findUnique({ where: { id }, include });
   },
 
+  findManyByIds(ids: number[]) {
+    return prisma.vehicleCatalog.findMany({ where: { id: { in: ids } }, include });
+  },
+
   findDuplicate(params: {
     modelId: number;
     variant: string;

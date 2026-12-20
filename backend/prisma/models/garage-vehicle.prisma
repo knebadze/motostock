@@ -19,6 +19,10 @@ model GarageVehicle {
   // from VehicleCatalog.imageUrl, which is a shared stock photo for the
   // whole model. Self-uploaded via POST /users/me/garage/:id/image.
   imageUrl         String?
+  // The customer's main vehicle — at most one per user (enforced in
+  // garage.service.ts): the storefront's default "my vehicle" whenever no
+  // other one is picked on this device. The first vehicle added becomes it.
+  isPrimary        Boolean         @default(false)
   serviceRecords   ServiceRecord[]
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt

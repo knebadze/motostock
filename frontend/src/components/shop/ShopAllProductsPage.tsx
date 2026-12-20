@@ -237,12 +237,12 @@ export function ShopAllProductsPage({
       ) : (
         // Covers both "not logged in" and "empty garage" — garageVehicles is
         // always [] for a guest (see getMyGarageFromServer); clicking through
-        // lands on /account/garage, which itself redirects to /login when needed.
+        // lands on /garage — the guest garage, or (signed in) a redirect to /account/garage.
         <div className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t("myVehicleFilterLabel")}</span>
           <p className="text-sm text-muted-foreground">{t("myVehicleEmptyMessage")}</p>
           <Link
-            href="/account/garage"
+            href="/garage"
             className="self-start rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
           >
             {t("myVehicleAddButton")}

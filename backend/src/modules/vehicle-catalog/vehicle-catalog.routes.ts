@@ -11,6 +11,7 @@ import * as vehicleCatalogController from "./vehicle-catalog.controller.js";
 import {
   bulkImportVehicleCatalogResponseSchema,
   createVehicleCatalogSchema,
+  vehicleCatalogByIdsQuerySchema,
   submitVehicleCatalogSchema,
   updateVehicleCatalogSchema,
   vehicleCatalogIdParamSchema,
@@ -49,6 +50,13 @@ vehicleCatalogRouter.get(
 vehicleCatalogRouter.get(
   "/options/with-compatible-products",
   vehicleCatalogController.listOptionsWithCompatibleProducts,
+);
+// Public: resolves a guest's cookie garage (ids only) to full entries.
+// Before /:id so "public" isn't read as an id.
+vehicleCatalogRouter.get(
+  "/public/by-ids",
+  validate(vehicleCatalogByIdsQuerySchema, "query"),
+  vehicleCatalogController.getByIds,
 );
 vehicleCatalogRouter.get(
   "/:id",
@@ -117,6 +125,17 @@ registry.registerPath({
   request: { query: vehicleCatalogListQuerySchema },
   responses: {
     200: { description: "Vehicle catalog list", content: { "application/json": { schema: listResponse } } },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/vehicle-catalog/public/by-ids",
+  tags: ["VehicleCatalog"],
+  summary: "Catalog entries for up to 10 ids (a guest garage cookie), public",
+  request: { query: z.object({ ids: z.string().openapi({ example: "12,57" }) }) },
+  responses: {
+    200: { description: "Entries (unknown ids omitted)", content: { "application/json": { schema: z.object({ items: z.array(vehicleCatalogResponseSchema) }) } } },
   },
 });
 

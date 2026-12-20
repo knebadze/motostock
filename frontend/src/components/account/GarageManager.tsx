@@ -10,7 +10,14 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Loader } from "@/components/shared/Loader";
 import { GarageVehicleFormModal } from "./GarageVehicleFormModal";
 import { ServiceHistoryModal } from "./ServiceHistoryModal";
-import { deleteGarageVehicle, uploadGarageVehicleImage } from "@/lib/api/garage";
+import {
+  deleteGarageVehicle,
+  listMyGarage,
+  setPrimaryGarageVehicle,
+  uploadGarageVehicleImage,
+} from "@/lib/api/garage";
+import { persistSelectedVehicleCookie } from "@/lib/vehicle-selection";
+import { useRouter } from "@/i18n/navigation";
 import { resolveMediaUrl } from "@/lib/api/client";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
 import type { GarageVehicle, VehicleCatalogOption } from "@/lib/api/vehicle-catalog";
@@ -114,8 +121,11 @@ export function GarageManager({
   fuelTypes,
   transmissionTypes,
   vinDecodeEnabled,
+  initialActiveVehicleCatalogId = null,
 }: {
   initialGarage: GarageVehicle[];
+  // The storefront's active vehicle (getGarageContextFromServer).
+  initialActiveVehicleCatalogId?: number | null;
   fuelTypes: LookupItem[];
   transmissionTypes: LookupItem[];
   vinDecodeEnabled: boolean;
@@ -123,7 +133,41 @@ export function GarageManager({
   const t = useTranslations("Account.garage");
   const tCommon = useTranslations("Common");
   const tErrors = useTranslations("ApiErrors");
+  const tHub = useTranslations("GarageHub");
+  const router = useRouter();
   const [garage, setGarage] = useState(initialGarage);
+  const [activeId, setActiveId] = useState<number | null>(initialActiveVehicleCatalogId);
+  const effectiveActiveId =
+    garage.find((vehicle) => vehicle.vehicleCatalog.id === activeId)?.vehicleCatalog.id ??
+    garage.find((vehicle) => vehicle.isPrimary)?.vehicleCatalog.id ??
+    garage[0]?.vehicleCatalog.id ??
+    null;
+
+  // The server picks the primary (first vehicle, or the next one after the
+  // primary is deleted) — re-read instead of guessing it here.
+  async function reloadGarage() {
+    try {
+      setGarage(await listMyGarage());
+    } catch {
+      // keep the current list
+    }
+    router.refresh();
+  }
+
+  function selectVehicle(vehicle: GarageVehicle) {
+    persistSelectedVehicleCookie(String(vehicle.vehicleCatalog.id));
+    setActiveId(vehicle.vehicleCatalog.id);
+    router.refresh();
+  }
+
+  async function makePrimary(vehicle: GarageVehicle) {
+    try {
+      setGarage(await setPrimaryGarageVehicle(vehicle.id));
+      selectVehicle(vehicle);
+    } catch (error) {
+      toast.error(resolveApiErrorMessage(error, tErrors, tCommon("genericError")));
+    }
+  }
   // The catalog (~3,500 entries) and models the add form picks from are
   // loaded the first time the form is opened, not embedded in every garage
   // page view.
@@ -157,6 +201,7 @@ export function GarageManager({
     if (!deleteTarget) return;
     await deleteGarageVehicle(deleteTarget.id);
     setGarage((current) => current.filter((item) => item.id !== deleteTarget.id));
+    void reloadGarage();
   }
 
   async function handlePhotoChange(vehicleId: number, event: React.ChangeEvent<HTMLInputElement>) {
@@ -178,7 +223,21 @@ export function GarageManager({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-muted-foreground">{t("description")}</p>
+        <p className="flex items-center gap-2 text-muted-foreground">
+          {garage.length > 0 && (
+            <span className="rounded-full bg-muted px-2.5 py-0.5 text-sm font-bold text-foreground">
+              {tHub("count", { count: garage.length })}
+            </span>
+          )}
+          {t("description")}
+        </p>
+        <div className="flex flex-wrap gap-2">
+        <Link
+          href="/vehicle-search"
+          className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary-text"
+        >
+          {tHub("oneTimeSearch")}
+        </Link>
         <button
           type="button"
           onClick={openAddModal}
@@ -187,6 +246,7 @@ export function GarageManager({
         >
           {loadingPickers ? `${tCommon("loader.loading")}...` : t("addButton")}
         </button>
+        </div>
       </div>
 
       {garage.length === 0 ? (
@@ -199,9 +259,18 @@ export function GarageManager({
             return (
               <div
                 key={vehicle.id}
-                className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg"
+                className={`overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg ${
+                  vehicle.vehicleCatalog.id === effectiveActiveId
+                    ? "border-primary ring-2 ring-primary/60"
+                    : "border-border hover:border-primary/50"
+                }`}
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+                  {vehicle.isPrimary && (
+                    <span className="absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow-sm">
+                      ★ {tHub("primary")}
+                    </span>
+                  )}
                   {photoUrl ? (
                     <Image
                       src={photoUrl}
@@ -253,6 +322,31 @@ export function GarageManager({
                     )}
                   </div>
 
+                  <div className="mt-4 flex flex-col gap-2">
+                    {vehicle.vehicleCatalog.id === effectiveActiveId ? (
+                      <span className="flex items-center justify-center gap-1.5 rounded-xl bg-foreground px-3 py-2 text-sm font-bold text-background">
+                        {tHub("selected")} ✓
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => selectVehicle(vehicle)}
+                        className="rounded-xl border border-border px-3 py-2 text-sm font-bold transition-colors hover:border-primary hover:text-primary-text"
+                      >
+                        {tHub("select")}
+                      </button>
+                    )}
+                    {!vehicle.isPrimary && (
+                      <button
+                        type="button"
+                        onClick={() => void makePrimary(vehicle)}
+                        className="rounded-xl border border-border px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary-text"
+                      >
+                        ☆ {tHub("makePrimary")}
+                      </button>
+                    )}
+                  </div>
+
                   <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                     <Link
                       href={`/compatible-products/${buildVehicleCatalogSlug(vehicle.vehicleCatalog)}`}
@@ -296,6 +390,7 @@ export function GarageManager({
         vinDecodeEnabled={vinDecodeEnabled}
         onSaved={(vehicle) => {
           setGarage((current) => [vehicle, ...current]);
+          void reloadGarage();
           setCatalog((current) =>
             !current || current.some((entry) => entry.id === vehicle.vehicleCatalog.id)
               ? current

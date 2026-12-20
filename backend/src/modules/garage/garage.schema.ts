@@ -13,6 +13,19 @@ export const createGarageVehicleSchema = registry.register(
 export type CreateGarageVehicleInput = z.infer<typeof createGarageVehicleSchema>;
 
 export const updateGarageVehicleSchema = createGarageVehicleSchema;
+
+// A guest's cookie garage handed over right after they sign in (frontend
+// GuestGarageClaimer) — catalog entry + year only, like the cookie holds.
+export const importGarageVehiclesSchema = registry.register(
+  "ImportGarageVehiclesInput",
+  z.object({
+    vehicles: z
+      .array(z.object({ vehicleCatalogId: z.int().positive(), year: z.int().min(1900).max(2100) }))
+      .min(1)
+      .max(10),
+  }),
+);
+export type ImportGarageVehiclesInput = z.infer<typeof importGarageVehiclesSchema>;
 export type UpdateGarageVehicleInput = z.infer<typeof updateGarageVehicleSchema>;
 
 export const garageVehicleIdParamSchema = z.object({
@@ -32,6 +45,8 @@ export const garageVehicleResponseSchema = registry.register(
     year: z.int(),
     vin: z.string().nullable(),
     imageUrl: z.string().nullable(),
+    // The customer's main vehicle (at most one).
+    isPrimary: z.boolean(),
     vehicleCatalog: vehicleCatalogResponseSchema,
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),

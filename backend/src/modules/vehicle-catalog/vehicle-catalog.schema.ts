@@ -222,3 +222,12 @@ export const vehicleCatalogOptionSearchQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(50),
 });
 export type VehicleCatalogOptionSearchQuery = z.infer<typeof vehicleCatalogOptionSearchQuerySchema>;
+
+// GET /vehicle-catalog/public/by-ids?ids=1,2,3 — a guest garage cookie
+// holds at most a handful of vehicles.
+export const vehicleCatalogByIdsQuerySchema = z.object({
+  ids: z
+    .string()
+    .transform((value) => [...new Set(value.split(",").map(Number))])
+    .pipe(z.array(z.int().positive()).min(1).max(10)),
+});

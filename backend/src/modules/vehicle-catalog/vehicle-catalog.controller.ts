@@ -29,6 +29,12 @@ export async function list(
   res.status(200).json(result);
 }
 
+export async function getByIds(req: Request, res: Response) {
+  const { ids } = req.query as unknown as { ids: number[] };
+  const items = await vehicleCatalogService.getVehicleCatalogEntriesByIds(ids);
+  res.status(200).json({ items });
+}
+
 export async function getOne(req: Request, res: Response) {
   const item = await vehicleCatalogService.getVehicleCatalogEntry(Number(req.params.id));
   // Public route — who submitted the entry (a customer's full name) is

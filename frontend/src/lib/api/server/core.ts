@@ -7,7 +7,7 @@ import { forwardedForHeader, getServerApiBaseUrl } from "../internal";
 
 // Backend cookie names — backend/src/lib/jwt.ts's AUTH_COOKIE_NAME and
 // guest-identity.middleware.ts's GUEST_ID_COOKIE_NAME.
-const SESSION_COOKIE_NAME = "motostock_token";
+export const SESSION_COOKIE_NAME = "motostock_token";
 const GUEST_ID_COOKIE_NAME = "motostock_guest_id";
 
 async function authHeaders() {

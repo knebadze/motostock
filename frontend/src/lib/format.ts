@@ -106,3 +106,13 @@ export function telHref(phone: string): string {
   const digits = trimmed.replace(/\D/g, "");
   return `tel:${trimmed.startsWith("+") ? "+" : ""}${digits}`;
 }
+
+// "Yamaha MT-07 · 2022" — a garage vehicle: model (+ variant) and the year
+// of this particular bike, not the catalog generation's year range.
+export function formatGarageVehicleLabel(vehicle: {
+  year: number;
+  vehicleCatalog: { brand: { name: string }; model: { name: string }; variant: string };
+}): string {
+  const { brand, model, variant } = vehicle.vehicleCatalog;
+  return `${brand.name} ${model.name}${variant ? ` ${variant}` : ""} · ${vehicle.year}`;
+}

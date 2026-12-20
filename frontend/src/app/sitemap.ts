@@ -35,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Static nav pages — no DB-backed updatedAt to source lastModified from
   // (unlike categories/products/listings below), so left unset, same as home.
-  const staticPages = ["/catalog", "/service", "/about", "/faq", "/vacancies", "/contact", "/terms", "/privacy", "/shipping"];
+  const staticPages = ["/catalog", "/vehicle-search", "/service", "/about", "/faq", "/vacancies", "/contact", "/terms", "/privacy", "/shipping"];
   for (const pathname of staticPages) {
     const languages = getAlternateLanguages(pathname);
     for (const locale of routing.locales) {

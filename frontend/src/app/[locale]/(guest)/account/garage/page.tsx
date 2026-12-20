@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import {
+  getCompatibleProductsPageFromServer,
+  getGarageContextFromServer,
   getLookupItemsFromServer,
   getMyGarageFromServer,
   getVinDecodeStatusFromServer,
 } from "@/lib/api/server";
+import { GarageSection } from "@/components/garage/GarageSection";
+import type { ProductListItem } from "@/lib/api/products";
+import type { GarageVehicle } from "@/lib/api/vehicle-catalog";
+
+// How many fitting parts the "parts for …" strip shows.
+const GARAGE_PARTS_LIMIT = 8;
 import { GarageManager } from "@/components/account/GarageManager";
 import { noindexMetadata } from "@/lib/seo";
 
@@ -13,13 +21,18 @@ export const metadata: Metadata = noindexMetadata({ follow: false });
 export default async function GaragePage() {
   // The catalog/models the "add vehicle" form picks from aren't fetched
   // here — GarageManager loads them when the form is first opened.
-  const [garage, fuelTypes, transmissionTypes, vinDecodeStatus] =
+  const [garage, fuelTypes, transmissionTypes, vinDecodeStatus, garageContext] =
     await Promise.all([
       getMyGarageFromServer(),
       getLookupItemsFromServer("fuel-types"),
       getLookupItemsFromServer("transmission-types"),
       getVinDecodeStatusFromServer(),
+      getGarageContextFromServer(),
     ]);
+  const active = garageContext.activeVehicle;
+  const products = active
+    ? (await getCompatibleProductsPageFromServer(active.vehicleCatalog.id, 1)).items.slice(0, GARAGE_PARTS_LIMIT)
+    : [];
 
   return (
     <GaragePageView
@@ -27,6 +40,8 @@ export default async function GaragePage() {
       fuelTypes={fuelTypes}
       transmissionTypes={transmissionTypes}
       vinDecodeEnabled={vinDecodeStatus.enabled}
+      activeVehicle={active}
+      products={products}
     />
   );
 }
@@ -36,7 +51,11 @@ function GaragePageView({
   fuelTypes,
   transmissionTypes,
   vinDecodeEnabled,
+  activeVehicle,
+  products,
 }: {
+  activeVehicle: GarageVehicle | null;
+  products: ProductListItem[];
   garage: Awaited<ReturnType<typeof getMyGarageFromServer>>;
   fuelTypes: Awaited<ReturnType<typeof getLookupItemsFromServer>>;
   transmissionTypes: Awaited<ReturnType<typeof getLookupItemsFromServer>>;
@@ -53,6 +72,18 @@ function GaragePageView({
           fuelTypes={fuelTypes}
           transmissionTypes={transmissionTypes}
           vinDecodeEnabled={vinDecodeEnabled}
+          initialActiveVehicleCatalogId={activeVehicle?.vehicleCatalog.id ?? null}
+        />
+      </div>
+      {/* The section brings its own page padding — pull it back to the
+          account column's edges. */}
+      <div className="-mx-4 sm:-mx-6 lg:-mx-8">
+        <GarageSection
+          variant="page"
+          isGuest={false}
+          vehicles={garage}
+          activeVehicle={activeVehicle}
+          products={products}
         />
       </div>
     </div>

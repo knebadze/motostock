@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
+import { GarageHeaderPanel, type HeaderGarage } from "@/components/garage/GarageHeaderPanel";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { WishlistDropdown } from "@/components/shared/WishlistDropdown";
 import { CompareDropdown } from "@/components/shared/CompareDropdown";
@@ -128,7 +129,10 @@ export function Header({
   compareCount = 0,
   cartCount = 0,
   guestFeatureStatus = { guestWishlistEnabled: false, guestCartEnabled: false },
+  garage = null,
 }: {
+  // The visitor's garage (account or cookie) for the "ჩემი გარაჟი" panel.
+  garage?: HeaderGarage | null;
   user?: User | null;
   /** Full category tree (all depths) — the header derives top-level nav items and their children itself. */
   categories?: HeaderCategory[];
@@ -419,6 +423,7 @@ export function Header({
               )}
             </svg>
           </button>
+          {garage && <GarageHeaderPanel garage={garage} />}
           <WishlistDropdown initialCount={wishlistCount} />
           <CompareDropdown initialCount={compareCount} />
           <CartDropdown initialCount={cartCount} />
@@ -710,7 +715,7 @@ export function Header({
                     {/* Garage prompt — compatible parts are filtered by the
                         visitor's vehicles (guests land on login first). */}
                     <Link
-                      href="/account/garage"
+                      href="/garage"
                       onClick={() => setActiveCategoryId(null)}
                       className="mt-6 flex flex-col gap-3 rounded-2xl bg-muted p-6 transition-colors hover:bg-border/60"
                     >

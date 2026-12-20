@@ -23,6 +23,8 @@ import type {
   UpdateVehicleCatalogInput,
   VehicleCatalogListQuery,
 } from "./vehicle-catalog.schema.js";
+import { prisma } from "../../config/prisma.js";
+import { garageRepository } from "../garage/garage.repository.js";
 
 type NamedRefRow = { id: number; nameKa: string; nameEn: string; nameRu: string; slug: string };
 type BrandModelRefRow = { id: number; name: string; slug: string };
@@ -338,6 +340,13 @@ export async function listVehicleCatalogOptionsWithCompatibleProducts(): Promise
   return compatibleOptionsInFlight;
 }
 
+// A guest's cookie garage (frontend lib/guest-garage.ts) resolved to full
+// entries — public, so no submittedBy. Unknown ids are simply absent.
+export async function getVehicleCatalogEntriesByIds(ids: number[]) {
+  const rows = await vehicleCatalogRepository.findManyByIds(ids);
+  return rows.map((row) => ({ ...toVehicleCatalogResponse(row), submittedBy: null }));
+}
+
 export async function getVehicleCatalogEntry(id: number) {
   const row = await vehicleCatalogRepository.findById(id);
   if (!row) {
@@ -462,11 +471,17 @@ export async function submitVehicleCatalogEntry(userId: number, input: SubmitVeh
     DUPLICATE_VEHICLE_CATALOG_MESSAGE,
   );
   invalidateVehicleCatalogOptions();
+  // Same as a regular garage add: a first vehicle becomes the primary one.
+  await garageRepository.ensurePrimary(userId);
+  const isPrimary =
+    (await prisma.garageVehicle.findUnique({ where: { id: garageVehicle.id }, select: { isPrimary: true } }))
+      ?.isPrimary ?? false;
 
   return {
     id: garageVehicle.id,
     year: garageVehicle.year,
     vin: garageVehicle.vin,
+    isPrimary,
     vehicleCatalog: toVehicleCatalogResponse(catalog),
     createdAt: garageVehicle.createdAt,
     updatedAt: garageVehicle.updatedAt,

@@ -9,6 +9,8 @@ import {
   getRecentlyViewedFromServer,
   getRecommendedForMeFromServer,
   getSeasonalProductsFromServer,
+  getCompatibleProductsPageFromServer,
+  type GarageContext,
   getPublicSpecialOffersFromServer,
 } from "@/lib/api/server";
 import type { Category } from "@/lib/api/categories";
@@ -17,6 +19,7 @@ import { ProductsCarouselSection } from "@/components/home/ProductsCarouselSecti
 import { VehicleListingsCarouselSection } from "@/components/home/VehicleListingsCarouselSection";
 import { MixedCarouselSection } from "@/components/home/MixedCarouselSection";
 import { CategoriesSection } from "@/components/home/CategoriesSection";
+import { GarageSection } from "@/components/garage/GarageSection";
 import { SpecialOffersSection } from "@/components/home/SpecialOffersSection";
 
 type Locale = "ka" | "en" | "ru";
@@ -31,7 +34,7 @@ export async function HomepageSectionContent({
   topLevelCategories,
   allCategories,
   categoryItemCounts,
-  selectedVehicleCatalogId,
+  garage,
   localeKey,
 }: {
   section: HomepageSection;
@@ -39,7 +42,7 @@ export async function HomepageSectionContent({
   // Every category (any depth) — for an admin-picked CATEGORIES list.
   allCategories: Category[];
   categoryItemCounts: Record<number, number>;
-  selectedVehicleCatalogId: string | undefined;
+  garage: GarageContext;
   localeKey: Locale;
 }) {
   const title = section.title[localeKey];
@@ -104,17 +107,30 @@ export async function HomepageSectionContent({
           locale={localeKey}
         />
       );
-    // Per-visitor, not global like every case above — renders nothing
-    // (via ProductsCarouselSection's own empty-state) rather than
-    // falling back to a generic list under a personalized heading when
-    // there's no vehicle selected/no signal for this particular visitor.
-    case "POPULAR_FOR_VEHICLE":
-      return selectedVehicleCatalogId ? (
-        <ProductsCarouselSection
-          title={title}
-          products={await getPopularForVehicleFromServer(selectedVehicleCatalogId, section.itemCount)}
+    // The "ჩემი გარაჟი" section — the visitor's garage (account or guest
+    // cookie): the active vehicle's popular parts (falling back to its
+    // newest compatible ones), or an "add your vehicle" banner when empty.
+    case "POPULAR_FOR_VEHICLE": {
+      const active = garage.activeVehicle;
+      let products: Awaited<ReturnType<typeof getPopularForVehicleFromServer>> = [];
+      if (active) {
+        products = await getPopularForVehicleFromServer(String(active.vehicleCatalog.id), section.itemCount);
+        if (products.length === 0) {
+          products = (await getCompatibleProductsPageFromServer(active.vehicleCatalog.id, 1)).items.slice(
+            0,
+            section.itemCount,
+          );
+        }
+      }
+      return (
+        <GarageSection
+          isGuest={garage.isGuest}
+          vehicles={garage.vehicles}
+          activeVehicle={active}
+          products={products}
         />
-      ) : null;
+      );
+    }
     case "RECOMMENDED_FOR_YOU":
       return (
         <ProductsCarouselSection title={title} products={await getRecommendedForMeFromServer(section.itemCount)} />

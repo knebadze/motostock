@@ -1,12 +1,11 @@
 import { Suspense } from "react";
-import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { EMPTY_VEHICLE_SEARCH_DATA } from "@/lib/api/vehicle-catalog";
-import { SELECTED_VEHICLE_COOKIE } from "@/lib/vehicle-selection";
 import {
   getCategoriesFromServer,
   getCategoryItemCountsFromServer,
+  getGarageContextFromServer,
   getMyGarageFromServer,
   getPublicHeroSlidesFromServer,
   getPublicHomepageSectionsFromServer,
@@ -49,7 +48,7 @@ export default async function HomePage({
   // Shared "shop-filter" vehicle pick (see vehicle-selection.ts) — read once
   // here for the POPULAR_FOR_VEHICLE section below, same cookie the item
   // detail/category pages already read.
-  const selectedVehicleCatalogId = (await cookies()).get(SELECTED_VEHICLE_COOKIE)?.value;
+  const garage = await getGarageContextFromServer();
 
   // Only fetched when actually needed — most homepage loads won't have a
   // CATEGORY_FILTER hero slide or an active CATEGORIES section configured,
@@ -124,7 +123,7 @@ export default async function HomePage({
           <Suspense
             fallback={
               <HomeSectionsSkeleton
-                count={section.type === "POPULAR_FOR_VEHICLE" && !selectedVehicleCatalogId ? 0 : 1}
+                count={1}
               />
             }
           >
@@ -133,7 +132,7 @@ export default async function HomePage({
               topLevelCategories={topLevelCategories}
               allCategories={allCategories}
               categoryItemCounts={categoryItemCounts}
-              selectedVehicleCatalogId={selectedVehicleCatalogId}
+              garage={garage}
               localeKey={localeKey}
             />
           </Suspense>

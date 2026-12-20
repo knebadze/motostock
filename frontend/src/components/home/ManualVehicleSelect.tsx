@@ -4,6 +4,7 @@ import { useId, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Select, LONG_LIST_RENDER_CAP } from "@/components/shared/Select";
 import type { VehicleSearchOption } from "@/lib/api/vehicle-catalog";
+import { catalogYearOptions } from "@/lib/vehicle-years";
 
 // Pure presentational brand→model→year cascade — all state lives in the
 // parent (VehicleSearchForm), which also owns the "garage vs manual" choice
@@ -58,19 +59,16 @@ export function ManualVehicleSelect({
   // Years offered are only ones actually covered by a real catalog entry for
   // this brand+model, so the chosen (brand, model, year) triple always
   // resolves to at least one VehicleCatalog row.
-  const yearOptions = useMemo(() => {
-    const years = new Set<number>();
-    for (const entry of vehicleCatalog) {
-      if (String(entry.brand.id) !== brandId || String(entry.model.id) !== modelId) continue;
-      const from = entry.yearFrom ?? entry.yearTo;
-      const to = entry.yearTo ?? entry.yearFrom;
-      if (from == null || to == null) continue;
-      for (let y = from; y <= to; y++) years.add(y);
-    }
-    return Array.from(years)
-      .sort((a, b) => b - a)
-      .map((y) => ({ value: String(y), label: String(y) }));
-  }, [vehicleCatalog, brandId, modelId]);
+  // Open-ended where the catalog lacks a bound (see lib/vehicle-years.ts).
+  const yearOptions = useMemo(
+    () =>
+      catalogYearOptions(
+        vehicleCatalog.filter(
+          (entry) => String(entry.brand.id) === brandId && String(entry.model.id) === modelId,
+        ),
+      ).map((y) => ({ value: String(y), label: String(y) })),
+    [vehicleCatalog, brandId, modelId],
+  );
 
   return (
     <>

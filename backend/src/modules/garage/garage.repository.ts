@@ -15,7 +15,7 @@ export const garageRepository = {
     return prisma.garageVehicle.findMany({
       where: { userId },
       include,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ isPrimary: "desc" }, { createdAt: "desc" }],
     });
   },
 
@@ -66,6 +66,23 @@ export const garageRepository = {
       }
       return row;
     });
+  },
+
+  // Exactly one primary: this one on, every other of the user's off.
+  setPrimary(userId: number, id: number) {
+    return prisma.$transaction([
+      prisma.garageVehicle.updateMany({ where: { userId, isPrimary: true, NOT: { id } }, data: { isPrimary: false } }),
+      prisma.garageVehicle.update({ where: { id }, data: { isPrimary: true } }),
+    ]);
+  },
+
+  // After the primary was deleted (or none was ever set): the newest
+  // remaining vehicle takes over, so a non-empty garage always has one.
+  async ensurePrimary(userId: number) {
+    const hasPrimary = await prisma.garageVehicle.count({ where: { userId, isPrimary: true } });
+    if (hasPrimary > 0) return;
+    const newest = await prisma.garageVehicle.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
+    if (newest) await prisma.garageVehicle.update({ where: { id: newest.id }, data: { isPrimary: true } });
   },
 
   deleteWithPopularityBump(id: number, vehicleCatalogId: number) {
