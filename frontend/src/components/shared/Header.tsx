@@ -317,7 +317,7 @@ export function Header({
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur">
       <div className="hidden border-b border-border bg-muted/40 lg:block">
-        <div className="mx-auto flex h-10 max-w-7xl items-center justify-between px-6 text-xs text-muted-foreground lg:px-8">
+        <div className="mx-auto flex h-10 max-w-site items-center justify-between px-6 text-xs text-muted-foreground lg:px-8">
           <div className="flex items-center gap-4">
             {companyInfo?.phone && (
               <a
@@ -382,7 +382,7 @@ export function Header({
         </div>
       </div>
 
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-site items-center justify-between px-3 sm:px-6 lg:px-8">
         <Link href="/" onClick={() => setIsOpen(false)} className="flex items-center">
           <Logo className="h-8 w-auto sm:h-9" padding="px-3 py-1 sm:px-4" />
         </Link>
@@ -560,7 +560,7 @@ export function Header({
         <span id="mega-menu-hint" className="sr-only">
           {tHeader("megaMenuHint")}
         </span>
-        <div className="mx-auto flex max-w-7xl items-stretch justify-center gap-1 px-6 lg:px-8">
+        <div className="mx-auto flex max-w-site items-stretch justify-center gap-1 px-6 lg:px-8">
           {topLevelCategories.map((category) => {
             const href = `/${category.slug}`;
             const hasChildren = childrenOf(category.id).length > 0;
@@ -646,7 +646,7 @@ export function Header({
           onBlur={handleMegaMenuBlur}
           className="absolute inset-x-0 top-full hidden max-h-[calc(100dvh-9.5rem)] overflow-y-auto border-b border-border bg-background shadow-xl lg:block"
         >
-          <div className="mx-auto flex max-w-7xl gap-10 px-6 py-8 lg:px-8">
+          <div className="mx-auto flex max-w-site gap-10 px-6 py-8 lg:px-8">
             <div className="min-w-0 flex-1">
               <div className="mb-6 flex items-baseline justify-between gap-4 border-b border-border pb-3">
                 <p className="text-lg font-bold tracking-tight text-foreground">{activeCategory.name}</p>

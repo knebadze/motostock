@@ -27,7 +27,7 @@ export async function CategoriesSection({
   const tHome = await getTranslations({ locale, namespace: "Home" });
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-site px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
         <Link href="/catalog" className="shrink-0 text-sm font-semibold text-primary-text hover:underline">

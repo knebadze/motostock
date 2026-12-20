@@ -26,7 +26,7 @@ function CartPageView({
   const tHeader = useTranslations("Header");
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-site px-4 py-10 sm:px-6 lg:px-8">
       <h1 className="text-2xl font-bold tracking-tight">{tHeader("cart")}</h1>
       <CartManager initialCart={cart} deliveryInfo={deliveryInfo} />
     </div>

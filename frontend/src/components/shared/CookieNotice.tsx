@@ -84,7 +84,7 @@ export function CookieNotice() {
       ref={bannerRef}
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card px-4 py-4 shadow-lg sm:px-6"
     >
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-3 sm:flex-row sm:justify-between">
+      <div className="mx-auto flex max-w-site flex-col items-center gap-3 sm:flex-row sm:justify-between">
         <p className="text-sm text-muted-foreground">
           {GA_ENABLED ? t("analyticsMessage") : t("message")}{" "}
           <Link

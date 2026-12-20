@@ -34,7 +34,7 @@ export function HomeInfoCardsSection() {
   const activeCard = cards.find((card) => card.key === openCard) ?? null;
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
+    <section className="mx-auto max-w-site px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
       <h2 className="mb-6 text-2xl font-bold tracking-tight sm:mb-8">{t("heading")}</h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
         {cards.map((card) => (

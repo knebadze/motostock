@@ -235,7 +235,7 @@ export function HeroSlider({
             className={`${isFormSlide ? "relative min-h-[34rem] sm:absolute sm:min-h-0" : "absolute"} inset-0 flex flex-col px-4 py-8 sm:px-8 sm:py-12 lg:px-16 ${VERTICAL_POSITION_CLASSES[slide.verticalPosition]}`}
           >
             <div
-              className={`mx-auto flex w-full max-w-6xl flex-col gap-4 ${TEXT_POSITION_CLASSES[slide.textPosition]}`}
+              className={`mx-auto flex w-full max-w-site flex-col gap-4 ${TEXT_POSITION_CLASSES[slide.textPosition]}`}
             >
               {/* h2, not h1 — the page itself now always renders its own
                   stable <h1> (see [locale]/page.tsx), since this per-slide
@@ -322,7 +322,7 @@ export function HeroSlider({
         <div
           className={`absolute inset-0 flex flex-col px-4 py-8 sm:px-8 sm:py-12 lg:px-16 ${VERTICAL_POSITION_CLASSES[slide.verticalPosition]}`}
         >
-          <div className={`mx-auto flex w-full max-w-6xl flex-col ${TEXT_POSITION_CLASSES[slide.textPosition]}`}>
+          <div className={`mx-auto flex w-full max-w-site flex-col ${TEXT_POSITION_CLASSES[slide.textPosition]}`}>
             <Link
               href={slide.buttonLink}
               onClick={() => trackPromoClick("hero-slides", slide.id)}

@@ -466,7 +466,7 @@ export function ProductShopPage({
     <>
       <ShopHero category={category} breadcrumbChain={breadcrumbChain} />
       <div className="border-t border-border bg-muted/40">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-site px-4 py-10 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-[280px_1fr]">
             <aside className="hidden h-fit rounded-2xl border border-border bg-card p-5 shadow-sm md:block md:sticky md:top-24 md:max-h-[calc(100dvh-7rem)] md:overflow-y-auto md:overscroll-contain lg:top-40 lg:max-h-[calc(100dvh-11rem)]">
               <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">

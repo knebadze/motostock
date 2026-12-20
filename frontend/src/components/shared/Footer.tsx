@@ -61,7 +61,7 @@ function FooterView({ companyInfo }: { companyInfo: CompanyInfo }) {
 
   return (
     <footer className="border-t border-border bg-card">
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-10 sm:grid-cols-2 sm:gap-8 sm:px-6 lg:grid-cols-[1fr_1.3fr_1fr] lg:gap-12 lg:px-8">
+      <div className="mx-auto grid max-w-site grid-cols-1 gap-10 px-4 py-10 sm:grid-cols-2 sm:gap-8 sm:px-6 lg:grid-cols-[1fr_1.3fr_1fr] lg:gap-12 lg:px-8">
         {/* Brand */}
         <div>
           <Logo className="h-9 w-auto" />
@@ -145,7 +145,7 @@ function FooterView({ companyInfo }: { companyInfo: CompanyInfo }) {
           gap-px on a border-colored background) with the copyright centered
           under it; from lg one line — copyright left, links right. */}
       <div className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 text-xs text-muted-foreground sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:px-8">
+        <div className="mx-auto flex max-w-site flex-col gap-4 px-4 py-5 text-xs text-muted-foreground sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:px-8">
           <span className="order-2 text-center lg:order-1 lg:text-left">
             © {year} {siteConfig.name}. {t("rights")}
           </span>

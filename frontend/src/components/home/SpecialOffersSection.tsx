@@ -30,7 +30,7 @@ export function SpecialOffersSection({ title, offers }: { title: string; offers:
   const tEnds = useTranslations("PromoEnds");
   if (offers.length === 0) return null;
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-site px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/25 px-3 py-1 text-xs font-semibold text-foreground">

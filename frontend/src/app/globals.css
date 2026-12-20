@@ -79,6 +79,11 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 
+  /* Storefront content width (max-w-site) — header, page content and
+     footer all share it, so their edges line up. The one place to make
+     the site wider/narrower; side padding stays px-4/sm:px-6/lg:px-8. */
+  --container-site: 90rem;
+
   /* Mobile menu drill-down (Header.tsx): a subcategory panel slides in
      from the right, going back slides the previous level in from the left. */
   --animate-slide-in-right: slide-in-from-right 0.25s ease-out;

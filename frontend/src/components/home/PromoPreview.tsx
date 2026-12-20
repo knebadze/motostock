@@ -115,11 +115,11 @@ export function PromoPreview({
   return (
     <>
       {banner}
-      <p className="mx-auto max-w-6xl px-4 pt-6 text-sm font-semibold text-muted-foreground sm:px-6 lg:px-8">
+      <p className="mx-auto max-w-site px-4 pt-6 text-sm font-semibold text-muted-foreground sm:px-6 lg:px-8">
         როცა რიგში ორი შეთავაზებაა:
       </p>
       <SpecialOffersSection title="სპეციალური შეთავაზებები" offers={[offer, placeholderOffer(offer)]} />
-      <p className="mx-auto max-w-6xl px-4 text-sm font-semibold text-muted-foreground sm:px-6 lg:px-8">
+      <p className="mx-auto max-w-site px-4 text-sm font-semibold text-muted-foreground sm:px-6 lg:px-8">
         როცა რიგში მარტოა (გრძელი სურათით):
       </p>
       <SpecialOffersSection title="სპეციალური შეთავაზებები" offers={[offer]} />

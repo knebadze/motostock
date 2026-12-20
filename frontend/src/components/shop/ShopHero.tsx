@@ -34,7 +34,7 @@ export function ShopHero({
       ) : (
         <div className="absolute inset-0 bg-muted/60" />
       )}
-      <div className="relative mx-auto max-w-6xl px-4 text-center sm:px-6 lg:px-8">
+      <div className="relative mx-auto max-w-site px-4 text-center sm:px-6 lg:px-8">
         <h1
           className={`text-2xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl ${
             imageUrl ? "text-white drop-shadow-md" : "text-foreground"

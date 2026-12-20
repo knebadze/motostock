@@ -65,7 +65,7 @@ export default async function CollectionPage({ params }: { params: Promise<PageP
 
   return (
     <>
-      <section className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-site px-4 pt-6 sm:px-6 lg:px-8">
         <div
           className={`relative flex flex-col justify-end overflow-hidden rounded-2xl ${
             hasImage ? "aspect-4/3 sm:aspect-3/1" : "bg-muted"
