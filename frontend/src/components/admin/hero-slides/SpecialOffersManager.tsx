@@ -144,6 +144,8 @@ export function SpecialOffersManager({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {LINK_TYPE_LABELS[offer.linkType]} · {offer.startDate} — {offer.endDate}
+                    {" · "}
+                    {offer.clickCount} დაკლიკება
                     {!offer.wideImageUrl && " · გრძელი სურათი არ აქვს"}
                   </p>
                 </div>

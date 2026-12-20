@@ -1,9 +1,18 @@
-import Image from "next/image";
-import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { resolveMediaUrl } from "@/lib/api/client";
-import { buildSpecialOfferHref, type SpecialOffer } from "@/lib/api/special-offers";
-import { ArtDirectedImage } from "@/components/shared/ArtDirectedImage";
+import { useTranslations } from "next-intl";
+import type { SpecialOffer } from "@/lib/api/special-offers";
+import { formatDate } from "@/lib/format";
+import { SpecialOfferCard } from "./SpecialOfferCard";
+
+const TBILISI_OFFSET_MS = 4 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Within this many days of the end, show a countdown instead of the date.
+const COUNTDOWN_DAYS = 7;
+
+// Whole calendar days (Tbilisi) from today to the offer's last day.
+function daysUntil(endDate: string): number {
+  const todayTbilisi = new Date(Date.now() + TBILISI_OFFSET_MS).toISOString().slice(0, 10);
+  return Math.round((Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${todayTbilisi}T00:00:00Z`)) / DAY_MS);
+}
 
 const clockIcon = (
   <svg
@@ -30,6 +39,14 @@ const clockIcon = (
 export function SpecialOffersSection({ title, offers }: { title: string; offers: SpecialOffer[] }) {
   const t = useTranslations("SpecialOffers");
   if (offers.length === 0) return null;
+
+  function endsLabel(endDate: string): string {
+    const days = daysUntil(endDate);
+    if (days <= 0) return t("endsToday");
+    if (days === 1) return t("endsTomorrow");
+    if (days <= COUNTDOWN_DAYS) return t("daysLeft", { count: days });
+    return t("endsOn", { date: formatDate(endDate) });
+  }
   return (
     <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center gap-3">
@@ -45,61 +62,10 @@ export function SpecialOffersSection({ title, offers }: { title: string; offers:
             key={offer.id}
             offer={offer}
             wide={offers.length % 2 === 1 && index === offers.length - 1}
+            endsLabel={endsLabel(offer.endDate)}
           />
         ))}
       </div>
     </section>
-  );
-}
-
-function SpecialOfferCard({ offer, wide }: { offer: SpecialOffer; wide: boolean }) {
-  const locale = useLocale() as "ka" | "en" | "ru";
-  const cardImage = resolveMediaUrl(offer.imageUrl);
-  const wideImage = resolveMediaUrl(offer.wideImageUrl);
-
-  return (
-    <Link
-      href={buildSpecialOfferHref(offer)}
-      className={`group relative flex min-h-44 overflow-hidden rounded-2xl shadow-sm transition-shadow hover:shadow-lg ${
-        wide ? "sm:col-span-2 sm:aspect-6/1" : "sm:aspect-3/1"
-      } sm:min-h-0`}
-      style={{ backgroundColor: offer.backgroundColor }}
-    >
-      {wide && wideImage && cardImage ? (
-        // Phones: card image; sm+: the full-row wide one.
-        <ArtDirectedImage desktopUrl={wideImage} mobileUrl={cardImage} priority={false} />
-      ) : (wide ? wideImage ?? cardImage : cardImage) ? (
-        <Image
-          src={(wide ? wideImage ?? cardImage : cardImage)!}
-          alt=""
-          fill
-          sizes={wide ? "(min-width: 1152px) 1120px, 100vw" : "(min-width: 640px) 50vw, 100vw"}
-          className="object-cover object-right transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-      ) : null}
-      {/* Fades the image into the background color behind the text. */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(to right, ${offer.backgroundColor} 0%, ${offer.backgroundColor}e6 30%, ${offer.backgroundColor}00 65%)`,
-        }}
-      />
-      <div className="relative flex max-w-[70%] flex-col justify-center gap-1 p-6 sm:p-7">
-        <p className="text-xl font-extrabold leading-tight sm:text-2xl" style={{ color: offer.titleColor }}>
-          {offer.title[locale]}
-        </p>
-        {offer.highlight && (
-          <p className="text-3xl font-black leading-tight sm:text-4xl" style={{ color: offer.highlightColor }}>
-            {offer.highlight[locale]}
-          </p>
-        )}
-        <span
-          className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold transition-transform group-hover:translate-x-1"
-          style={{ color: offer.buttonColor }}
-        >
-          {offer.buttonLabel[locale]} →
-        </span>
-      </div>
-    </Link>
   );
 }

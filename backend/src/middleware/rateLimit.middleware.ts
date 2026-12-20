@@ -230,3 +230,14 @@ export const uploadRateLimit = rateLimit({
   legacyHeaders: false,
   message: { error: { message: "ძალიან ბევრი ატვირთვა მოკლე დროში — სცადეთ რამდენიმე წუთში" } },
 });
+
+// Special-offer click counter — a real click is a page navigation, so a
+// handful a minute is already generous; this just keeps one script from
+// inflating the admin's click numbers.
+export const specialOfferClickRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { message: "Too many requests, please slow down" } },
+});

@@ -61,7 +61,11 @@
     "garageCardText": "Choose your vehicle to see compatible parts."
   },
   "SpecialOffers": {
-    "limitedBadge": "Limited time"
+    "limitedBadge": "Limited time",
+    "endsToday": "Ends today",
+    "endsTomorrow": "Ends tomorrow",
+    "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+    "endsOn": "Until {date}"
   },
   "Collections": {
     "productsHeading": "Products in this collection",

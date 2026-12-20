@@ -61,6 +61,8 @@ model SpecialOffer {
   endDate             DateTime
   isActive            Boolean              @default(true)
   sortOrder           Int                  @default(0)
+  // Storefront clicks (POST /special-offers/{id}/click), shown in admin.
+  clickCount          Int                  @default(0)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 

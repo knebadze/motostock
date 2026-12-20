@@ -19,6 +19,11 @@ export async function listPublic(req: Request, res: Response) {
   res.status(200).json({ items });
 }
 
+export async function recordClick(req: Request<{ id: string }>, res: Response) {
+  await specialOffersService.recordSpecialOfferClick(Number(req.params.id));
+  res.status(204).send();
+}
+
 export async function create(req: Request<unknown, unknown, CreateSpecialOfferInput>, res: Response) {
   res.status(201).json({ item: await specialOffersService.createSpecialOffer(req.body) });
 }

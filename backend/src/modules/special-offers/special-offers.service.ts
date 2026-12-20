@@ -80,6 +80,7 @@ function toResponse(row: SpecialOfferRow) {
     isActive: row.isActive,
     isLive: isOfferLive(row),
     sortOrder: row.sortOrder,
+    clickCount: row.clickCount,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -270,6 +271,17 @@ export async function reorderSpecialOffers(input: ReorderSpecialOffersInput) {
     input.ids.map((id, index) => prisma.specialOffer.update({ where: { id }, data: { sortOrder: index } })),
   );
   return listSpecialOffers();
+}
+
+// Storefront click on a live offer. updateMany so an unknown/deleted id is
+// a silent no-op (a stale tab clicking an offer pruned meanwhile) rather
+// than an error the visitor would never see anyway.
+export async function recordSpecialOfferClick(id: number) {
+  const now = new Date();
+  await prisma.specialOffer.updateMany({
+    where: { id, isActive: true, startDate: { lte: now }, endDate: { gte: now } },
+    data: { clickCount: { increment: 1 } },
+  });
 }
 
 async function deleteRowWithImages(id: number) {

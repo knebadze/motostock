@@ -25,6 +25,8 @@ import { listPromoCodes } from "@/lib/api/promo-codes";
 import { ApiRequestError, resolveMediaUrl } from "@/lib/api/client";
 import { flattenTree } from "@/lib/categories-tree";
 import { uploadFailedMessage } from "@/lib/upload-error";
+import { isSafeLink, UNSAFE_LINK_MESSAGE } from "@/lib/safe-link";
+import { contrastRatio, MIN_CONTRAST_LARGE_TEXT, MIN_CONTRAST_NORMAL_TEXT } from "@/lib/color-contrast";
 
 type Localized = { ka: string; en: string; ru: string };
 type SelectOption = { value: string; label: string };
@@ -133,10 +135,13 @@ function OfferPreview({
       <div
         className="absolute inset-0"
         style={{
-          background: `linear-gradient(to right, ${colors.backgroundColor} 0%, ${colors.backgroundColor}e6 30%, ${colors.backgroundColor}00 65%)`,
+          background: `linear-gradient(to right, ${colors.backgroundColor} 0%, ${colors.backgroundColor} 40%, ${colors.backgroundColor}00 70%)`,
         }}
       />
-      <div className="relative flex max-w-[70%] flex-col justify-center gap-0.5 p-4">
+      <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white">
+        მთავრდება …
+      </span>
+      <div className="relative flex max-w-[65%] flex-col justify-center gap-0.5 p-4">
         <p className="text-base font-extrabold leading-tight" style={{ color: colors.titleColor }}>
           {title || "სათაური"}
         </p>
@@ -246,6 +251,22 @@ export function SpecialOfferFormModal({
   ];
   const brandOptions = [{ value: "", label: "ყველა ბრენდი" }, ...productBrands.map((brand) => ({ value: String(brand.id), label: brand.name }))];
 
+  // Readability against the card background (the text sits on the solid
+  // background-color side of the card). A warning, not a block — the
+  // admin may know their image makes it work.
+  const contrastWarnings = [
+    { label: "სათაური", color: colors.titleColor, min: MIN_CONTRAST_LARGE_TEXT, shown: true },
+    { label: "ხაზგასმული ტექსტი", color: colors.highlightColor, min: MIN_CONTRAST_LARGE_TEXT, shown: Boolean(highlight.ka.trim()) },
+    { label: "ღილაკი", color: colors.buttonColor, min: MIN_CONTRAST_NORMAL_TEXT, shown: true },
+  ]
+    .filter((item) => item.shown)
+    .map((item) => ({ ...item, ratio: contrastRatio(item.color, colors.backgroundColor) }))
+    .filter((item) => item.ratio < item.min)
+    .map(
+      (item) =>
+        `${item.label} ფონზე ცუდად იკითხება (კონტრასტი ${item.ratio.toFixed(1)}:1, საჭიროა მინიმუმ ${item.min}:1)`,
+    );
+
   function validate(): boolean {
     const next: Record<string, string | undefined> = {};
     const filled = (value: Localized) => [value.ka, value.en, value.ru].map((part) => part.trim());
@@ -256,6 +277,7 @@ export function SpecialOfferFormModal({
     }
     if (!filled(buttonLabel).every(Boolean)) next.buttonLabel = "შეავსეთ ღილაკის ტექსტი სამივე ენაზე";
     if (linkType === "CUSTOM" && !customLink.trim()) next.link = "შეავსეთ ბმული";
+    else if (linkType === "CUSTOM" && !isSafeLink(customLink.trim())) next.link = UNSAFE_LINK_MESSAGE;
     if (linkType === "COLLECTION" && !collectionId) next.link = "აირჩიეთ კოლექცია";
     if (linkType === "BULK_EVENT" && !bulkDiscountEventId) next.link = "აირჩიეთ ივენთი";
     if (linkType === "PROMO_CODE" && !promoCodeId) next.link = "აირჩიეთ პრომოკოდი";
@@ -367,6 +389,13 @@ export function SpecialOfferFormModal({
               </div>
             ))}
           </div>
+          {contrastWarnings.length > 0 && (
+            <ul className="flex flex-col gap-1 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {contrastWarnings.map((warning) => (
+                <li key={warning}>⚠ {warning}</li>
+              ))}
+            </ul>
+          )}
         </fieldset>
 
         <fieldset className="flex flex-col gap-3 rounded-xl border border-border p-4">

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { registry } from "../../docs/registry.js";
 import { localizedStringSchema } from "../../lib/localized.js";
+import { safeLinkSchema } from "../../lib/safe-link.js";
 import { bulkDiscountEventTargetTypeSchema } from "../bulk-discount-events/bulk-discount-events.schema.js";
 import { promoCodeDomainSchema } from "../promo-codes/promo-codes.schema.js";
 
@@ -60,7 +61,7 @@ export const createHeroSlideSchema = registry.register(
     buttonLabel: buttonLabelFieldSchema.nullable().optional(),
     // CTA (required) and POSTER (optional) — free-typed link. DISCOUNT's
     // link is always computed, never stored here.
-    buttonLink: z.string().max(500).nullable().optional(),
+    buttonLink: safeLinkSchema.nullable().optional(),
     // DISCOUNT-only — both optional; neither set means "general discount
     // page" (/shop?onSale=true).
     discountCategoryId: z.int().positive().nullable().optional(),

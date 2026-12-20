@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSafeLink, UNSAFE_LINK_MESSAGE } from "@/lib/safe-link";
 
 // Keeps the slide's text block from overflowing/wrapping awkwardly over the
 // background image — also enforced backend-side, these mirror those limits
@@ -47,6 +48,8 @@ export const heroSlideFormSchema = z
     }
     if ((data.type === "CTA" || posterButtonOn) && !data.buttonLink.trim()) {
       ctx.addIssue({ code: "custom", path: ["buttonLink"], message: "შეავსეთ ღილაკის ბმული" });
+    } else if ((data.type === "CTA" || posterButtonOn) && !isSafeLink(data.buttonLink.trim())) {
+      ctx.addIssue({ code: "custom", path: ["buttonLink"], message: UNSAFE_LINK_MESSAGE });
     }
     if (data.type === "COLLECTION" && !data.collectionId) {
       ctx.addIssue({ code: "custom", path: ["collectionId"], message: "აირჩიეთ კოლექცია" });

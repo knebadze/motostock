@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
 import { validate } from "../../middleware/validate.middleware.js";
-import { uploadRateLimit } from "../../middleware/rateLimit.middleware.js";
+import { specialOfferClickRateLimit, uploadRateLimit } from "../../middleware/rateLimit.middleware.js";
 import { imageUpload } from "../../middleware/upload.middleware.js";
 import { registry } from "../../docs/registry.js";
 import { errorResponseSchema } from "../../docs/schemas.js";
@@ -20,6 +20,13 @@ export const specialOffersRouter = Router();
 
 // Public — the homepage SPECIAL_OFFERS section (live offers only).
 specialOffersRouter.get("/public", specialOffersController.listPublic);
+// Public click counter (fire-and-forget from the storefront card).
+specialOffersRouter.post(
+  "/:id/click",
+  specialOfferClickRateLimit,
+  validate(specialOfferIdParamSchema, "params"),
+  specialOffersController.recordClick,
+);
 
 specialOffersRouter.use(requireAuth, requireRole(ROLES.ADMIN));
 
@@ -61,6 +68,14 @@ registry.registerPath({
   summary: "Live special offers in display order (optional ?limit=), public",
   request: { query: z.object({ limit: z.coerce.number().int().positive().max(50).optional() }) },
   responses: { 200: { description: "List", content: json(listResponse) } },
+});
+registry.registerPath({
+  method: "post",
+  path: "/special-offers/{id}/click",
+  tags: ["SpecialOffers"],
+  summary: "Count one storefront click on a live offer, public",
+  request: { params: specialOfferIdParamSchema },
+  responses: { 204: { description: "Counted (or ignored for an offer that isn't live)" } },
 });
 registry.registerPath({
   method: "get",

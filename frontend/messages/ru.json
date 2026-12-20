@@ -61,7 +61,11 @@
     "garageCardText": "Выберите транспорт, чтобы увидеть совместимые запчасти."
   },
   "SpecialOffers": {
-    "limitedBadge": "Ограниченное время"
+    "limitedBadge": "Ограниченное время",
+    "endsToday": "Заканчивается сегодня",
+    "endsTomorrow": "Заканчивается завтра",
+    "daysLeft": "{count, plural, one {Остался # день} few {Осталось # дня} many {Осталось # дней} other {Осталось # дня}}",
+    "endsOn": "До {date}"
   },
   "Collections": {
     "productsHeading": "Товары коллекции",

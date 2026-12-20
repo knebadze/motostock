@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { registry } from "../../docs/registry.js";
 import { localizedStringSchema } from "../../lib/localized.js";
+import { safeLinkSchema } from "../../lib/safe-link.js";
 
 export const specialOfferLinkTypeSchema = z.enum(["CUSTOM", "COLLECTION", "BULK_EVENT", "PROMO_CODE", "SALE"]);
 export type SpecialOfferLinkTypeInput = z.infer<typeof specialOfferLinkTypeSchema>;
@@ -31,7 +32,7 @@ export const createSpecialOfferSchema = registry.register(
     buttonColor: colorSchema.optional(),
     linkType: specialOfferLinkTypeSchema,
     // Only the field(s) matching linkType are kept; the rest are cleared.
-    customLink: z.string().trim().max(500).nullable().optional(),
+    customLink: safeLinkSchema.nullable().optional(),
     collectionId: optionalId,
     bulkDiscountEventId: optionalId,
     promoCodeId: optionalId,
@@ -94,6 +95,7 @@ export const specialOfferResponseSchema = registry.register(
     // the storefront goes by.
     isLive: z.boolean(),
     sortOrder: z.int(),
+    clickCount: z.int(),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   }),
