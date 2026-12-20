@@ -60,6 +60,9 @@
     "garageCardTitle": "Мой гараж",
     "garageCardText": "Выберите транспорт, чтобы увидеть совместимые запчасти."
   },
+  "SpecialOffers": {
+    "limitedBadge": "Ограниченное время"
+  },
   "Collections": {
     "productsHeading": "Товары коллекции",
     "availableUntil": "Действует до {date}"

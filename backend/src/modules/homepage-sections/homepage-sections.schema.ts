@@ -15,6 +15,7 @@ export const homepageSectionTypeSchema = z.enum([
   "RECOMMENDED_FOR_YOU",
   "RECENTLY_VIEWED",
   "SEASONAL_PRODUCTS",
+  "SPECIAL_OFFERS",
 ]);
 export type HomepageSectionTypeInput = z.infer<typeof homepageSectionTypeSchema>;
 

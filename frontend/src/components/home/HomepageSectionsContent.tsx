@@ -9,6 +9,7 @@ import {
   getRecentlyViewedFromServer,
   getRecommendedForMeFromServer,
   getSeasonalProductsFromServer,
+  getPublicSpecialOffersFromServer,
 } from "@/lib/api/server";
 import type { Category } from "@/lib/api/categories";
 import type { HomepageSection } from "@/lib/api/homepage-sections";
@@ -16,6 +17,7 @@ import { ProductsCarouselSection } from "@/components/home/ProductsCarouselSecti
 import { VehicleListingsCarouselSection } from "@/components/home/VehicleListingsCarouselSection";
 import { MixedCarouselSection } from "@/components/home/MixedCarouselSection";
 import { CategoriesSection } from "@/components/home/CategoriesSection";
+import { SpecialOffersSection } from "@/components/home/SpecialOffersSection";
 
 type Locale = "ka" | "en" | "ru";
 
@@ -111,6 +113,12 @@ export async function HomepageSectionContent({
     case "SEASONAL_PRODUCTS":
       return (
         <ProductsCarouselSection title={title} products={await getSeasonalProductsFromServer(section.itemCount)} />
+      );
+    // Admin-made, time-limited promo banners (not products) — nothing
+    // renders when no offer is live.
+    case "SPECIAL_OFFERS":
+      return (
+        <SpecialOffersSection title={title} offers={await getPublicSpecialOffersFromServer(section.itemCount)} />
       );
     case "RECENTLY_VIEWED":
       return (

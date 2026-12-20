@@ -13,6 +13,7 @@ import {
   EXPIRED_COLLECTION_RETENTION_DAYS,
   pruneExpiredCollections,
 } from "../collections/collections-prune.js";
+import { pruneExpiredSpecialOffers } from "../special-offers/special-offers.service.js";
 import {
   RESOLVED_CALLBACK_RETENTION_DAYS,
   pruneResolvedCallbackRequests,
@@ -177,6 +178,15 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
     labelKa: `ვადაგასული კოლექციების წაშლა (დასრულებიდან ${EXPIRED_COLLECTION_RETENTION_DAYS} დღის შემდეგ)`,
     cron: "20 3 * * *",
     run: async () => ({ itemsAffected: await pruneExpiredCollections() }),
+  },
+  {
+    key: "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS",
+    labelKa: "ვადაგასული სპეციალური შეთავაზებების წაშლა",
+    // Just past midnight, not the 03:00 batch: an offer that ended
+    // yesterday is gone first thing (it already stopped showing at its
+    // endDate, this only cleans up the row and its images).
+    cron: "2 0 * * *",
+    run: async () => ({ itemsAffected: await pruneExpiredSpecialOffers() }),
   },
   {
     key: "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS",

@@ -37,6 +37,7 @@ model BulkDiscountEvent {
   productDiscounts ProductVariantDiscount[]
   vehicleDiscounts VehicleListingDiscount[]
   heroSlide        HeroSlide?
+  specialOffers    SpecialOffer[]
 
   @@schema("dbo")
 }

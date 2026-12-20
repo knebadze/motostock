@@ -17,7 +17,8 @@ export type HomepageSectionType =
   | "POPULAR_FOR_VEHICLE"
   | "RECOMMENDED_FOR_YOU"
   | "RECENTLY_VIEWED"
-  | "SEASONAL_PRODUCTS";
+  | "SEASONAL_PRODUCTS"
+  | "SPECIAL_OFFERS";
 
 export type HomepageSection = Schemas["HomepageSection"];
 

@@ -105,6 +105,12 @@ const DEFAULTS: Record<
     // Next free position (see FEATURED_MIXED's note) — reorderable in admin.
     sortOrder: 11,
   },
+  SPECIAL_OFFERS: {
+    titleKa: "სპეციალური შეთავაზებები",
+    titleEn: "Special Offers",
+    titleRu: "Специальные предложения",
+    sortOrder: 12,
+  },
 };
 
 const MIXED_TYPES: HomepageSectionType[] = ["DISCOUNTED_MIXED", "POPULAR_MIXED", "FEATURED_MIXED"];

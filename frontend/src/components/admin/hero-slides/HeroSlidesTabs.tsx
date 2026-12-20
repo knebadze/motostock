@@ -8,6 +8,8 @@ import type { ProductBrand } from "@/lib/api/product-brands";
 import type { Collection } from "@/lib/api/collections";
 import { HeroSlidesManager } from "./HeroSlidesManager";
 import { HomepageSectionsManager } from "./HomepageSectionsManager";
+import { SpecialOffersManager } from "./SpecialOffersManager";
+import type { SpecialOffer } from "@/lib/api/special-offers";
 
 export function HeroSlidesTabs({
   slides,
@@ -15,12 +17,14 @@ export function HeroSlidesTabs({
   productBrands,
   sections,
   collections,
+  specialOffers,
 }: {
   slides: HeroSlide[];
   categories: Category[];
   productBrands: ProductBrand[];
   sections: HomepageSection[];
   collections: Collection[];
+  specialOffers: SpecialOffer[];
 }) {
   return (
     <div>
@@ -41,6 +45,18 @@ export function HeroSlidesTabs({
                   categories={categories}
                   productBrands={productBrands}
                   collections={collections}
+                />
+              ),
+            },
+            {
+              key: "special-offers",
+              label: "სპეციალური შეთავაზებები",
+              content: (
+                <SpecialOffersManager
+                  initialOffers={specialOffers}
+                  collections={collections}
+                  categories={categories}
+                  productBrands={productBrands}
                 />
               ),
             },

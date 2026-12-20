@@ -9452,13 +9452,13 @@ export interface paths {
                         "application/json": {
                             jobs: {
                                 /** @enum {string} */
-                                key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
+                                key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
                                 labelKa: string;
                                 scheduleLabelKa: string;
                                 lastRun: {
                                     id: number;
                                     /** @enum {string} */
-                                    jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
+                                    jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
                                     /** @enum {string} */
                                     trigger: "SCHEDULED" | "MANUAL";
                                     /** @enum {string} */
@@ -9502,7 +9502,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    jobKey?: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
+                    jobKey?: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
                     page?: number;
                     pageSize?: number;
                 };
@@ -9522,7 +9522,7 @@ export interface paths {
                             runs: {
                                 id: number;
                                 /** @enum {string} */
-                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
+                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
                                 /** @enum {string} */
                                 trigger: "SCHEDULED" | "MANUAL";
                                 /** @enum {string} */
@@ -9572,7 +9572,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
+                    key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
                 };
                 cookie?: never;
             };
@@ -9588,7 +9588,7 @@ export interface paths {
                             run: {
                                 id: number;
                                 /** @enum {string} */
-                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS";
+                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
                                 /** @enum {string} */
                                 trigger: "SCHEDULED" | "MANUAL";
                                 /** @enum {string} */
@@ -11583,6 +11583,332 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/special-offers/public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live special offers in display order (optional ?limit=), public */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["SpecialOffer"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/special-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List every special offer (admin) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["SpecialOffer"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a special offer */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateSpecialOfferInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["SpecialOffer"];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/special-offers/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder special offers */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReorderSpecialOffersInput"];
+                };
+            };
+            responses: {
+                /** @description Reordered */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["SpecialOffer"][];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/special-offers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a special offer */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update a special offer */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateSpecialOfferInput"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["SpecialOffer"];
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/special-offers/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload the half-row card image (multipart field: image) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["SpecialOffer"];
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/special-offers/{id}/wide-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload the full-row wide image (multipart field: image) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["SpecialOffer"];
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -20178,6 +20504,159 @@ export interface components {
             /** Format: date */
             endDate: string | null;
         };
+        CreateSpecialOfferInput: {
+            /**
+             * @example {
+             *       "ka": "ზამთრის ნაკრები",
+             *       "en": "Winter kit",
+             *       "ru": "Зимний набор"
+             *     }
+             */
+            title: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            highlight?: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
+            /**
+             * @example {
+             *       "ka": "ნახვა",
+             *       "en": "View",
+             *       "ru": "Смотреть"
+             *     }
+             */
+            buttonLabel: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            backgroundColor?: string;
+            titleColor?: string;
+            highlightColor?: string;
+            buttonColor?: string;
+            /** @enum {string} */
+            linkType: "CUSTOM" | "COLLECTION" | "BULK_EVENT" | "PROMO_CODE" | "SALE";
+            customLink?: string | null;
+            collectionId?: number | null;
+            bulkDiscountEventId?: number | null;
+            promoCodeId?: number | null;
+            categoryId?: number | null;
+            productBrandId?: number | null;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            isActive?: boolean;
+        };
+        UpdateSpecialOfferInput: {
+            /**
+             * @example {
+             *       "ka": "ზამთრის ნაკრები",
+             *       "en": "Winter kit",
+             *       "ru": "Зимний набор"
+             *     }
+             */
+            title?: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            highlight?: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
+            /**
+             * @example {
+             *       "ka": "ნახვა",
+             *       "en": "View",
+             *       "ru": "Смотреть"
+             *     }
+             */
+            buttonLabel?: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            backgroundColor?: string;
+            titleColor?: string;
+            highlightColor?: string;
+            buttonColor?: string;
+            /** @enum {string} */
+            linkType?: "CUSTOM" | "COLLECTION" | "BULK_EVENT" | "PROMO_CODE" | "SALE";
+            customLink?: string | null;
+            collectionId?: number | null;
+            bulkDiscountEventId?: number | null;
+            promoCodeId?: number | null;
+            categoryId?: number | null;
+            productBrandId?: number | null;
+            /** Format: date */
+            startDate?: string;
+            /** Format: date */
+            endDate?: string;
+            isActive?: boolean;
+        };
+        ReorderSpecialOffersInput: {
+            ids: number[];
+        };
+        SpecialOffer: {
+            id: number;
+            title: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            highlight: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
+            buttonLabel: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            imageUrl: string | null;
+            wideImageUrl: string | null;
+            backgroundColor: string;
+            titleColor: string;
+            highlightColor: string;
+            buttonColor: string;
+            /** @enum {string} */
+            linkType: "CUSTOM" | "COLLECTION" | "BULK_EVENT" | "PROMO_CODE" | "SALE";
+            customLink: string | null;
+            collectionId: number | null;
+            bulkDiscountEventId: number | null;
+            promoCodeId: number | null;
+            categoryId: number | null;
+            productBrandId: number | null;
+            link: {
+                collectionSlug: string | null;
+                /** @enum {string|null} */
+                bulkEventTargetType: "PRODUCT" | "VEHICLE_LISTING" | null;
+                /** @enum {string|null} */
+                promoCodeDomain: "PRODUCT" | "VEHICLE" | null;
+                promoCodeCategory: {
+                    id: number;
+                    slug: string;
+                } | null;
+            };
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            isActive: boolean;
+            isLive: boolean;
+            sortOrder: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         MoveHomepageSectionInput: {
             /** @enum {string} */
             direction: "up" | "down";
@@ -20198,7 +20677,7 @@ export interface components {
             /** @example 1 */
             id: number;
             /** @enum {string} */
-            type: "DISCOUNTED_PRODUCTS" | "POPULAR_PRODUCTS" | "DISCOUNTED_VEHICLES" | "POPULAR_VEHICLES" | "DISCOUNTED_MIXED" | "POPULAR_MIXED" | "FEATURED_MIXED" | "CATEGORIES" | "POPULAR_FOR_VEHICLE" | "RECOMMENDED_FOR_YOU" | "RECENTLY_VIEWED" | "SEASONAL_PRODUCTS";
+            type: "DISCOUNTED_PRODUCTS" | "POPULAR_PRODUCTS" | "DISCOUNTED_VEHICLES" | "POPULAR_VEHICLES" | "DISCOUNTED_MIXED" | "POPULAR_MIXED" | "FEATURED_MIXED" | "CATEGORIES" | "POPULAR_FOR_VEHICLE" | "RECOMMENDED_FOR_YOU" | "RECENTLY_VIEWED" | "SEASONAL_PRODUCTS" | "SPECIAL_OFFERS";
             title: {
                 ka: string;
                 en: string;

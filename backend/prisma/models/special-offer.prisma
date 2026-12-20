@@ -1,0 +1,74 @@
+// Where a special offer's button leads — the same kinds of destination the
+// hero slider offers (see special-offers.service.ts / the storefront's
+// buildSpecialOfferHref for how each becomes a URL).
+enum SpecialOfferLinkType {
+  // Admin-typed link (customLink).
+  CUSTOM
+  // A Collection's page (collectionId).
+  COLLECTION
+  // One bulk-discount batch's products (bulkDiscountEventId).
+  BULK_EVENT
+  // A promo code's scope (promoCodeId).
+  PROMO_CODE
+  // Discounted products, optionally narrowed by categoryId/productBrandId.
+  SALE
+
+  @@schema("dbo")
+}
+
+// A time-limited promo banner in the homepage's SPECIAL_OFFERS section
+// ("სპეციალური შეთავაზებები") — shown two per row; when the count is odd
+// the last one spans the full row and switches to its wide image, so an
+// offer whose partner expired still fills the row. Every color and text is
+// the admin's. Shown only inside [startDate, endDate] (and while its link
+// target is still valid, see isOfferLive); the
+// DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS job deletes it once endDate passes.
+model SpecialOffer {
+  id                  Int                  @id @default(autoincrement())
+  titleKa             String
+  titleEn             String
+  titleRu             String
+  // Accent line under the title ("-20%", "უფასო მონტაჟი"), optional.
+  highlightKa         String?
+  highlightEn         String?
+  highlightRu         String?
+  buttonLabelKa       String
+  buttonLabelEn       String
+  buttonLabelRu       String
+  // Half-row card image (two offers side by side) and full-row image (an
+  // offer alone in its row).
+  imageUrl            String?
+  wideImageUrl        String?
+  backgroundColor     String               @default("#14213d") @db.VarChar(7)
+  titleColor          String               @default("#ffffff") @db.VarChar(7)
+  highlightColor      String               @default("#ffdc00") @db.VarChar(7)
+  buttonColor         String               @default("#ffffff") @db.VarChar(7)
+  linkType            SpecialOfferLinkType
+  customLink          String?
+  // Link targets — only the one matching linkType is set. SetNull: a
+  // deleted target just hides the offer (isOfferLive) until it's pruned.
+  collectionId        Int?
+  collection          Collection?          @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  bulkDiscountEventId Int?
+  bulkDiscountEvent   BulkDiscountEvent?   @relation(fields: [bulkDiscountEventId], references: [id], onDelete: SetNull)
+  promoCodeId         Int?
+  promoCode           PromoCode?           @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  categoryId          Int?
+  category            Category?            @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  productBrandId      Int?
+  productBrand        ProductBrand?        @relation(fields: [productBrandId], references: [id], onDelete: SetNull)
+  startDate           DateTime
+  endDate             DateTime
+  isActive            Boolean              @default(true)
+  sortOrder           Int                  @default(0)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  @@index([endDate])
+  @@index([collectionId])
+  @@index([bulkDiscountEventId])
+  @@index([promoCodeId])
+  @@index([categoryId])
+  @@index([productBrandId])
+  @@schema("dbo")
+}

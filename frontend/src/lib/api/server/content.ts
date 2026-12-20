@@ -5,6 +5,7 @@ import { PUBLIC_STATIC_CACHE_SECONDS, fetchFromServer, fetchPublicCacheable, wit
 import type { Category } from "../categories";
 import type { HeroSlide } from "../hero-slides";
 import type { Collection, PublicCollection } from "../collections";
+import type { SpecialOffer } from "../special-offers";
 import type { TeamMember } from "../team-members";
 import type { PublicBank } from "../banks";
 import type { HomepageSection } from "../homepage-sections";
@@ -359,3 +360,21 @@ export const getCollectionSitemapEntriesFromServer = cache(
     );
   },
 );
+
+export const getSpecialOffersFromServer = cache(async (): Promise<SpecialOffer[]> => {
+  return fetchFromServer<{ items: SpecialOffer[] }, SpecialOffer[]>("/special-offers", {
+    fallback: [],
+    extract: (data) => data.items,
+    requireAuth: true,
+  });
+});
+
+// Homepage SPECIAL_OFFERS section — live offers only, uncached so an offer
+// disappears the moment it ends.
+export const getPublicSpecialOffersFromServer = cache(async (limit: number): Promise<SpecialOffer[]> => {
+  return fetchFromServer<{ items: SpecialOffer[] }, SpecialOffer[]>("/special-offers/public", {
+    params: { limit },
+    fallback: [],
+    extract: (data) => data.items,
+  });
+});

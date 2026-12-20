@@ -31,6 +31,9 @@ enum ScheduledJobKey {
   // Collections whose endDate passed more than the retention window ago,
   // with their hero slides (collections-prune.ts).
   DAILY_PRUNE_EXPIRED_COLLECTIONS
+  // SpecialOffer rows whose endDate has passed, with their images
+  // (special-offers-prune.ts).
+  DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS
 
   @@schema("dbo")
 }

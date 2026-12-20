@@ -51,6 +51,7 @@ model Category {
   discountHeroSlides    HeroSlide[]
   collections           CollectionCategory[]
   promoCodes            PromoCode[]
+  specialOffers         SpecialOffer[]
   createdAt             DateTime                      @default(now())
   updatedAt             DateTime                      @updatedAt
 

@@ -15,6 +15,7 @@ model ProductBrand {
   discountHeroSlides HeroSlide[]
   collections        CollectionProductBrand[]
   promoCodes         PromoCode[]
+  specialOffers      SpecialOffer[]
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
 

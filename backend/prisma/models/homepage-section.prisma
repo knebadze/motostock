@@ -29,6 +29,9 @@ enum HomepageSectionType {
   // Algorithmic by date — products whose season attribute option (key
   // SUMMER/WINTER) matches the current season, see src/lib/season.ts.
   SEASONAL_PRODUCTS
+  // Admin-made, time-limited promo banners (SpecialOffer rows), two per
+  // row — not products. itemCount caps how many are shown.
+  SPECIAL_OFFERS
 
   @@schema("dbo")
 }
