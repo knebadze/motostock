@@ -4,8 +4,10 @@ import * as recommendationsService from "./recommendations.service.js";
 import type {
   PopularForVehicleQuery,
   ProductRecommendationsQuery,
+  RecommendedForGuestQuery,
   RecommendedForMeQuery,
 } from "./recommendations.schema.js";
+import { GUEST_ID_COOKIE_NAME } from "../../middleware/guest-identity.middleware.js";
 
 export async function getSimilar(
   req: Request<{ productId: string }, unknown, unknown, ProductRecommendationsQuery>,
@@ -61,5 +63,13 @@ export async function getForMe(
   }
 
   const items = await recommendationsService.listRecommendedForUser(req.user.sub, req.query.limit);
+  res.status(200).json({ items });
+}
+
+export async function getForGuest(req: Request, res: Response) {
+  const query = req.query as unknown as RecommendedForGuestQuery;
+  // Read, never create, the guest-id cookie: no views → vehicles only.
+  const guestId = req.cookies?.[GUEST_ID_COOKIE_NAME] as string | undefined;
+  const items = await recommendationsService.listRecommendedForGuest(guestId, query.vehicleCatalogIds, query.limit);
   res.status(200).json({ items });
 }

@@ -7,6 +7,7 @@ import {
 } from "@/lib/api/server";
 import { GuestGaragePage } from "@/components/garage/GuestGaragePage";
 import { GarageSection } from "@/components/garage/GarageSection";
+import { GarageEssentials } from "@/components/garage/GarageEssentials";
 import { noindexMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = noindexMetadata({ follow: false });
@@ -33,6 +34,7 @@ export default async function GuestGarageRoute({ params }: { params: Promise<{ l
           activeVehicleCatalogId={active?.vehicleCatalog.id ?? null}
         />
       </div>
+      {active && <GarageEssentials vehicle={active} locale={locale as "ka" | "en" | "ru"} />}
       <GarageSection
         variant="page"
         isGuest

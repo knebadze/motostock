@@ -32,6 +32,7 @@ import { SubcategoryFilter } from "./SubcategoryFilter";
 import { ShopToolbar } from "./ShopToolbar";
 import { ShopItemGrid } from "./ShopItemGrid";
 import type { ViewMode } from "./ViewModeToggle";
+import { VehicleFilterBar } from "@/components/garage/VehicleFilterBar";
 
 type SortBy = "newest" | "price-asc" | "price-desc";
 const SORT_VALUES: SortBy[] = ["newest", "price-asc", "price-desc"];
@@ -59,7 +60,17 @@ export function ProductShopPage({
   filters,
   garageVehicles,
   initialSort = "newest",
+  activeVehicle = null,
+  initialVehicleCatalogId = "",
+  vehicleFallback = false,
 }: {
+  // The visitor's active garage vehicle — only passed for categories whose
+  // products depend on the vehicle (Category.vehicleFitmentEnabled).
+  activeVehicle?: GarageVehicle | null;
+  // The vehicle the server already narrowed initialData to ("" = none).
+  initialVehicleCatalogId?: string;
+  // The server meant to narrow, but nothing here fits → showing all.
+  vehicleFallback?: boolean;
   category: Category;
   breadcrumbChain: Category[];
   // Direct subcategories, shown as filter checkboxes (SubcategoryFilter).
@@ -90,9 +101,13 @@ export function ProductShopPage({
   const [selectedBrandIds, setSelectedBrandIds] = useState<number[]>([]);
   const [priceMin, setPriceMin] = useState("");
   const [priceMax, setPriceMax] = useState("");
-  // Never seeded from the garage/session vehicle cookie — the MY_VEHICLE
-  // filter only takes effect once the shopper explicitly picks it here.
-  const [selectedVehicleCatalogId, setSelectedVehicleCatalogId] = useState("");
+  // Seeded from the server: the active garage vehicle when this category
+  // is vehicle-dependent and something fits it (initialData is already
+  // narrowed to it) — the VehicleFilterBar above the grid turns it off.
+  const [selectedVehicleCatalogId, setSelectedVehicleCatalogId] = useState(initialVehicleCatalogId);
+  const filterBarVehicle =
+    garageVehicles.find((vehicle) => String(vehicle.vehicleCatalog.id) === selectedVehicleCatalogId) ??
+    activeVehicle;
   const [attributeFilterState, setAttributeFilterState] = useState<Record<number, AttributeFilterState>>(
     {},
   );
@@ -476,6 +491,16 @@ export function ProductShopPage({
             </aside>
 
             <div className="flex flex-col gap-6">
+              {filterBarVehicle && (
+                <VehicleFilterBar
+                  vehicle={filterBarVehicle}
+                  active={selectedVehicleCatalogId !== ""}
+                  fallback={vehicleFallback && selectedVehicleCatalogId === ""}
+                  onChange={(on) =>
+                    setSelectedVehicleCatalogId(on ? String(filterBarVehicle.vehicleCatalog.id) : "")
+                  }
+                />
+              )}
               <ShopToolbar
                 resultCountLabel={t("resultCount", { count: data.total })}
                 sortLabel={t("sortLabel")}

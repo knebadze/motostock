@@ -20,6 +20,8 @@ import {
   getGarageContextFromServer,
 } from "@/lib/api/server";
 import { GuestGarageClaimer } from "@/components/garage/GuestGarageClaimer";
+import { ActiveVehicleProvider } from "@/components/garage/ActiveVehicleContext";
+import { formatGarageVehicleLabel } from "@/lib/format";
 
 export default async function GuestLayout({
   children,
@@ -88,7 +90,20 @@ export default async function GuestLayout({
       {/* The page's one <main> (nested layouts use plain elements) — the
           skip link's target; tabIndex lets it take focus. */}
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-        {children}
+        {/* Every product card below gets the active garage vehicle for its
+            "✓ fits" badge (one batched check per page). */}
+        <ActiveVehicleProvider
+          value={
+            garage.activeVehicle
+              ? {
+                  vehicleCatalogId: garage.activeVehicle.vehicleCatalog.id,
+                  label: formatGarageVehicleLabel(garage.activeVehicle),
+                }
+              : null
+          }
+        >
+          {children}
+        </ActiveVehicleProvider>
       </main>
       <Footer />
       <CookieNotice />

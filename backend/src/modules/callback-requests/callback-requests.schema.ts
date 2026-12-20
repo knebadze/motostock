@@ -6,12 +6,21 @@ export const callbackRequestStatusSchema = z.enum(["OPEN", "RESOLVED"]);
 
 export const createCallbackRequestSchema = registry.register(
   "CreateCallbackRequestInput",
-  z.object({
-    vehicleListingId: z.int().positive(),
+  z
+  .object({
+    // What it's about — exactly one: a listing's "call me back", or a
+    // garage vehicle booked for the workshop (from the garage pages).
+    vehicleListingId: z.int().positive().optional(),
+    workshopVehicle: z
+      .object({ vehicleCatalogId: z.int().positive(), year: z.int().min(1900).max(2100) })
+      .optional(),
     name: z.string().trim().min(2).max(100),
     phone: phoneField,
     preferredTime: z.string().trim().max(100).optional(),
     note: z.string().trim().max(1000).optional(),
+  })
+  .refine((input) => (input.vehicleListingId != null) !== (input.workshopVehicle != null), {
+    message: "მიუთითეთ ან განცხადება, ან სახელოსნოს ტექნიკა",
   }),
 );
 export type CreateCallbackRequestInput = z.infer<typeof createCallbackRequestSchema>;

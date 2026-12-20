@@ -6940,6 +6940,47 @@ export interface paths {
         };
         trace?: never;
     };
+    "/products/fits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which of the given product ids fit a vehicle (storefront card badge), public */
+        get: {
+            parameters: {
+                query: {
+                    vehicleCatalogId: number;
+                    ids: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Fitting product ids */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            productIds: number[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products/bulk-import/template": {
         parameters: {
             query?: never;
@@ -14634,6 +14675,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recommendations/for-guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recommendations for a signed-out visitor (guest views + cookie garage vehicles), public */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    vehicleCatalogIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Products */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecommendationsList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recommendations/for-me": {
         parameters: {
             query?: never;
@@ -17877,6 +17957,8 @@ export interface components {
             vin: string | null;
             imageUrl: string | null;
             isPrimary: boolean;
+            /** Format: date-time */
+            lastServiceAt: string | null;
             vehicleCatalog: components["schemas"]["VehicleCatalog"];
             /** Format: date-time */
             createdAt: string;
@@ -18801,6 +18883,8 @@ export interface components {
             onlinePurchaseEnabled?: boolean;
             /** @example true */
             vehicleFitmentEnabled?: boolean;
+            /** @example false */
+            isGarageEssential?: boolean;
             /** @example true */
             inheritsAttributes?: boolean;
             sizeScaleId?: number | null;
@@ -18830,6 +18914,8 @@ export interface components {
             onlinePurchaseEnabled?: boolean;
             /** @example true */
             vehicleFitmentEnabled?: boolean;
+            /** @example false */
+            isGarageEssential?: boolean;
             /** @example true */
             inheritsAttributes?: boolean;
             sizeScaleId?: number | null;
@@ -18901,6 +18987,8 @@ export interface components {
             onlinePurchaseEnabled: boolean;
             /** @example true */
             vehicleFitmentEnabled: boolean;
+            /** @example false */
+            isGarageEssential: boolean;
             /** @example true */
             inheritsAttributes: boolean;
             sizeScaleId: number | null;
@@ -20143,7 +20231,11 @@ export interface components {
             updatedAt: string;
         };
         CreateCallbackRequestInput: {
-            vehicleListingId: number;
+            vehicleListingId?: number;
+            workshopVehicle?: {
+                vehicleCatalogId: number;
+                year: number;
+            };
             name: string;
             /** @example +995555123456 */
             phone: string;

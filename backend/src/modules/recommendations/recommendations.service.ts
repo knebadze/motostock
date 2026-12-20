@@ -265,16 +265,66 @@ export async function listRecommendedForUser(userId: number, limit?: number) {
 }
 
 async function computeRecommendedForUser(userId: number, limit: number) {
-  const [orderRows, wishlistRows, viewRows, garageRows, orderWeight, wishlistWeight, viewWeight] =
-    await Promise.all([
-      recommendationsRepository.findOrderAffinity(userId),
-      recommendationsRepository.findWishlistAffinity(userId),
-      productViewsRepository.findViewAffinity(userId),
-      recommendationsRepository.findGarageVehicleCatalogIds(userId),
-      getRecommendationOrderWeight(),
-      getRecommendationWishlistWeight(),
-      getRecommendationViewWeight(),
-    ]);
+  const [orderRows, wishlistRows, viewRows, garageRows] = await Promise.all([
+    recommendationsRepository.findOrderAffinity(userId),
+    recommendationsRepository.findWishlistAffinity(userId),
+    productViewsRepository.findViewAffinity(userId),
+    recommendationsRepository.findGarageVehicleCatalogIds(userId),
+  ]);
+  return computeRecommended({
+    orderRows,
+    wishlistRows,
+    viewRows,
+    garageVehicleIds: garageRows.map((row) => row.vehicleCatalogId),
+    limit,
+  });
+}
+
+// "Recommended for you" for a signed-out visitor: their product views (the
+// shared guest-id cookie, when there is one) and their cookie garage's
+// vehicles (sent by the storefront — the guest garage isn't in the
+// database). Same tiers as for a customer, minus orders/wishlist.
+export async function listRecommendedForGuest(
+  guestId: string | undefined,
+  vehicleCatalogIds: number[],
+  limit?: number,
+) {
+  const resolvedLimit = limit ?? (await getRecommendationsDefaultLimit());
+  const vehicles = [...new Set(vehicleCatalogIds)].sort((a, b) => a - b);
+  const cacheKey = `recommendations:forGuest:${guestId ?? "-"}:${vehicles.join(",")}:${resolvedLimit}`;
+  const cached = cache.get<Awaited<ReturnType<typeof toProductResponse>>[]>(cacheKey);
+  if (cached) return cached;
+
+  const viewRows = guestId ? await productViewsRepository.findGuestViewAffinity(guestId) : [];
+  const result = await computeRecommended({
+    orderRows: [],
+    wishlistRows: [],
+    viewRows,
+    garageVehicleIds: vehicles,
+    limit: resolvedLimit,
+  });
+  cache.set(cacheKey, result, (await getRecommendationsCacheTtlMinutes()) * 60_000);
+  return result;
+}
+
+async function computeRecommended({
+  orderRows,
+  wishlistRows,
+  viewRows,
+  garageVehicleIds: rawGarageVehicleIds,
+  limit,
+}: {
+  orderRows: Awaited<ReturnType<typeof recommendationsRepository.findOrderAffinity>>;
+  wishlistRows: Awaited<ReturnType<typeof recommendationsRepository.findWishlistAffinity>>;
+  viewRows: Awaited<ReturnType<typeof productViewsRepository.findViewAffinity>>;
+  garageVehicleIds: number[];
+  limit: number;
+}) {
+  const [orderWeight, wishlistWeight, viewWeight] = await Promise.all([
+    getRecommendationOrderWeight(),
+    getRecommendationWishlistWeight(),
+    getRecommendationViewWeight(),
+  ]);
 
   const categoryScores = new Map<number, number>();
   const brandScores = new Map<number, number>();
@@ -288,7 +338,7 @@ async function computeRecommendedForUser(userId: number, limit: number) {
     addAffinity(categoryScores, brandScores, row.product, viewWeight);
   }
 
-  const garageVehicleIds = [...new Set(garageRows.map((row) => row.vehicleCatalogId))];
+  const garageVehicleIds = [...new Set(rawGarageVehicleIds)];
   const vehicleWhere: Prisma.ProductWhereInput | undefined =
     garageVehicleIds.length > 0
       ? { OR: await Promise.all(garageVehicleIds.map((id) => buildVehicleCompatibilityWhere(id))) }

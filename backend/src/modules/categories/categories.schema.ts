@@ -33,6 +33,8 @@ export const createCategorySchema = registry.register(
     // vehicle-independent (e.g. helmets); applies to every subcategory too.
     // See Category.vehicleFitmentEnabled.
     vehicleFitmentEnabled: z.boolean().optional().openapi({ example: true }),
+    // See Category.isGarageEssential.
+    isGarageEssential: z.boolean().optional().openapi({ example: false }),
     // Does this category inherit its parents' attributes? Off = only
     // attributes defined on it or below apply. See Category.inheritsAttributes.
     inheritsAttributes: z.boolean().optional().openapi({ example: true }),
@@ -119,6 +121,7 @@ export const categoryResponseSchema = registry.register(
     lowStockBadgeEnabled: z.boolean().openapi({ example: true }),
     onlinePurchaseEnabled: z.boolean().openapi({ example: true }),
     vehicleFitmentEnabled: z.boolean().openapi({ example: true }),
+    isGarageEssential: z.boolean().openapi({ example: false }),
     inheritsAttributes: z.boolean().openapi({ example: true }),
     sizeScaleId: z.int().nullable(),
     parentId: z.int().nullable(),

@@ -23,7 +23,7 @@ import { resolveApiErrorMessage } from "@/lib/api-errors";
 import type { GarageVehicle, VehicleCatalogOption } from "@/lib/api/vehicle-catalog";
 import { listModels, type Model } from "@/lib/api/models";
 import type { LookupItem } from "@/lib/api/lookups";
-import { formatVehicleCatalogLabel } from "@/lib/format";
+import { formatDate, formatVehicleCatalogLabel } from "@/lib/format";
 
 const cameraIcon = (
   <svg
@@ -321,6 +321,12 @@ export function GarageManager({
                       </span>
                     )}
                   </div>
+
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {vehicle.lastServiceAt
+                      ? tHub("lastService", { date: formatDate(vehicle.lastServiceAt) })
+                      : tHub("noServiceYet")}
+                  </p>
 
                   <div className="mt-4 flex flex-col gap-2">
                     {vehicle.vehicleCatalog.id === effectiveActiveId ? (

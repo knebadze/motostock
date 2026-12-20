@@ -8,8 +8,19 @@ import type { CreateCallbackRequestInput, ListCallbackRequestsQuery } from "./ca
 // "Call me back" from a showroom-only listing page (guests too). Lands in
 // the admin requests inbox + header badge, and is emailed to the admin
 // address (best-effort). Nothing else happens automatically.
-export async function createCallbackRequest(input: CreateCallbackRequestInput) {
-  const listing = await callbackRequestsRepository.findListingForRequest(input.vehicleListingId);
+// The admin inbox's "what it's about" line for each kind of request.
+async function resolveRequestSubject(input: CreateCallbackRequestInput) {
+  if (input.workshopVehicle) {
+    const catalog = await callbackRequestsRepository.findCatalogForWorkshop(input.workshopVehicle.vehicleCatalogId);
+    if (!catalog) {
+      throw new ApiError(400, "მითითებული ტექნიკა კატალოგში არ არსებობს", "VEHICLE_CATALOG_ENTRY_NOT_FOUND");
+    }
+    const vehicle = [catalog.brand.name, catalog.model.name, catalog.variant, String(input.workshopVehicle.year)]
+      .filter(Boolean)
+      .join(" ");
+    return { vehicleListingId: null, itemTitle: `სახელოსნო — ${vehicle}` };
+  }
+  const listing = await callbackRequestsRepository.findListingForRequest(input.vehicleListingId!);
   if (!listing) {
     throw new ApiError(404, "განცხადება ვერ მოიძებნა", "VEHICLE_LISTING_NOT_FOUND");
   }
@@ -21,9 +32,14 @@ export async function createCallbackRequest(input: CreateCallbackRequestInput) {
   ]
     .filter(Boolean)
     .join(" ");
+  return { vehicleListingId: listing.id, itemTitle };
+}
+
+export async function createCallbackRequest(input: CreateCallbackRequestInput) {
+  const { vehicleListingId, itemTitle } = await resolveRequestSubject(input);
 
   const request = await callbackRequestsRepository.create({
-    vehicleListingId: listing.id,
+    vehicleListingId,
     itemTitle,
     name: input.name,
     phone: input.phone,

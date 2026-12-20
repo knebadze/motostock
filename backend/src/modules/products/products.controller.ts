@@ -145,6 +145,12 @@ export async function picker(req: Request, res: Response) {
   res.status(200).json({ items });
 }
 
+export async function fits(req: Request, res: Response) {
+  const { vehicleCatalogId, ids } = req.query as unknown as { vehicleCatalogId: number; ids: number[] };
+  const productIds = await productsService.listFittingProductIds(vehicleCatalogId, ids);
+  res.status(200).json({ productIds });
+}
+
 export async function facetCounts(req: Request, res: Response) {
   const counts = await productsService.getProductFacetCounts(req.query as unknown as ProductListQuery);
   res.status(200).json(counts);

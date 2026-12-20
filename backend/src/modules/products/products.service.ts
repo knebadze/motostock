@@ -648,6 +648,14 @@ export async function searchProductsForPicker(query: { q?: string; limit: number
 // other brand would add, and an attribute's options keep their counts
 // while one of them is ticked. Queries: one for brands, one for all
 // attributes, plus one per attribute that currently has a filter.
+// Of the given products, the ids that fit the vehicle — the same
+// compatibility rules as the "my vehicle" filter (fitments, fitment rules,
+// vehicle-independent categories excluded).
+export async function listFittingProductIds(vehicleCatalogId: number, productIds: number[]) {
+  const vehicleCompatibilityWhere = await buildVehicleCompatibilityWhere(vehicleCatalogId);
+  return productsRepository.findIds({ vehicleCompatibilityWhere, searchIds: productIds });
+}
+
 export async function getProductFacetCounts(query: ProductListQuery) {
   const categoryIds =
     query.categoryId != null ? await resolveCategoryAndDescendantIds(query.categoryId) : query.categoryIds;

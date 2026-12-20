@@ -19,8 +19,15 @@ export const callbackRequestsRepository = {
     });
   },
 
+  findCatalogForWorkshop(id: number) {
+    return prisma.vehicleCatalog.findUnique({
+      where: { id },
+      select: { variant: true, brand: { select: { name: true } }, model: { select: { name: true } } },
+    });
+  },
+
   create(data: {
-    vehicleListingId: number;
+    vehicleListingId: number | null;
     itemTitle: string;
     name: string;
     phone: string;

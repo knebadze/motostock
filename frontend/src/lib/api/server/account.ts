@@ -92,6 +92,7 @@ const getGuestGarageFromServer = cache(async (): Promise<GarageVehicle[]> => {
         vin: null,
         imageUrl: null,
         isPrimary: index === 0,
+        lastServiceAt: null,
         vehicleCatalog,
         createdAt: epoch,
         updatedAt: epoch,

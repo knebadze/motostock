@@ -465,3 +465,14 @@ export const productDetailAdminResponseSchema = registry.register(
     sales: productSalesSummarySchema,
   }),
 );
+
+// GET /products/fits — which of a page's products fit one vehicle (the
+// storefront's "✓ fits" badge on product cards). Bounded like one grid page
+// or a couple of carousels.
+export const productFitsQuerySchema = z.object({
+  vehicleCatalogId: z.coerce.number().int().positive(),
+  ids: z
+    .string()
+    .transform((value) => [...new Set(value.split(",").map(Number))])
+    .pipe(z.array(z.int().positive()).min(1).max(100)),
+});

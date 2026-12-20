@@ -20,6 +20,8 @@ import { getWishlistStatus } from "@/lib/api/wishlist";
 import { getCompareStatus } from "@/lib/api/compare";
 import { shouldCheckWishlistStatus, shouldCheckCompareStatus } from "@/lib/api/collection-status-gate";
 import { useCollectionStatusMap, lookupProductStatus } from "@/components/shared/useCollectionStatusMap";
+import { VehicleFilterBar } from "@/components/garage/VehicleFilterBar";
+import { useActiveVehicle } from "@/components/garage/ActiveVehicleContext";
 
 type SortBy = "newest" | "price-asc" | "price-desc";
 const SORT_VALUES: SortBy[] = ["newest", "price-asc", "price-desc"];
@@ -78,6 +80,14 @@ export function ShopAllProductsPage({
   const tErrors = useTranslations("ApiErrors");
   const myVehicleSelectId = useId();
   const [vehicleCatalogId, setVehicleCatalogId] = useState("");
+  // Search / all-products / collections: never narrowed up front (the
+  // query or collection is the intent here) — the bar offers it instead,
+  // and the cards' "✓ fits" badges show what fits meanwhile.
+  const activeVehicleRef = useActiveVehicle();
+  const filterBarVehicle =
+    garageVehicles.find((vehicle) => String(vehicle.vehicleCatalog.id) === vehicleCatalogId) ??
+    garageVehicles.find((vehicle) => vehicle.vehicleCatalog.id === activeVehicleRef?.vehicleCatalogId) ??
+    null;
   const [search, setSearch] = useState(initialSearch);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [sortBy, setSortBy] = useState<SortBy>(() => parseSortBy("newest"));
@@ -292,6 +302,13 @@ export function ShopAllProductsPage({
             </aside>
 
             <div className="flex flex-col gap-6">
+              {filterBarVehicle && (
+                <VehicleFilterBar
+                  vehicle={filterBarVehicle}
+                  active={vehicleCatalogId !== ""}
+                  onChange={(on) => setVehicleCatalogId(on ? String(filterBarVehicle.vehicleCatalog.id) : "")}
+                />
+              )}
               <ShopToolbar
                 resultCountLabel={t("resultCount", { count: data.total })}
                 sortLabel={t("sortLabel")}

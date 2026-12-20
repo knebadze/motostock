@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.middleware.js";
 import { validate } from "../../middleware/validate.middleware.js";
@@ -10,6 +11,7 @@ import {
   recommendationsListResponseSchema,
   recommendationsProductIdParamSchema,
   recommendedForMeQuerySchema,
+  recommendedForGuestQuerySchema,
 } from "./recommendations.schema.js";
 
 // Product-scoped, mounted at /api/products/:productId/recommendations —
@@ -46,6 +48,14 @@ recommendationsRouter.get(
   "/popular-for-vehicle",
   validate(popularForVehicleQuerySchema, "query"),
   recommendationsController.getPopularForVehicle,
+);
+
+// Public: a signed-out visitor's recommendations (guest views + the cookie
+// garage's vehicles, which only the storefront knows).
+recommendationsRouter.get(
+  "/for-guest",
+  validate(recommendedForGuestQuerySchema, "query"),
+  recommendationsController.getForGuest,
 );
 
 recommendationsRouter.use("/for-me", requireAuth);
@@ -102,6 +112,15 @@ registry.registerPath({
   responses: {
     200: { description: "Popular for vehicle", content: { "application/json": { schema: recommendationsListResponseSchema } } },
   },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/recommendations/for-guest",
+  tags: ["Recommendations"],
+  summary: "Recommendations for a signed-out visitor (guest views + cookie garage vehicles), public",
+  request: { query: z.object({ limit: z.int().optional(), vehicleCatalogIds: z.string().optional().openapi({ example: "12,57" }) }) },
+  responses: { 200: { description: "Products", content: { "application/json": { schema: recommendationsListResponseSchema } } } },
 });
 
 registry.registerPath({

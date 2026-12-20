@@ -28,6 +28,17 @@ export const recommendedForMeQuerySchema = z.object({
 });
 export type RecommendedForMeQuery = z.infer<typeof recommendedForMeQuerySchema>;
 
+// A guest's cookie garage vehicles (at most 5) — "12,57".
+export const recommendedForGuestQuerySchema = z.object({
+  limit: z.coerce.number().int().positive().max(50).optional(),
+  vehicleCatalogIds: z
+    .string()
+    .optional()
+    .transform((value) => (value ? [...new Set(value.split(",").map(Number))] : []))
+    .pipe(z.array(z.int().positive()).max(5)),
+});
+export type RecommendedForGuestQuery = z.infer<typeof recommendedForGuestQuerySchema>;
+
 export const recommendationsListResponseSchema = registry.register(
   "RecommendationsList",
   z.object({ items: z.array(productCardResponseSchema) }),

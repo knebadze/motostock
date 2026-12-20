@@ -29,6 +29,7 @@ type CategoryRow = {
   lowStockBadgeEnabled: boolean;
   onlinePurchaseEnabled: boolean;
   vehicleFitmentEnabled: boolean;
+  isGarageEssential: boolean;
   inheritsAttributes: boolean;
   sizeScaleId: number | null;
   parentId: number | null;
@@ -49,6 +50,7 @@ function toResponse(category: CategoryRow) {
     lowStockBadgeEnabled: category.lowStockBadgeEnabled,
     onlinePurchaseEnabled: category.onlinePurchaseEnabled,
     vehicleFitmentEnabled: category.vehicleFitmentEnabled,
+    isGarageEssential: category.isGarageEssential,
     inheritsAttributes: category.inheritsAttributes,
     sizeScaleId: category.sizeScaleId,
     parentId: category.parentId,
@@ -285,6 +287,7 @@ export async function createCategory(input: CreateCategoryInput) {
         ...(input.vehicleFitmentEnabled !== undefined
           ? { vehicleFitmentEnabled: input.vehicleFitmentEnabled }
           : {}),
+        ...(input.isGarageEssential !== undefined ? { isGarageEssential: input.isGarageEssential } : {}),
         ...(input.inheritsAttributes !== undefined ? { inheritsAttributes: input.inheritsAttributes } : {}),
         ...(input.sizeScaleId !== undefined ? { sizeScaleId: input.sizeScaleId } : {}),
       }),
@@ -341,6 +344,7 @@ export async function updateCategory(id: number, input: UpdateCategoryInput) {
         ...(input.vehicleFitmentEnabled !== undefined
           ? { vehicleFitmentEnabled: input.vehicleFitmentEnabled }
           : {}),
+        ...(input.isGarageEssential !== undefined ? { isGarageEssential: input.isGarageEssential } : {}),
         ...(input.inheritsAttributes !== undefined ? { inheritsAttributes: input.inheritsAttributes } : {}),
         ...(input.sizeScaleId !== undefined ? { sizeScaleId: input.sizeScaleId } : {}),
       }, planAttributeCleanup),

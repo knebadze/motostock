@@ -139,4 +139,12 @@ export const productViewsRepository = {
       select: { product: { select: { categoryId: true, productBrandId: true } } },
     });
   },
+
+  // Same, for a signed-out visitor's shared guest-id cookie.
+  findGuestViewAffinity(guestId: string) {
+    return prisma.productView.findMany({
+      where: { guestId },
+      select: { product: { select: { categoryId: true, productBrandId: true } } },
+    });
+  },
 };

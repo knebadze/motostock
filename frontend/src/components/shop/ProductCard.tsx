@@ -9,6 +9,7 @@ import { WishlistButton } from "@/components/shared/WishlistButton";
 import { CompareButton } from "@/components/shared/CompareButton";
 import type { ProductListItem } from "@/lib/api/products";
 import type { ViewMode } from "./ViewModeToggle";
+import { useActiveVehicle, useFitsActiveVehicle } from "@/components/garage/ActiveVehicleContext";
 
 export function ProductCard({
   product,
@@ -39,6 +40,9 @@ export function ProductCard({
 }) {
   const locale = useLocale() as "ka" | "en" | "ru";
   const t = useTranslations("Shop");
+  const tGarage = useTranslations("GarageHub");
+  const activeVehicle = useActiveVehicle();
+  const fitsActiveVehicle = useFitsActiveVehicle(product.id);
   const imageUrl = resolveMediaUrl(product.imageUrl);
   const outOfStock = product.totalStock === 0;
   const { activeDiscount } = product;
@@ -122,6 +126,15 @@ export function ProductCard({
           <span className="line-clamp-2 min-h-10 text-sm font-semibold leading-snug text-foreground sm:min-h-12 sm:text-base sm:leading-normal">
             {product.name[locale]}
           </span>
+          {fitsActiveVehicle && activeVehicle && (
+            <span
+              className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success sm:text-xs"
+              title={tGarage("fitsVehicle", { vehicle: activeVehicle.label })}
+            >
+              ✓ {tGarage("fits")}
+              <span className="sr-only">: {activeVehicle.label}</span>
+            </span>
+          )}
         </div>
         {activeDiscount ? (
           <div className="flex flex-wrap items-baseline gap-x-2">

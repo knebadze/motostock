@@ -5,7 +5,10 @@ import type { components } from "./generated/schema";
 export type CallbackRequest = components["schemas"]["CallbackRequest"];
 
 export async function createCallbackRequest(input: {
-  vehicleListingId: number;
+  // Exactly one: a listing's "call me back", or a garage vehicle booked for
+  // the workshop.
+  vehicleListingId?: number;
+  workshopVehicle?: { vehicleCatalogId: number; year: number };
   name: string;
   phone: string;
   preferredTime?: string;

@@ -1,7 +1,11 @@
 import { prisma } from "../../config/prisma.js";
 import { vehicleCatalogInclude } from "../vehicle-catalog/vehicle-catalog.repository.js";
 
-const include = { vehicleCatalog: { include: vehicleCatalogInclude } } as const;
+const include = {
+  vehicleCatalog: { include: vehicleCatalogInclude },
+  // Only the latest — for the garage card's "last service" line.
+  serviceRecords: { select: { performedAt: true }, orderBy: { performedAt: "desc" }, take: 1 },
+} as const;
 
 type GarageVehicleWriteData = {
   userId: number;

@@ -13,6 +13,7 @@ type CategoryWriteData = {
   lowStockBadgeEnabled?: boolean;
   onlinePurchaseEnabled?: boolean;
   vehicleFitmentEnabled?: boolean;
+  isGarageEssential?: boolean;
   inheritsAttributes?: boolean;
   sizeScaleId?: number | null;
 };

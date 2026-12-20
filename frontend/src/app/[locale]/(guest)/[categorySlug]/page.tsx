@@ -6,7 +6,7 @@ import {
   getCategorySlugRedirectFromServer,
   getCategoryFiltersFromServer,
   getCategoryItemCountsFromServer,
-  getMyGarageFromServer,
+  getGarageContextFromServer,
   getProductBrandFacetsFromServer,
   getProductsPageFromServer,
   getVehicleBrandFacetsFromServer,
@@ -160,14 +160,30 @@ export default async function CategoryShopPage({
           getProductBrandFacetsFromServer(category.id),
           getProductsPageFromServer(category.id, initialPage, productSortBy),
           getCategoryFiltersFromServer(category.id),
-          vehicleFitmentEnabled ? getMyGarageFromServer() : Promise.resolve([]),
-        ]).then(([brandFacets, productsPage, configuredFilters, garageVehicles]) => ({
-          kind: "product" as const,
-          brandFacets,
-          productsPage,
-          configuredFilters,
-          garageVehicles,
-        })),
+          vehicleFitmentEnabled ? getGarageContextFromServer() : Promise.resolve(null),
+        ]).then(async ([brandFacets, allProductsPage, configuredFilters, garage]) => {
+          // A vehicle-dependent category opens narrowed to the visitor's
+          // active garage vehicle (one click shows everything again) —
+          // unless nothing here fits it, then everything, with a note.
+          // Crawlers have no garage cookie, so they always get the full list.
+          const active = garage?.activeVehicle ?? null;
+          const vehiclePage = active
+            ? await getProductsPageFromServer(category.id, initialPage, productSortBy, active.vehicleCatalog.id)
+            : null;
+          // A deep link past the narrowed results (?page=5 of the full
+          // list) falls back to the full list rather than 404ing.
+          const narrowed = vehiclePage != null && vehiclePage.items.length > 0;
+          return {
+            kind: "product" as const,
+            brandFacets,
+            productsPage: narrowed ? vehiclePage : allProductsPage,
+            configuredFilters,
+            garageVehicles: garage?.vehicles ?? [],
+            activeVehicle: active,
+            initialVehicleCatalogId: narrowed ? String(active!.vehicleCatalog.id) : "",
+            vehicleFallback: vehiclePage != null && vehiclePage.total === 0,
+          };
+        }),
   ]);
 
   const ancestorChain = getAncestorChain(categories, category.id);
@@ -231,7 +247,15 @@ export default async function CategoryShopPage({
     );
   }
 
-  const { brandFacets, productsPage, configuredFilters, garageVehicles } = data;
+  const {
+    brandFacets,
+    productsPage,
+    configuredFilters,
+    garageVehicles,
+    activeVehicle,
+    initialVehicleCatalogId,
+    vehicleFallback,
+  } = data;
   // Same past-the-end 404 as the vehicle branch above.
   if (initialPage > 1 && productsPage.items.length === 0) notFound();
   const filters = vehicleFitmentEnabled
@@ -241,6 +265,9 @@ export default async function CategoryShopPage({
     <>
       {breadcrumbScript}
       <ProductShopPage
+        // Re-seeds the vehicle narrowing when the visitor switches vehicle
+        // (header garage panel → router.refresh()).
+        key={activeVehicle?.vehicleCatalog.id ?? "none"}
         category={category}
         breadcrumbChain={ancestorChain}
         subcategories={subcategories}
@@ -251,6 +278,9 @@ export default async function CategoryShopPage({
         filters={filters}
         garageVehicles={garageVehicles}
         initialSort={productSortBy}
+        activeVehicle={activeVehicle}
+        initialVehicleCatalogId={initialVehicleCatalogId}
+        vehicleFallback={vehicleFallback}
       />
     </>
   );

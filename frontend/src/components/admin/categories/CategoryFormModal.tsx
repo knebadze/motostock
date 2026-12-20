@@ -74,6 +74,7 @@ export function CategoryFormModal({
   const [onlinePurchaseEnabled, setOnlinePurchaseEnabled] = useState(
     category?.onlinePurchaseEnabled ?? true,
   );
+  const [isGarageEssential, setIsGarageEssential] = useState(category?.isGarageEssential ?? false);
   const [vehicleFitmentEnabled, setVehicleFitmentEnabled] = useState(
     category?.vehicleFitmentEnabled ?? true,
   );
@@ -170,6 +171,7 @@ export function CategoryFormModal({
         lowStockBadgeEnabled,
         onlinePurchaseEnabled,
         vehicleFitmentEnabled,
+        isGarageEssential,
         inheritsAttributes,
         sizeScaleId: sizeScaleId ? Number(sizeScaleId) : null,
       };
@@ -349,6 +351,24 @@ export function CategoryFormModal({
               checked={vehicleFitmentEnabled}
               onChange={setVehicleFitmentEnabled}
               label="ტრანსპორტთან თავსებადობა"
+            />
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border p-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium">გარაჟის „რეგულარული მომსახურება&rdquo;</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                მონიშნეთ ის კატეგორიები, რომლებიც ტექნიკას პერიოდულად სჭირდება (ზეთი, ფილტრები, სანთლები,
+                ჯაჭვი, ხუნდები). მომხმარებლის გარაჟის გვერდზე თითოეულიდან გამოჩნდება მისი ტექნიკის თავსებადი
+                პროდუქტები. ქვეკატეგორიებზე არ ვრცელდება — მონიშნეთ ზუსტად ის, რაც უნდა ჩანდეს.
+              </p>
+            </div>
+            <Toggle
+              checked={isGarageEssential}
+              onChange={setIsGarageEssential}
+              label="გარაჟის რეგულარული მომსახურება"
             />
           </div>
         </div>

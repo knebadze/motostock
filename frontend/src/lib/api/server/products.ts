@@ -1,6 +1,14 @@
 import "server-only";
 import { cache } from "react";
-import { ADMIN_LIST_INITIAL_PAGE_SIZE, type AdminListPage, EMPTY_ADMIN_LIST_PAGE, fetchFromServer } from "./core";
+import { cookies } from "next/headers";
+import {
+  ADMIN_LIST_INITIAL_PAGE_SIZE,
+  type AdminListPage,
+  EMPTY_ADMIN_LIST_PAGE,
+  fetchFromServer,
+  SESSION_COOKIE_NAME,
+} from "./core";
+import { getGarageContextFromServer } from "./account";
 import type { BrandModelRef, NamedRef } from "../vehicle-catalog";
 import type { Product, ProductListItem, ProductDetail } from "../products";
 
@@ -232,14 +240,26 @@ export const getPopularForVehicleFromServer = cache(async (
   });
 });
 
-// Homepage "recommended for you" section (RECOMMENDED_FOR_YOU) — auth-gated
-// like getMyGarageFromServer; guests never even reach the API call.
+// Homepage "recommended for you" section (RECOMMENDED_FOR_YOU). Signed in:
+// the account's orders, wishlist, views and garage. Signed out: the guest's
+// views and cookie garage (which only the storefront can read — see
+// getGarageContextFromServer), via the public /for-guest endpoint.
 export const getRecommendedForMeFromServer = cache(async (limit?: number): Promise<ProductListItem[]> => {
-  return fetchFromServer<{ items: ProductListItem[] }, ProductListItem[]>("/recommendations/for-me", {
-    params: { limit },
+  const hasSession = (await cookies()).has(SESSION_COOKIE_NAME);
+  if (hasSession) {
+    return fetchFromServer<{ items: ProductListItem[] }, ProductListItem[]>("/recommendations/for-me", {
+      params: { limit },
+      fallback: [],
+      extract: (data) => data.items,
+      requireAuth: true,
+    });
+  }
+  const garage = await getGarageContextFromServer();
+  const vehicleCatalogIds = [...new Set(garage.vehicles.map((vehicle) => vehicle.vehicleCatalog.id))];
+  return fetchFromServer<{ items: ProductListItem[] }, ProductListItem[]>("/recommendations/for-guest", {
+    params: { limit, ...(vehicleCatalogIds.length > 0 ? { vehicleCatalogIds: vehicleCatalogIds.join(",") } : {}) },
     fallback: [],
     extract: (data) => data.items,
-    requireAuth: true,
   });
 });
 

@@ -24,6 +24,7 @@ import {
   productIdParamSchema,
   productImportTemplateQuerySchema,
   productListQuerySchema,
+  productFitsQuerySchema,
   productFacetCountsResponseSchema,
   productPickerItemSchema,
   productPickerQuerySchema,
@@ -75,6 +76,8 @@ productsRouter.post(
 // Public: live filter-sidebar counts under the current shop filters (same
 // query shape as GET /) — see getProductFacetCounts. Before /:id.
 productsRouter.get("/facet-counts", validate(productListQuerySchema, "query"), productsController.facetCounts);
+// Public: which of these product ids fit a vehicle (product-card badge).
+productsRouter.get("/fits", validate(productFitsQuerySchema, "query"), productsController.fits);
 // Staff only: the admin product picker's server-side search (see
 // productPickerQuerySchema). Declared before /:id so "picker" isn't read as an id.
 productsRouter.get(
@@ -160,6 +163,25 @@ productsRouter.post(
 );
 
 const security = [{ cookieAuth: [] }];
+
+registry.registerPath({
+  method: "get",
+  path: "/products/fits",
+  tags: ["Products"],
+  summary: "Which of the given product ids fit a vehicle (storefront card badge), public",
+  request: {
+    query: z.object({
+      vehicleCatalogId: z.int(),
+      ids: z.string().openapi({ example: "12,15,40" }),
+    }),
+  },
+  responses: {
+    200: {
+      description: "Fitting product ids",
+      content: { "application/json": { schema: z.object({ productIds: z.array(z.int()) }) } },
+    },
+  },
+});
 
 registry.registerPath({
   method: "get",

@@ -53,6 +53,7 @@ export function toResponse(row: {
   vin: string | null;
   imageUrl: string | null;
   isPrimary: boolean;
+  serviceRecords?: { performedAt: Date }[];
   vehicleCatalog: Parameters<typeof toVehicleCatalogResponse>[0];
   createdAt: Date;
   updatedAt: Date;
@@ -63,6 +64,7 @@ export function toResponse(row: {
     vin: row.vin,
     imageUrl: row.imageUrl,
     isPrimary: row.isPrimary,
+    lastServiceAt: row.serviceRecords?.[0]?.performedAt ?? null,
     vehicleCatalog: { ...toVehicleCatalogResponse(row.vehicleCatalog), submittedBy: null },
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

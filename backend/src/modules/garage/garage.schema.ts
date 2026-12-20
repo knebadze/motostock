@@ -47,6 +47,8 @@ export const garageVehicleResponseSchema = registry.register(
     imageUrl: z.string().nullable(),
     // The customer's main vehicle (at most one).
     isPrimary: z.boolean(),
+    // Latest workshop service record's date (null = none yet).
+    lastServiceAt: z.iso.datetime().nullable(),
     vehicleCatalog: vehicleCatalogResponseSchema,
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
