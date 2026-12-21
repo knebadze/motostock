@@ -13,6 +13,7 @@ import {
   type HomepageSection,
 } from "@/lib/api/homepage-sections";
 import { ApiRequestError } from "@/lib/api/client";
+import { HomepageSectionRules } from "@/components/admin/hero-slides/HomepageSectionRules";
 
 const TYPE_LABELS: Record<HomepageSection["type"], string> = {
   DISCOUNTED_PRODUCTS: "ფასდაკლებული პროდუქტები",
@@ -30,81 +31,6 @@ const TYPE_LABELS: Record<HomepageSection["type"], string> = {
   SPECIAL_OFFERS: "სპეციალური შეთავაზებები (ბანერები — მართვა „სპეციალური შეთავაზებების“ ჩანართში)",
   NEEDS: "შეარჩიე საჭიროების მიხედვით (კოლექციების ბარათები)",
 };
-
-// RECOMMENDED_FOR_YOU: how products get into the section — keep in sync
-// with recommendations.service.ts's computeRecommended.
-function RecommendedRulesNote() {
-  return (
-    <details className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-      <summary className="cursor-pointer text-sm font-medium text-foreground">
-        რა პრინციპით ხვდება პროდუქტები ამ სექციაში
-      </summary>
-      <div className="mt-3 flex flex-col gap-3">
-        <div>
-          <p className="font-medium text-foreground">რას ვეყრდნობით</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5">
-            <li>მომხმარებლის შეძენებს (გაუქმებული შეკვეთები არ ითვლება), wishlist-სა და ნანახ პროდუქტებს.</li>
-            <li>
-              სიგნალის სიძლიერე: შეძენა &gt; wishlist &gt; ნახვა (წონები — პარამეტრები › ძიება და რეკომენდაციები).
-            </li>
-            <li>სტუმარს (შესვლის გარეშე) — მისი ნახვები, wishlist და ბრაუზერში შენახული გარაჟი.</li>
-            <li>
-              თუ არაფერი უნახავს, არ შეუნახავს და არ უყიდია — სექცია არ ჩანს (პოპულარულებს ცალკე სექცია
-              აქვს).
-            </li>
-          </ul>
-        </div>
-        <div>
-          <p className="font-medium text-foreground">რა არასდროს ჩანს</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5">
-            <li>უკვე ნაყიდი პროდუქტი.</li>
-            <li>ნანახი პროდუქტი (ისინი „ბოლოს ნანახში&rdquo; ჩანს).</li>
-            <li>
-              ნაყიდის კატეგორიის პროდუქტები — კატეგორიის „განმეორებითი შეთავაზების&rdquo; მიხედვით: ჩაფხუტის
-              ყიდვის შემდეგ სხვა ჩაფხუტი აღარ; ზეთი — მხოლოდ მითითებული დღეების გასვლის შემდეგ
-              (კატეგორიები › რედაქტირება).
-            </li>
-            <li>პროდუქტი, რომელსაც აქტიური ვარიანტი არ აქვს.</li>
-            <li>
-              ნაწილი, რომელიც გარაჟის არცერთ ტექნიკას არ ერგება (ჩაფხუტი, ეკიპირება და სხვა ტექნიკაზე
-              დამოუკიდებელი პროდუქტები ყოველთვის გადის).
-            </li>
-            <li>
-              საპირისპირო სეზონის ეკიპირება: საზაფხულოს ყიდვის შემდეგ — არა ზამთრის (თუ „ერთად შეძენით&rdquo;
-              არ არის მიბმული).
-            </li>
-          </ul>
-        </div>
-        <div>
-          <p className="font-medium text-foreground">რა ჩანს — ამ რიგითობით</p>
-          <ol className="mt-1 list-decimal space-y-0.5 pl-5">
-            <li>
-              wishlist-ის ჯერ არნაყიდი პროდუქტები — სექციის მაქსიმუმ ნახევარი (მეტი მხოლოდ მაშინ, როცა სხვა
-              არაფერი ავსებს).
-            </li>
-            <li>ნაყიდის / შენახულის / ნანახის „ერთად ყიდულობენ&rdquo; წყვილები (პროდუქტის რედაქტირებიდან).</li>
-            <li>
-              „ერთად შეძენის&rdquo; თეგით დაკავშირებული პროდუქტები სხვა კატეგორიიდან (ჩაფხუტი → ვიზორი, პინლოქი,
-              ინტერკომი).
-            </li>
-            <li>ხარჯვადი პროდუქტები, რომელთა განმეორების ვადაც გავიდა (ზეთი, ფილტრი, საპოხი…).</li>
-            <li>
-              იმავე სეზონის (ან ყველა სეზონის) ეკიპირება სხვა კატეგორიიდან: საზაფხულო ხელთათმანი → საზაფხულო
-              ქურთუკი, შარვალი, ჩექმა.
-            </li>
-            <li>
-              ალტერნატივები კატეგორიებში, რომლებსაც ათვალიერებს / შეინახა, მაგრამ ჯერ არაფერი უყიდია.
-            </li>
-          </ol>
-          <p className="mt-1">
-            თითოეულ საფეხურში: ჯერ უფრო ძლიერი სიგნალიდან მოსული, შემდეგ მისთვის ნაცნობი ბრენდის, შემდეგ უფრო
-            ახალი პროდუქტი. შედეგი რამდენიმე წუთით ქეშირდება (პარამეტრები › ძიება და რეკომენდაციები).
-          </p>
-        </div>
-      </div>
-    </details>
-  );
-}
 
 const MIXED_TYPES: HomepageSection["type"][] = ["DISCOUNTED_MIXED", "POPULAR_MIXED", "FEATURED_MIXED"];
 
@@ -461,7 +387,7 @@ function SectionRow({
 
       {isCategories && <CategoryPicker categories={categories} value={categoryIds} onChange={setCategoryIds} />}
       {isNeeds && <CollectionPicker collections={collections} value={collectionIds} onChange={setCollectionIds} />}
-      {section.type === "RECOMMENDED_FOR_YOU" && <RecommendedRulesNote />}
+      <HomepageSectionRules type={section.type} />
 
       <div className="flex items-end gap-3">
         {isMixed ? (
