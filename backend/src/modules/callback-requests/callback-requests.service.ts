@@ -1,9 +1,14 @@
 import { ApiError } from "../../lib/ApiError.js";
+import { deleteUploadedImage, saveUploadedImage } from "../../lib/storage.js";
 import { logger } from "../../lib/logger.js";
 import { sendEmailTemplate } from "../email-templates/email-templates.service.js";
 import { getAdminNotificationEmail } from "../settings/settings.service.js";
 import { callbackRequestsRepository } from "./callback-requests.repository.js";
-import type { CreateCallbackRequestInput, ListCallbackRequestsQuery } from "./callback-requests.schema.js";
+import type {
+  CreateCallbackRequestInput,
+  CreateSpecialOrderRequestInput,
+  ListCallbackRequestsQuery,
+} from "./callback-requests.schema.js";
 
 // "Call me back" from a showroom-only listing page (guests too). Lands in
 // the admin requests inbox + header badge, and is emailed to the admin
@@ -47,20 +52,67 @@ export async function createCallbackRequest(input: CreateCallbackRequestInput) {
     note: input.note || null,
   });
 
+  notifyAdmin(request.id, {
+    customerName: input.name,
+    phone: input.phone,
+    itemTitle,
+    preferredTime: input.preferredTime || "—",
+    note: input.note || "—",
+  });
+
+  return { id: request.id };
+}
+
+// Best-effort email to the admin address — same template for every kind.
+function notifyAdmin(
+  requestId: number,
+  vars: { customerName: string; phone: string; itemTitle: string; preferredTime: string; note: string },
+) {
   void getAdminNotificationEmail()
     .then((adminNotificationEmail) => {
       if (!adminNotificationEmail) return;
-      return sendEmailTemplate("CALLBACK_REQUEST_ADMIN", adminNotificationEmail, {
-        customerName: input.name,
-        phone: input.phone,
-        itemTitle,
-        preferredTime: input.preferredTime || "—",
-        note: input.note || "—",
-      });
+      return sendEmailTemplate("CALLBACK_REQUEST_ADMIN", adminNotificationEmail, vars);
     })
-    .catch((err: unknown) => logger.error({ err, requestId: request.id }, "CALLBACK_REQUEST_ADMIN email failed"));
+    .catch((err: unknown) => logger.error({ err, requestId }, "CALLBACK_REQUEST_ADMIN email failed"));
+}
 
-  return { id: request.id };
+// The /special-order page's form: something the shop doesn't stock, to be
+// ordered in. Lands in the same admin inbox, titled "გამოწერა — …", with the
+// product link/code and up to 3 photos (re-encoded like every upload). If
+// saving the request fails, the photos already stored are removed again.
+export async function createSpecialOrderRequest(
+  input: CreateSpecialOrderRequestInput,
+  files: Express.Multer.File[],
+) {
+  const imageUrls: string[] = [];
+  try {
+    for (const file of files) imageUrls.push(await saveUploadedImage("special-orders", file));
+    const subject = input.productLink || input.description || "";
+    const itemTitle = `გამოწერა — ${subject.length > 80 ? `${subject.slice(0, 80)}…` : subject}`;
+    const request = await callbackRequestsRepository.create({
+      vehicleListingId: null,
+      itemTitle,
+      name: input.name,
+      phone: input.phone,
+      preferredTime: null,
+      note: input.description || null,
+      productLink: input.productLink || null,
+      imageUrls,
+    });
+    notifyAdmin(request.id, {
+      customerName: input.name,
+      phone: input.phone,
+      itemTitle,
+      preferredTime: "—",
+      note: [input.productLink, input.description, imageUrls.length > 0 ? `ფოტო: ${imageUrls.length}` : null]
+        .filter(Boolean)
+        .join("\n"),
+    });
+    return { id: request.id };
+  } catch (error) {
+    for (const url of imageUrls) void deleteUploadedImage(url);
+    throw error;
+  }
 }
 
 type AdminRow = NonNullable<Awaited<ReturnType<typeof callbackRequestsRepository.findByIdForAdmin>>>;
@@ -74,6 +126,8 @@ function toResponse(row: AdminRow) {
     phone: row.phone,
     preferredTime: row.preferredTime,
     note: row.note,
+    productLink: row.productLink,
+    imageUrls: row.imageUrls,
     status: row.status,
     adminNote: row.adminNote,
     createdAt: row.createdAt,

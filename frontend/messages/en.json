@@ -1069,5 +1069,31 @@
     "title": "Delivery & Returns",
     "empty": "Content coming soon.",
     "loading": "Loading..."
+  },
+  "SpecialOrder": {
+    "metaTitle": "Special order service — {siteName}",
+    "metaDescription": "Can't find the part or accessory you need? {siteName} will order it in — tell us what you need and we'll confirm the price and timing.",
+    "heroTitle": "Special order service",
+    "heroSubtitle": "Tell us what you need",
+    "howHeading": "How to order?",
+    "step1": "Send us the product details",
+    "step2": "We confirm the price and timing",
+    "step3": "Confirm the order",
+    "formHeading": "Order request",
+    "productLinkPlaceholder": "Product link or code",
+    "descriptionPlaceholder": "Description and model",
+    "addPhoto": "Add a photo ({count}/{max})",
+    "removePhoto": "Remove photo {number}",
+    "imageTooLarge": "A photo can be at most 5 MB",
+    "namePlaceholder": "Name",
+    "phonePlaceholder": "Phone",
+    "submit": "Send request",
+    "sending": "Sending...",
+    "validationWhat": "Add a product link/code or a description",
+    "validationContact": "Add your name and phone number",
+    "sendError": "The request could not be sent",
+    "sentTitle": "Request sent!",
+    "sentText": "We'll get back to you with the price and delivery time.",
+    "sendAnother": "Send another request"
   }
 }

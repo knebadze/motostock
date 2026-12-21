@@ -4735,6 +4735,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vehicle-catalog/options/compact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picker option list, compact: categories/brands/models once, entries as [id, modelId, variant, yearFrom, yearTo] */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Compact option list */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            categories: {
+                                id: number;
+                                name: {
+                                    ka: string;
+                                    en: string;
+                                    ru: string;
+                                };
+                                slug: string;
+                            }[];
+                            brands: {
+                                id: number;
+                                name: string;
+                                slug: string;
+                            }[];
+                            models: {
+                                id: number;
+                                name: string;
+                                slug: string;
+                                brandId: number;
+                                categoryId: number;
+                            }[];
+                            entries: [
+                                number,
+                                number,
+                                string,
+                                number | null,
+                                number | null
+                            ][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vehicle-listings/sitemap": {
         parameters: {
             query?: never;
@@ -10536,6 +10601,63 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/callback-requests/special-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Special-order request from the /special-order page (public, multipart, up to 3 photos) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        productLink?: string;
+                        description?: string;
+                        name: string;
+                        phone: string;
+                        images?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: number;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/email-templates": {
@@ -20255,6 +20377,8 @@ export interface components {
             phone: string;
             preferredTime: string | null;
             note: string | null;
+            productLink: string | null;
+            imageUrls: string[];
             /** @enum {string} */
             status: "OPEN" | "RESOLVED";
             adminNote: string | null;

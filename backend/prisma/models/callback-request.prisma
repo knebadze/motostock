@@ -21,6 +21,10 @@ model CallbackRequest {
   phone            String
   preferredTime    String?
   note             String?
+  // Special-order requests (/special-order): the product's link or code, and
+  // up to 3 photos of it (uploaded files' URLs).
+  productLink      String?
+  imageUrls        String[]              @default([])
   status           CallbackRequestStatus @default(OPEN)
   adminNote        String?
   resolvedAt       DateTime?

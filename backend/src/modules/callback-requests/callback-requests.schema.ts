@@ -25,6 +25,20 @@ export const createCallbackRequestSchema = registry.register(
 );
 export type CreateCallbackRequestInput = z.infer<typeof createCallbackRequestSchema>;
 
+// The /special-order form — multipart (it carries photos), so every field
+// arrives as a string. A link/code or a description is needed: one of the two.
+export const createSpecialOrderRequestSchema = z
+  .object({
+    productLink: z.string().trim().max(500).optional(),
+    description: z.string().trim().max(2000).optional(),
+    name: z.string().trim().min(2).max(100),
+    phone: phoneField,
+  })
+  .refine((input) => Boolean(input.productLink) || Boolean(input.description), {
+    message: "მიუთითეთ პროდუქტის ბმული/კოდი ან აღწერა",
+  });
+export type CreateSpecialOrderRequestInput = z.infer<typeof createSpecialOrderRequestSchema>;
+
 export const callbackRequestIdParamSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
@@ -51,6 +65,9 @@ export const callbackRequestResponseSchema = registry.register(
     phone: z.string(),
     preferredTime: z.string().nullable(),
     note: z.string().nullable(),
+    // Special-order requests only (null / empty otherwise).
+    productLink: z.string().nullable(),
+    imageUrls: z.array(z.string()),
     status: callbackRequestStatusSchema,
     adminNote: z.string().nullable(),
     createdAt: z.iso.datetime(),

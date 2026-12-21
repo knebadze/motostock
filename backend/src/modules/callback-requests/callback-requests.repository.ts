@@ -33,6 +33,8 @@ export const callbackRequestsRepository = {
     phone: string;
     preferredTime: string | null;
     note: string | null;
+    productLink?: string | null;
+    imageUrls?: string[];
   }) {
     return prisma.callbackRequest.create({ data });
   },

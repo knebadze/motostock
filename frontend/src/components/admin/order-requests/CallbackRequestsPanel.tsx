@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ApiRequestError } from "@/lib/api/client";
 import { formatDateTime, telHref } from "@/lib/format";
+import { resolveMediaUrl } from "@/lib/api/client";
 import {
   listCallbackRequests,
   resolveCallbackRequest,
@@ -20,6 +21,12 @@ function CallbackCard({
 }) {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  // What the request is about — the service titles each kind's itemTitle.
+  const kind = request.itemTitle.startsWith("გამოწერა — ")
+    ? "SPECIAL_ORDER"
+    : request.itemTitle.startsWith("სახელოსნო — ")
+      ? "WORKSHOP"
+      : "LISTING";
 
   async function handleResolve() {
     setSaving(true);
@@ -38,10 +45,12 @@ function CallbackCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-sky-500/10 px-2.5 py-0.5 text-xs font-semibold text-sky-600">
-            დარეკვის თხოვნა
+            {kind === "SPECIAL_ORDER" ? "გამოწერის მოთხოვნა" : kind === "WORKSHOP" ? "სახელოსნო" : "დარეკვის თხოვნა"}
           </span>
           <span className="font-semibold text-foreground">{request.itemTitle}</span>
-          {!request.vehicleListing && <span className="text-xs text-muted-foreground">(განცხადება წაშლილია)</span>}
+          {kind === "LISTING" && !request.vehicleListing && (
+            <span className="text-xs text-muted-foreground">(განცხადება წაშლილია)</span>
+          )}
         </div>
         <span className="text-xs text-muted-foreground">{formatDateTime(request.createdAt)}</span>
       </div>
@@ -60,8 +69,39 @@ function CallbackCard({
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">შენიშვნა</p>
           <p className="mt-1 whitespace-pre-line text-foreground">{request.note || "—"}</p>
+          {request.productLink && (
+            <p className="mt-2 break-all">
+              <span className="text-muted-foreground">ბმული/კოდი: </span>
+              {/^https?:\/\//i.test(request.productLink) ? (
+                <a
+                  href={request.productLink}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="font-medium text-primary-text hover:underline"
+                >
+                  {request.productLink}
+                </a>
+              ) : (
+                <span className="font-medium text-foreground">{request.productLink}</span>
+              )}
+            </p>
+          )}
         </div>
       </div>
+
+      {request.imageUrls.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {request.imageUrls.map((url) => {
+            const src = resolveMediaUrl(url) ?? url;
+            return (
+              <a key={url} href={src} target="_blank" rel="noopener noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element -- admin-only thumbnail */}
+                <img src={src} alt="" className="size-20 rounded-lg border border-border object-cover" />
+              </a>
+            );
+          })}
+        </div>
+      )}
 
       {request.status === "OPEN" ? (
         <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-end">

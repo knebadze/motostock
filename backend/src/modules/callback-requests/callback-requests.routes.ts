@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
 import { callbackRequestRateLimit } from "../../middleware/rateLimit.middleware.js";
+import { imageUpload } from "../../middleware/upload.middleware.js";
 import { validate } from "../../middleware/validate.middleware.js";
 import { registry } from "../../docs/registry.js";
 import { errorResponseSchema } from "../../docs/schemas.js";
@@ -11,15 +12,18 @@ import {
   callbackRequestIdParamSchema,
   callbackRequestResponseSchema,
   createCallbackRequestSchema,
+  createSpecialOrderRequestSchema,
   listCallbackRequestsQuerySchema,
   resolveCallbackRequestSchema,
   type CreateCallbackRequestInput,
+  type CreateSpecialOrderRequestInput,
   type ListCallbackRequestsQuery,
   type ResolveCallbackRequestInput,
 } from "./callback-requests.schema.js";
 import {
   countOpenCallbackRequests,
   createCallbackRequest,
+  createSpecialOrderRequest,
   listCallbackRequests,
   resolveCallbackRequest,
 } from "./callback-requests.service.js";
@@ -34,6 +38,20 @@ callbackRequestsRouter.post(
   validate(createCallbackRequestSchema),
   async (req: Request<unknown, unknown, CreateCallbackRequestInput>, res: Response) => {
     const result = await createCallbackRequest(req.body);
+    res.status(201).json(result);
+  },
+);
+
+// Public: the /special-order page's form — multipart, up to 3 photos (5 MB
+// each, images only). Same tight limiter as the callback form.
+callbackRequestsRouter.post(
+  "/special-order",
+  callbackRequestRateLimit,
+  imageUpload().array("images", 3),
+  validate(createSpecialOrderRequestSchema),
+  async (req: Request<unknown, unknown, CreateSpecialOrderRequestInput>, res: Response) => {
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    const result = await createSpecialOrderRequest(req.body, files);
     res.status(201).json(result);
   },
 );
@@ -126,5 +144,31 @@ registry.registerPath({
       content: { "application/json": { schema: z.object({ request: callbackRequestResponseSchema }) } },
     },
     409: { description: "Already resolved", content: { "application/json": { schema: errorResponseSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/callback-requests/special-order",
+  tags: ["CallbackRequests"],
+  summary: "Special-order request from the /special-order page (public, multipart, up to 3 photos)",
+  request: {
+    body: {
+      content: {
+        "multipart/form-data": {
+          schema: z.object({
+            productLink: z.string().optional(),
+            description: z.string().optional(),
+            name: z.string(),
+            phone: z.string(),
+            images: z.array(z.string().openapi({ format: "binary" })).optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    201: { description: "Created", content: { "application/json": { schema: z.object({ id: z.int() }) } } },
+    400: { description: "Invalid input", content: { "application/json": { schema: errorResponseSchema } } },
   },
 });

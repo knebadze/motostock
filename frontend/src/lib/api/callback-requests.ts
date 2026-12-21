@@ -17,6 +17,25 @@ export async function createCallbackRequest(input: {
   await apiClient.post("/callback-requests", input);
 }
 
+// The /special-order page's form (multipart — it carries up to 3 photos).
+export async function createSpecialOrderRequest(input: {
+  productLink?: string;
+  description?: string;
+  name: string;
+  phone: string;
+  images: File[];
+}): Promise<void> {
+  const form = new FormData();
+  if (input.productLink) form.append("productLink", input.productLink);
+  if (input.description) form.append("description", input.description);
+  form.append("name", input.name);
+  form.append("phone", input.phone);
+  for (const image of input.images) form.append("images", image);
+  await apiClient.post("/callback-requests/special-order", form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
 export async function listCallbackRequests(status?: "OPEN" | "RESOLVED"): Promise<CallbackRequest[]> {
   const { data } = await apiClient.get<{ requests: CallbackRequest[] }>("/callback-requests", { params: { status } });
   return data.requests;
