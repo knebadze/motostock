@@ -32,6 +32,7 @@ type CategoryRow = {
   isGarageEssential: boolean;
   inheritsAttributes: boolean;
   sizeScaleId: number | null;
+  repurchaseAfterDays: number | null;
   parentId: number | null;
   createdAt: Date;
   updatedAt: Date;
@@ -53,6 +54,7 @@ function toResponse(category: CategoryRow) {
     isGarageEssential: category.isGarageEssential,
     inheritsAttributes: category.inheritsAttributes,
     sizeScaleId: category.sizeScaleId,
+    repurchaseAfterDays: category.repurchaseAfterDays,
     parentId: category.parentId,
     parent: category.parent
       ? {
@@ -290,6 +292,7 @@ export async function createCategory(input: CreateCategoryInput) {
         ...(input.isGarageEssential !== undefined ? { isGarageEssential: input.isGarageEssential } : {}),
         ...(input.inheritsAttributes !== undefined ? { inheritsAttributes: input.inheritsAttributes } : {}),
         ...(input.sizeScaleId !== undefined ? { sizeScaleId: input.sizeScaleId } : {}),
+        ...(input.repurchaseAfterDays !== undefined ? { repurchaseAfterDays: input.repurchaseAfterDays } : {}),
       }),
     "slug",
     "ეს slug უკვე გამოყენებულია",
@@ -347,6 +350,7 @@ export async function updateCategory(id: number, input: UpdateCategoryInput) {
         ...(input.isGarageEssential !== undefined ? { isGarageEssential: input.isGarageEssential } : {}),
         ...(input.inheritsAttributes !== undefined ? { inheritsAttributes: input.inheritsAttributes } : {}),
         ...(input.sizeScaleId !== undefined ? { sizeScaleId: input.sizeScaleId } : {}),
+        ...(input.repurchaseAfterDays !== undefined ? { repurchaseAfterDays: input.repurchaseAfterDays } : {}),
       }, planAttributeCleanup),
     "slug",
     "ეს slug უკვე გამოყენებულია",

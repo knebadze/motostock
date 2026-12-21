@@ -17,6 +17,8 @@ import {
   getRecommendationWishlistWeight,
 } from "../settings/settings.service.js";
 import { recommendationsRepository } from "./recommendations.repository.js";
+import { tagsRepository } from "../tags/tags.repository.js";
+import { getCategoryTree, type CategoryTreeNode } from "../categories/category-tree-cache.js";
 import type { Prisma } from "../../generated/prisma/index.js";
 
 // Same TTL and reasoning as products.service.ts's HOMEPAGE_CACHE_TTL_MS —
@@ -227,63 +229,82 @@ export async function listPopularForVehicle(vehicleCatalogId: number, limit?: nu
   return result;
 }
 
-type AffinityRow = { categoryId: number; productBrandId: number | null } | null | undefined;
+type SourceProduct = { id: number; categoryId: number; productBrandId: number | null };
 
-function addAffinity(
-  categoryScores: Map<number, number>,
-  brandScores: Map<number, number>,
-  product: AffinityRow,
-  weight: number,
-) {
-  if (!product) return;
-  categoryScores.set(product.categoryId, (categoryScores.get(product.categoryId) ?? 0) + weight);
-  if (product.productBrandId != null) {
-    brandScores.set(product.productBrandId, (brandScores.get(product.productBrandId) ?? 0) + weight);
-  }
-}
+// "Recommended for you" — rules (also listed for the admin next to the
+// homepage section, HomepageSectionsManager's RECOMMENDED_FOR_YOU notes):
+//
+// Signals: the visitor's purchases (not cancelled orders), wishlist and
+// viewed products. No signal at all -> empty list, and the storefront hides
+// the section (popular products already have their own section).
+//
+// Never shown: a bought product; a viewed product (the "recently viewed"
+// section has those); a product the category repurchase rule blocks
+// (Category.repurchaseAfterDays — a bought helmet blocks the other helmets,
+// a bought oil blocks oils until its N days pass); a product with no active
+// variant; a part that fits none of the garage vehicles (vehicle-independent
+// gear always passes); seasonal gear of the opposite season to what was
+// bought/saved (unless it's a buy-together companion).
+//
+// Shown, in this order:
+//   1. wishlist products not bought yet — at most half the section (more
+//      only when nothing else fills it);
+//   2. the admin's curated buy-together pairs of bought/saved/viewed products;
+//   3. products sharing a buy-together tag with them (another category);
+//   4. consumables due again (the category's N days since the last purchase
+//      have passed);
+//   5. same-season gear (incl. all-season) as what was bought/saved, from
+//      other categories;
+//   6. alternatives in categories they viewed/saved but haven't bought from.
+// Within a step: by signal strength (purchase > wishlist > view, admin
+// weights), then products of brands they bought/saved/viewed, then newest.
+const WISHLIST_SHARE = 0.5;
+const CURATED_COMPANION_MULTIPLIER = 2;
+const TAG_COMPANION_MULTIPLIER = 1.5;
+// Companions are looked up for the strongest source products only.
+const COMPANION_SOURCE_LIMIT = 12;
+const TAG_COMPANIONS_PER_SOURCE = 12;
+// Lean candidate rows scored in memory (ids + category/brand/season only).
+const CANDIDATE_POOL_LIMIT = 2000;
+const DAY_MS = 86_400_000;
+const SEASON_KEYS = ["SUMMER", "WINTER"];
+const ALL_SEASON_KEY = "ALL_SEASON";
 
-// "Recommended for you" — content-based, per-user. Tries the best signal
-// available and falls back gracefully:
-//   1. category/brand affinity from the user's own orders + wishlist +
-//      product views (weighted by how strong a signal of intent each one
-//      is — a purchase outweighs a wishlist save, which outweighs just
-//      viewing a page), further narrowed to their garage vehicles'
-//      compatible set if they have any;
-//   2. no affinity yet but they do have a garage vehicle -> just the
-//      popular-for-that-vehicle list (tier B of listPopularForVehicle);
-//   3. neither -> empty list (the caller/frontend hides the section rather
-//      than showing a misleadingly-labeled generic list).
+const TIER_CURATED = 1;
+const TIER_TAG = 2;
+const TIER_REPURCHASE_DUE = 3;
+const TIER_SEASON = 4;
+const TIER_ALTERNATIVE = 5;
+
 export async function listRecommendedForUser(userId: number, limit?: number) {
   const resolvedLimit = limit ?? (await getRecommendationsDefaultLimit());
   const cacheKey = `recommendations:forUser:${userId}:${resolvedLimit}`;
   const cached = cache.get<Awaited<ReturnType<typeof toProductResponse>>[]>(cacheKey);
   if (cached) return cached;
 
-  const result = await computeRecommendedForUser(userId, resolvedLimit);
+  const [purchaseRows, wishlistRows, viewRows, garageRows] = await Promise.all([
+    recommendationsRepository.findPurchases(userId),
+    recommendationsRepository.findWishlistProducts({ userId }),
+    productViewsRepository.findViewAffinity(userId),
+    recommendationsRepository.findGarageVehicleCatalogIds(userId),
+  ]);
+  const result = await computeRecommended({
+    purchases: purchaseRows.flatMap((row) =>
+      row.productVariant ? [{ product: row.productVariant.product, orderedAt: row.order.createdAt }] : [],
+    ),
+    wishlist: wishlistRows.flatMap((row) => (row.product ? [row.product] : [])),
+    views: viewRows.map((row) => row.product),
+    garageVehicleIds: garageRows.map((row) => row.vehicleCatalogId),
+    limit: resolvedLimit,
+  });
   cache.set(cacheKey, result, (await getRecommendationsCacheTtlMinutes()) * 60_000);
   return result;
 }
 
-async function computeRecommendedForUser(userId: number, limit: number) {
-  const [orderRows, wishlistRows, viewRows, garageRows] = await Promise.all([
-    recommendationsRepository.findOrderAffinity(userId),
-    recommendationsRepository.findWishlistAffinity(userId),
-    productViewsRepository.findViewAffinity(userId),
-    recommendationsRepository.findGarageVehicleCatalogIds(userId),
-  ]);
-  return computeRecommended({
-    orderRows,
-    wishlistRows,
-    viewRows,
-    garageVehicleIds: garageRows.map((row) => row.vehicleCatalogId),
-    limit,
-  });
-}
-
-// "Recommended for you" for a signed-out visitor: their product views (the
-// shared guest-id cookie, when there is one) and their cookie garage's
-// vehicles (sent by the storefront — the guest garage isn't in the
-// database). Same tiers as for a customer, minus orders/wishlist.
+// "Recommended for you" for a signed-out visitor: their product views and
+// wishlist (the shared guest-id cookie, when there is one) and their cookie
+// garage's vehicles (sent by the storefront — the guest garage isn't in the
+// database). Same rules as for a customer, minus purchases.
 export async function listRecommendedForGuest(
   guestId: string | undefined,
   vehicleCatalogIds: number[],
@@ -295,11 +316,16 @@ export async function listRecommendedForGuest(
   const cached = cache.get<Awaited<ReturnType<typeof toProductResponse>>[]>(cacheKey);
   if (cached) return cached;
 
-  const viewRows = guestId ? await productViewsRepository.findGuestViewAffinity(guestId) : [];
+  const [viewRows, wishlistRows] = guestId
+    ? await Promise.all([
+        productViewsRepository.findGuestViewAffinity(guestId),
+        recommendationsRepository.findWishlistProducts({ guestId }),
+      ])
+    : [[], []];
   const result = await computeRecommended({
-    orderRows: [],
-    wishlistRows: [],
-    viewRows,
+    purchases: [],
+    wishlist: wishlistRows.flatMap((row) => (row.product ? [row.product] : [])),
+    views: viewRows.map((row) => row.product),
     garageVehicleIds: vehicles,
     limit: resolvedLimit,
   });
@@ -307,76 +333,230 @@ export async function listRecommendedForGuest(
   return result;
 }
 
+// A category's repurchase rule (Category.repurchaseAfterDays): the nearest
+// ancestor-or-self with a value set — that category is the group — else
+// "never again", for just this category.
+function makeRepurchaseRuleResolver(tree: CategoryTreeNode[]) {
+  const byId = new Map(tree.map((node) => [node.id, node]));
+  const resolved = new Map<number, { groupId: number; days: number }>();
+  return (categoryId: number) => {
+    const hit = resolved.get(categoryId);
+    if (hit) return hit;
+    let rule = { groupId: categoryId, days: 0 };
+    const seen = new Set<number>();
+    let current = byId.get(categoryId);
+    while (current && !seen.has(current.id)) {
+      if (current.repurchaseAfterDays != null) {
+        rule = { groupId: current.id, days: current.repurchaseAfterDays };
+        break;
+      }
+      seen.add(current.id);
+      current = current.parentId != null ? byId.get(current.parentId) : undefined;
+    }
+    resolved.set(categoryId, rule);
+    return rule;
+  };
+}
+
+function addTo(map: Map<number, number>, key: number, value: number) {
+  map.set(key, (map.get(key) ?? 0) + value);
+}
+
 async function computeRecommended({
-  orderRows,
-  wishlistRows,
-  viewRows,
+  purchases,
+  wishlist,
+  views,
   garageVehicleIds: rawGarageVehicleIds,
   limit,
 }: {
-  orderRows: Awaited<ReturnType<typeof recommendationsRepository.findOrderAffinity>>;
-  wishlistRows: Awaited<ReturnType<typeof recommendationsRepository.findWishlistAffinity>>;
-  viewRows: Awaited<ReturnType<typeof productViewsRepository.findViewAffinity>>;
+  purchases: { product: SourceProduct; orderedAt: Date }[];
+  wishlist: SourceProduct[];
+  views: SourceProduct[];
   garageVehicleIds: number[];
   limit: number;
 }) {
-  const [orderWeight, wishlistWeight, viewWeight] = await Promise.all([
+  if (purchases.length === 0 && wishlist.length === 0 && views.length === 0) return [];
+
+  const [orderWeight, wishlistWeight, viewWeight, tree] = await Promise.all([
     getRecommendationOrderWeight(),
     getRecommendationWishlistWeight(),
     getRecommendationViewWeight(),
+    getCategoryTree(),
   ]);
+  const ruleOf = makeRepurchaseRuleResolver(tree);
 
-  const categoryScores = new Map<number, number>();
+  // Repurchase rules: each group's latest purchase -> blocked (never again,
+  // or its N days haven't passed) or due (they have).
+  const boughtIds = new Set(purchases.map((row) => row.product.id));
+  const lastBoughtByGroup = new Map<number, number>();
+  for (const { product, orderedAt } of purchases) {
+    const { groupId } = ruleOf(product.categoryId);
+    lastBoughtByGroup.set(groupId, Math.max(lastBoughtByGroup.get(groupId) ?? 0, orderedAt.getTime()));
+  }
+  const blockedGroups = new Set<number>();
+  const dueGroups = new Set<number>();
+  const now = Date.now();
+  for (const [groupId, lastBoughtAt] of lastBoughtByGroup) {
+    const { days } = ruleOf(groupId);
+    if (days === 0 || now < lastBoughtAt + days * DAY_MS) blockedGroups.add(groupId);
+    else dueGroups.add(groupId);
+  }
+  const isBlocked = (categoryId: number) => blockedGroups.has(ruleOf(categoryId).groupId);
+
+  // Wishlist products not bought (and not blocked), newest saved first.
+  const wishlistIds = [
+    ...new Set(wishlist.filter((p) => !boughtIds.has(p.id) && !isBlocked(p.categoryId)).map((p) => p.id)),
+  ];
+
+  // Signal strength per source product and per brand.
+  const sourceWeights = new Map<number, number>();
   const brandScores = new Map<number, number>();
-  for (const row of orderRows) {
-    addAffinity(categoryScores, brandScores, row.productVariant?.product, orderWeight);
-  }
-  for (const row of wishlistRows) {
-    addAffinity(categoryScores, brandScores, row.product, wishlistWeight);
-  }
-  for (const row of viewRows) {
-    addAffinity(categoryScores, brandScores, row.product, viewWeight);
+  const addSource = (product: SourceProduct, weight: number) => {
+    addTo(sourceWeights, product.id, weight);
+    if (product.productBrandId != null) addTo(brandScores, product.productBrandId, weight);
+  };
+  for (const { product } of purchases) addSource(product, orderWeight);
+  for (const product of wishlist) addSource(product, wishlistWeight);
+  for (const product of views) addSource(product, viewWeight);
+
+  // Step 6: groups they're still choosing in (viewed/saved, not bought).
+  const alternativeGroupScores = new Map<number, number>();
+  for (const [products, weight] of [
+    [views, viewWeight],
+    [wishlist, wishlistWeight],
+  ] as const) {
+    for (const product of products) {
+      const { groupId } = ruleOf(product.categoryId);
+      if (!lastBoughtByGroup.has(groupId)) addTo(alternativeGroupScores, groupId, weight);
+    }
   }
 
+  // Step 5: seasons of what they bought/saved.
+  const seasonRows = await recommendationsRepository.findSeasonKeys(
+    [...boughtIds, ...wishlist.map((product) => product.id)],
+    SEASON_KEYS,
+  );
+  const sourceSeasons = new Set(seasonRows.flatMap((row) => (row.option ? [row.option.key] : [])));
+
+  const { curated, tagged } = await scoreCompanions(sourceWeights);
+
+  // Garage vehicles narrow to what fits them — plus every vehicle-independent
+  // category (helmets, riding gear, …), which fits any vehicle.
   const garageVehicleIds = [...new Set(rawGarageVehicleIds)];
   const vehicleWhere: Prisma.ProductWhereInput | undefined =
     garageVehicleIds.length > 0
-      ? { OR: await Promise.all(garageVehicleIds.map((id) => buildVehicleCompatibilityWhere(id))) }
+      ? await includeVehicleIndependent({
+          OR: await Promise.all(garageVehicleIds.map((id) => buildVehicleCompatibilityWhere(id))),
+        })
       : undefined;
 
-  const hasAffinity = categoryScores.size > 0 || brandScores.size > 0;
+  const groupCategoryIds = (groups: Set<number> | Map<number, number>) =>
+    tree.filter((node) => groups.has(ruleOf(node.id).groupId)).map((node) => node.id);
+  const companionIds = [...new Set([...curated.keys(), ...tagged.keys()])];
+  const categoryIds = [...new Set([...groupCategoryIds(dueGroups), ...groupCategoryIds(alternativeGroupScores)])];
+  const seasonMatchKeys = sourceSeasons.size > 0 ? [...sourceSeasons, ALL_SEASON_KEY] : [];
+  const matchWhere: Prisma.ProductWhereInput = {
+    OR: [
+      ...(companionIds.length > 0 ? [{ id: { in: companionIds } }] : []),
+      ...(categoryIds.length > 0 ? [{ categoryId: { in: categoryIds } }] : []),
+      ...(seasonMatchKeys.length > 0
+        ? [{ attributeValues: { some: { option: { key: { in: seasonMatchKeys } } } } }]
+        : []),
+    ],
+  };
 
-  if (hasAffinity) {
-    const affinityWhere: Prisma.ProductWhereInput = {
-      OR: [
-        ...(categoryScores.size > 0 ? [{ categoryId: { in: [...categoryScores.keys()] } }] : []),
-        ...(brandScores.size > 0 ? [{ productBrandId: { in: [...brandScores.keys()] } }] : []),
-      ],
-    };
-    const fullWhere: Prisma.ProductWhereInput = vehicleWhere
-      ? { AND: [affinityWhere, vehicleWhere] }
-      : affinityWhere;
+  const excludeIds = [...new Set([...boughtIds, ...wishlistIds, ...views.map((product) => product.id)])];
+  const [wishlistRows, candidates] = await Promise.all([
+    wishlistIds.length > 0
+      ? recommendationsRepository.findCandidateRows({ id: { in: wishlistIds } }, [], wishlistIds.length, [])
+      : [],
+    matchWhere.OR!.length > 0
+      ? recommendationsRepository.findCandidateRows(
+          vehicleWhere ? { AND: [matchWhere, vehicleWhere] } : matchWhere,
+          excludeIds,
+          CANDIDATE_POOL_LIMIT,
+          [...SEASON_KEYS, ALL_SEASON_KEY],
+        )
+      : [],
+  ]);
 
-    const poolSize = Math.min(200, limit * 8);
-    const candidates = await productsRepository.findManyRaw(fullWhere, poolSize);
+  // Steps 2–6: each product's best step, then signal strength, brand, newest.
+  const ranked: { id: number; tier: number; score: number; brand: number; index: number }[] = [];
+  candidates.forEach((candidate, index) => {
+    const { groupId } = ruleOf(candidate.categoryId);
+    if (blockedGroups.has(groupId)) return;
+    const seasonKey = candidate.attributeValues[0]?.option?.key;
+    const curatedScore = curated.get(candidate.id);
+    const tagScore = tagged.get(candidate.id);
+    const isCompanion = curatedScore != null || tagScore != null;
+    const oppositeSeason =
+      sourceSeasons.size > 0 && seasonKey != null && SEASON_KEYS.includes(seasonKey) && !sourceSeasons.has(seasonKey);
+    if (oppositeSeason && !isCompanion) return;
 
-    if (candidates.length > 0) {
-      const score = (candidate: (typeof candidates)[number]) =>
-        (categoryScores.get(candidate.categoryId) ?? 0) +
-        (candidate.productBrandId != null ? (brandScores.get(candidate.productBrandId) ?? 0) : 0);
-
-      const ranked = [...candidates].sort((a, b) => score(b) - score(a));
-      return Promise.all(ranked.slice(0, limit).map(toProductResponse));
+    let tier: number;
+    let score = 0;
+    if (curatedScore != null) {
+      tier = TIER_CURATED;
+      score = curatedScore;
+    } else if (tagScore != null) {
+      tier = TIER_TAG;
+      score = tagScore;
+    } else if (dueGroups.has(groupId)) {
+      tier = TIER_REPURCHASE_DUE;
+    } else if (seasonKey != null && seasonMatchKeys.includes(seasonKey)) {
+      tier = TIER_SEASON;
+    } else if (alternativeGroupScores.has(groupId)) {
+      tier = TIER_ALTERNATIVE;
+      score = alternativeGroupScores.get(groupId)!;
+    } else {
+      return;
     }
+    const brand = candidate.productBrandId != null ? (brandScores.get(candidate.productBrandId) ?? 0) : 0;
+    ranked.push({ id: candidate.id, tier, score, brand, index });
+  });
+  ranked.sort((a, b) => a.tier - b.tier || b.score - a.score || b.brand - a.brand || a.index - b.index);
+
+  // Step 1: wishlist first, at most half — unless nothing else fills it.
+  const activeWishlistIds = reorderByIds(wishlistRows, wishlistIds).map((row) => row.id);
+  const otherIds = ranked.map((entry) => entry.id);
+  const wishlistCap = Math.ceil(limit * WISHLIST_SHARE);
+  const otherCount = Math.min(otherIds.length, limit - Math.min(activeWishlistIds.length, wishlistCap));
+  const wishlistCount = Math.min(activeWishlistIds.length, limit - otherCount);
+  const finalIds = [...activeWishlistIds.slice(0, wishlistCount), ...otherIds.slice(0, otherCount)];
+  if (finalIds.length === 0) return [];
+
+  const rows = await productsRepository.findByIds(finalIds);
+  return Promise.all(reorderByIds(rows, finalIds).map(toProductResponse));
+}
+
+// Buy-together companions of the strongest source products: their curated
+// pairs, and products sharing one of their buy-together tags (in another
+// category — tagsRepository.findCompanionCandidateIds), each worth the
+// source's weight times the multiplier above.
+async function scoreCompanions(sourceWeights: Map<number, number>) {
+  const curated = new Map<number, number>();
+  const tagged = new Map<number, number>();
+  if (sourceWeights.size === 0) return { curated, tagged };
+  const sources = [...sourceWeights.entries()].sort((a, b) => b[1] - a[1]).slice(0, COMPANION_SOURCE_LIMIT);
+  const sourceIds = sources.map(([id]) => id);
+
+  const [pairs, sourceCategories] = await Promise.all([
+    recommendationsRepository.findBuyTogetherPairs(sourceIds),
+    prisma.product.findMany({ where: { id: { in: sourceIds } }, select: { id: true, categoryId: true } }),
+  ]);
+  for (const pair of pairs) {
+    addTo(curated, pair.relatedProductId, (sourceWeights.get(pair.productId) ?? 0) * CURATED_COMPANION_MULTIPLIER);
   }
 
-  if (garageVehicleIds.length > 0) {
-    const rankedIds = await productsRepository.findPopularProductIds(limit, { productWhere: vehicleWhere });
-    if (rankedIds.length > 0) {
-      const rows = await productsRepository.findByIds(rankedIds);
-      return Promise.all(reorderByIds(rows, rankedIds).map(toProductResponse));
-    }
-  }
-
-  return [];
+  const categoryById = new Map(sourceCategories.map((row) => [row.id, row.categoryId]));
+  const tagCompanions = await Promise.all(
+    sources.map(async ([id, weight]) => {
+      const categoryId = categoryById.get(id);
+      if (categoryId == null) return [];
+      const rows = await tagsRepository.findCompanionCandidateIds(id, categoryId, TAG_COMPANIONS_PER_SOURCE);
+      return rows.map((row) => ({ id: row.id, weight }));
+    }),
+  );
+  for (const companion of tagCompanions.flat()) addTo(tagged, companion.id, companion.weight * TAG_COMPANION_MULTIPLIER);
+  return { curated, tagged };
 }

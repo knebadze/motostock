@@ -16,6 +16,7 @@ type CategoryWriteData = {
   isGarageEssential?: boolean;
   inheritsAttributes?: boolean;
   sizeScaleId?: number | null;
+  repurchaseAfterDays?: number | null;
 };
 
 export const categoriesRepository = {

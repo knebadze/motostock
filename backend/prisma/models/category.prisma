@@ -40,6 +40,15 @@ model Category {
   inheritsAttributes    Boolean                       @default(true)
   // Which SizeScale its products' variant "size" uses. Null = inherit the
   // nearest ancestor's; none anywhere = every size is offered.
+  // "Recommended for you": once a customer buys from this category, how
+  // long until it's offered to them again. Null = inherit the nearest
+  // ancestor's; 0 = never again (durable gear: helmets, jackets); N = after
+  // N days (consumables: oil, filters, chain lube). The category the value
+  // is set on is the group: a purchase anywhere under it (in subcategories
+  // that only inherit) blocks the whole group — a full-face helmet blocks
+  // open/modular helmets too. Nothing set anywhere = never, just that
+  // category. See recommendations.service.ts's repurchase rules.
+  repurchaseAfterDays   Int?
   sizeScaleId           Int?
   sizeScale             SizeScale?                    @relation(fields: [sizeScaleId], references: [id], onDelete: SetNull)
   parentId              Int?

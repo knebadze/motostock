@@ -18,6 +18,7 @@ export type CategoryTreeNode = {
   sizeScaleId: number | null;
   onlinePurchaseEnabled: boolean;
   vehicleFitmentEnabled: boolean;
+  repurchaseAfterDays: number | null;
 };
 
 const CATEGORY_TREE_CACHE_KEY = "categories:tree";
@@ -34,6 +35,7 @@ export function loadCategoryTree(db: typeof prisma | Prisma.TransactionClient = 
       sizeScaleId: true,
       onlinePurchaseEnabled: true,
       vehicleFitmentEnabled: true,
+      repurchaseAfterDays: true,
     },
   });
 }

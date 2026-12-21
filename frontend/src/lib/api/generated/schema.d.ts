@@ -19380,6 +19380,8 @@ export interface components {
             /** @example true */
             inheritsAttributes?: boolean;
             sizeScaleId?: number | null;
+            /** @example 90 */
+            repurchaseAfterDays?: number | null;
         };
         UpdateCategoryInput: {
             /**
@@ -19411,6 +19413,8 @@ export interface components {
             /** @example true */
             inheritsAttributes?: boolean;
             sizeScaleId?: number | null;
+            /** @example 90 */
+            repurchaseAfterDays?: number | null;
         };
         CategoryAttributeImpactInput: {
             parentId?: number | null;
@@ -19484,6 +19488,7 @@ export interface components {
             /** @example true */
             inheritsAttributes: boolean;
             sizeScaleId: number | null;
+            repurchaseAfterDays: number | null;
             parentId: number | null;
             parent?: {
                 id: number;

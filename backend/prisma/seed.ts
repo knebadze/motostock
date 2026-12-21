@@ -302,6 +302,42 @@ type CategorySeed = {
   children?: CategorySeed[];
 };
 
+// Starting "recommended for you" repurchase rule per category (see
+// Category.repurchaseAfterDays) — create-only like the switches above; the
+// same values are backfilled for existing catalogs by migration
+// 20261222100000_category_repurchase_after_days.
+const REPURCHASE_AFTER_DAYS_BY_SLUG: Record<string, number> = {
+  helmets: 0,
+  "helmet-accessories": 0,
+  intercoms: 0,
+  "helmet-visor": 0,
+  pinlock: 0,
+  balaclavas: 0,
+  goggles: 0,
+  "helmet-decor": 0,
+  "chain-cleaners": 60,
+  "chain-lubes": 60,
+  "engine-oil": 90,
+  "oil-filters": 90,
+  "air-filters": 180,
+  "spark-plugs": 180,
+  "brake-pads": 180,
+  "engine-cleaners": 180,
+  "fuel-system-cleaners": 180,
+  "leather-cleaners": 180,
+  "helmet-care": 180,
+  "fork-oil": 365,
+  "cooling-system-cleaners": 365,
+  antifreeze: 365,
+  "chains-sprockets": 365,
+  "clutch-plates": 365,
+  "motorcycle-tires": 365,
+  "atv-tires": 365,
+  "kick-scooter-tires": 365,
+  "trike-tires": 365,
+  batteries: 730,
+};
+
 // The store's catalog structure (client-supplied "მოტოსტოკის ვებკატალოგის
 // სარჩევი", 2026-10). Existing slugs were kept wherever the concept stayed
 // the same (helmets, gear, jackets, brakes, tires, ...) so images, attributes,
@@ -678,6 +714,9 @@ async function seedCategoryTree(
         ...(node.onlinePurchaseEnabled === false ? { onlinePurchaseEnabled: false } : {}),
         ...(node.vehicleFitmentEnabled === false ? { vehicleFitmentEnabled: false } : {}),
         ...(node.inheritsAttributes === false ? { inheritsAttributes: false } : {}),
+        ...(REPURCHASE_AFTER_DAYS_BY_SLUG[node.slug] !== undefined
+          ? { repurchaseAfterDays: REPURCHASE_AFTER_DAYS_BY_SLUG[node.slug] }
+          : {}),
         ...(imageUrl ? { imageUrl } : {}),
       },
     });

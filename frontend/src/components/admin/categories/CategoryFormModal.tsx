@@ -81,6 +81,13 @@ export function CategoryFormModal({
   const [inheritsAttributes, setInheritsAttributes] = useState(category?.inheritsAttributes ?? true);
   const [sizeScaleId, setSizeScaleId] = useState(category?.sizeScaleId != null ? String(category.sizeScaleId) : "");
   const [sizeScales, setSizeScales] = useState<LookupItem[]>([]);
+  // Category.repurchaseAfterDays: "" = inherit, "0" = never, else days.
+  const [repurchaseMode, setRepurchaseMode] = useState<"inherit" | "never" | "days">(
+    category?.repurchaseAfterDays == null ? "inherit" : category.repurchaseAfterDays === 0 ? "never" : "days",
+  );
+  const [repurchaseDays, setRepurchaseDays] = useState(
+    category?.repurchaseAfterDays ? String(category.repurchaseAfterDays) : "90",
+  );
 
   useEffect(() => {
     listLookupItems("size-scales")
@@ -160,6 +167,16 @@ export function CategoryFormModal({
   }
 
   async function save() {
+    let repurchaseAfterDays: number | null = null;
+    if (repurchaseMode === "never") repurchaseAfterDays = 0;
+    if (repurchaseMode === "days") {
+      const days = Number(repurchaseDays);
+      if (!Number.isInteger(days) || days < 1 || days > 3650) {
+        toast.error("განმეორებითი შეთავაზების დღეები 1-დან 3650-მდე უნდა იყოს");
+        return;
+      }
+      repurchaseAfterDays = days;
+    }
     setLoading(true);
 
     try {
@@ -174,6 +191,7 @@ export function CategoryFormModal({
         isGarageEssential,
         inheritsAttributes,
         sizeScaleId: sizeScaleId ? Number(sizeScaleId) : null,
+        repurchaseAfterDays,
       };
 
       const savedCategory = isEditing
@@ -411,6 +429,45 @@ export function CategoryFormModal({
             რას ზომავს პროდუქტის ვარიანტის „ზომა&rdquo; ამ კატეგორიაში (ტანსაცმლის ზომა, ფეხსაცმლის EU
             ზომა, მოცულობა, ბიჯი…). ვარიანტის ფორმა მხოლოდ ამ სკალის ზომებს შემოგთავაზებთ, საიტზე კი
             სკალის სახელი გამოჩნდება. ცარიელი = მშობელი კატეგორიისგან; ქვეკატეგორიებზეც ვრცელდება.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="category-repurchase" className="text-sm font-medium">
+            რეკომენდაციებში განმეორებითი შეთავაზება
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-56 flex-1">
+              <Select
+                id="category-repurchase"
+                options={[
+                  { value: "inherit", label: "— მშობლისგან —" },
+                  { value: "never", label: "აღარასდროს (ჩაფხუტი, ეკიპირება…)" },
+                  { value: "days", label: "N დღის შემდეგ (ზეთი, ფილტრი…)" },
+                ]}
+                value={repurchaseMode}
+                onChange={(value) => setRepurchaseMode(value as typeof repurchaseMode)}
+              />
+            </div>
+            {repurchaseMode === "days" && (
+              <input
+                type="number"
+                min={1}
+                max={3650}
+                value={repurchaseDays}
+                onChange={(event) => setRepurchaseDays(event.target.value)}
+                aria-label="დღეების რაოდენობა"
+                className="w-28 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              />
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            მთავარი გვერდის „რეკომენდებული შენთვის&rdquo; სექციისთვის: მომხმარებელმა ამ კატეგორიიდან რომ იყიდა,
+            როდის შევთავაზოთ ისევ. „აღარასდროს&rdquo; — ჩაფხუტის ყიდვის შემდეგ სხვა ჩაფხუტი აღარ გამოჩნდება;
+            „N დღის შემდეგ&rdquo; — ზეთი ყიდვიდან N დღეში ისევ გამოჩნდება (სიის თავში). მნიშვნელობა მოქმედებს
+            ამ კატეგორიაზე და იმ ქვეკატეგორიებზე, რომლებსაც საკუთარი არ აქვთ — ისინი ერთ ჯგუფად ითვლება
+            (დახურული ჩაფხუტის ყიდვა ღია და მოდულარ ჩაფხუტებსაც მალავს). არსად მითითებული = აღარასდროს,
+            მხოლოდ ამ კატეგორიისთვის.
           </p>
         </div>
 

@@ -136,7 +136,7 @@ export const productViewsRepository = {
   findViewAffinity(userId: number) {
     return prisma.productView.findMany({
       where: { userId },
-      select: { product: { select: { categoryId: true, productBrandId: true } } },
+      select: { product: { select: { id: true, categoryId: true, productBrandId: true } } },
     });
   },
 
@@ -144,7 +144,7 @@ export const productViewsRepository = {
   findGuestViewAffinity(guestId: string) {
     return prisma.productView.findMany({
       where: { guestId },
-      select: { product: { select: { categoryId: true, productBrandId: true } } },
+      select: { product: { select: { id: true, categoryId: true, productBrandId: true } } },
     });
   },
 };

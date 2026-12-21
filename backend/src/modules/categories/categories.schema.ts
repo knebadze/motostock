@@ -41,6 +41,10 @@ export const createCategorySchema = registry.register(
     // Size scale of its products' variants (null = inherit from parent).
     // See Category.sizeScaleId.
     sizeScaleId: z.int().positive().nullable().optional(),
+    // "Recommended for you" repurchase rule: null = inherit from parent,
+    // 0 = never offered again after a purchase, N = after N days. See
+    // Category.repurchaseAfterDays.
+    repurchaseAfterDays: z.int().min(0).max(3650).nullable().optional().openapi({ example: 90 }),
   }),
 );
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
@@ -124,6 +128,7 @@ export const categoryResponseSchema = registry.register(
     isGarageEssential: z.boolean().openapi({ example: false }),
     inheritsAttributes: z.boolean().openapi({ example: true }),
     sizeScaleId: z.int().nullable(),
+    repurchaseAfterDays: z.int().nullable(),
     parentId: z.int().nullable(),
     parent: z
       .object({ id: z.int(), name: localizedStringSchema })
