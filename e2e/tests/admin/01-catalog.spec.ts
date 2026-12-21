@@ -147,13 +147,13 @@ test.describe("კატეგორიები", () => {
     await expect(tableRow(page, names.rootCategoryKa)).toBeVisible();
   });
 
-  test("ქვეკატეგორია „მოტოტექნიკის“ ქვეშ (ტრანსპორტის ტიპი მოდელებისთვის)", async () => {
+  test("ქვეკატეგორია „ტრანსპორტის“ ქვეშ (ტრანსპორტის ტიპი მოდელებისთვის)", async () => {
     await page.getByRole("button", { name: "+ კატეგორიის დამატება" }).click();
     const dialog = modal(page);
     await dialog.locator("#category-name-ka").fill(names.vehicleCategoryKa);
     await dialog.locator("#category-name-en").fill(`E2E-TEST Type ${run}`);
     await dialog.locator("#category-name-ru").fill(`E2E-TEST Тип ${run}`);
-    await pickSelect(page, "category-parent", "მოტოტექნიკა");
+    await pickSelect(page, "category-parent", "ტრანსპორტი");
     // Menu image is only offered for top-level categories.
     await expect(dialog.locator("#category-menu-image")).toHaveCount(0);
     await dialog.locator("#category-image").setInputFiles(testPng("type.png"));

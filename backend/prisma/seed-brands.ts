@@ -13,7 +13,7 @@ import { prisma } from "../src/config/prisma.js";
 // columns are ignored. When both tables are empty their sequences are
 // restarted at 1 and rows are inserted in file order, so a fresh database
 // gets the same numbering as the file. Each model is filed under its
-// "მოტოტექნიკა" subcategory by the Category column (the finer Subcategory
+// "ტრანსპორტი" subcategory by the Category column (the finer Subcategory
 // column has no matching category and isn't stored). No VehicleCatalog
 // entries (years/specs) — those come from the catalog import. Separate from
 // prisma/seed.ts so it can be run on its own. Run via
@@ -23,7 +23,7 @@ import { prisma } from "../src/config/prisma.js";
 
 const FILE = resolve(dirname(fileURLToPath(import.meta.url)), "data", "brands_models.csv");
 
-// The file's "Category" values → "მოტოტექნიკა" subcategory slugs.
+// The file's "Category" values → "ტრანსპორტი" subcategory slugs.
 const CATEGORY_SLUGS: Record<string, string> = {
   მოტოციკლი: "motorcycles",
   მოპედი: "mopeds",

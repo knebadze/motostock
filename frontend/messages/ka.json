@@ -1052,7 +1052,7 @@
     "closeSearch": "ძიების დახურვა",
     "clear": "გასუფთავება",
     "products": "პროდუქტები",
-    "vehicles": "მოტოტექნიკა",
+    "vehicles": "ტრანსპორტი",
     "categories": "კატეგორიები",
     "recent": "ბოლო ძიებები",
     "clearRecent": "გასუფთავება",
@@ -1066,7 +1066,7 @@
     "emptyTitle": "ძიება",
     "emptyHint": "ჩაწერეთ საძიებო სიტყვა ზედა ველში.",
     "productsHeading": "პროდუქტები",
-    "vehiclesHeading": "მოტოტექნიკა",
+    "vehiclesHeading": "ტრანსპორტი",
     "categoriesHeading": "კატეგორიები"
   },
   "ShippingPolicy": {

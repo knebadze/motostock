@@ -29,7 +29,7 @@ import type { CompanyInfo } from "@/lib/api/company-info";
 
 const MEGA_MENU_CLOSE_DELAY_MS = 150;
 // A top-level category with more direct children than this (e.g.
-// "სათადარიგო ნაწილები") gets the two-pane mega menu — its children as a
+// "ნაწილები") gets the two-pane mega menu — its children as a
 // list on the left, the hovered one's own children on the right — instead
 // of every group laid out at once, which grew too tall to fit on screen.
 const SPLIT_MEGA_MENU_MIN_CHILDREN = 10;

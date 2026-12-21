@@ -347,7 +347,7 @@ const REPURCHASE_AFTER_DAYS_BY_SLUG: Record<string, number> = {
 const PRODUCT_CATEGORY_TREE: CategorySeed[] = [
   {
     slug: "helmets",
-    nameKa: "ჩაფხუტი",
+    nameKa: "ჩაფხუტები",
     nameEn: "Helmets",
     nameRu: "Шлемы",
     vehicleFitmentEnabled: false,
@@ -377,7 +377,7 @@ const PRODUCT_CATEGORY_TREE: CategorySeed[] = [
   },
   {
     slug: "gear",
-    nameKa: "მოტოეკიპირება",
+    nameKa: "ეკიპირება",
     nameEn: "Riding Gear",
     nameRu: "Мотоэкипировка",
     vehicleFitmentEnabled: false,
@@ -467,7 +467,7 @@ const PRODUCT_CATEGORY_TREE: CategorySeed[] = [
   },
   {
     slug: "parts",
-    nameKa: "სათადარიგო ნაწილები",
+    nameKa: "ნაწილები",
     nameEn: "Spare Parts",
     nameRu: "Запчасти",
     children: [
@@ -653,7 +653,7 @@ const PRODUCT_CATEGORY_TREE: CategorySeed[] = [
   },
   {
     slug: "transport",
-    nameKa: "მოტოტექნიკა",
+    nameKa: "ტრანსპორტი",
     nameEn: "Motor Vehicles",
     nameRu: "Мототехника",
     // Vehicles are bought at the showroom, not through the cart; and they
