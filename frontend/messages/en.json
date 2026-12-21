@@ -1037,7 +1037,9 @@
     "contactLink": "Address and contact",
     "partsHeading": "Parts for your bike",
     "partsText": "Add your motorcycle to the garage and see only the parts that fit it.",
-    "partsLink": "Open garage"
+    "partsLink": "Open garage",
+    "heroTitle": "Workshop",
+    "heroSubtitle": "Motorcycles, mopeds, scooters, quad bikes and electric trikes"
   },
   "Search": {
     "placeholder": "Search products, vehicles or categories…",

@@ -9,6 +9,13 @@ import type { WeekDay } from "@/lib/api/company-info";
 import { JsonLd } from "@/components/shared/JsonLd";
 import { buildSocialMetadata } from "@/lib/share-metadata";
 import { telHref } from "@/lib/format";
+import { PageHero } from "@/components/shared/PageHero";
+import { Breadcrumb } from "@/components/shop/Breadcrumb";
+
+// The banner photo: put it in public/service/ and set the path here, e.g.
+// "/service/hero.jpg" (wide, ~1920×700). Empty = the banner shows without a
+// photo, on the same muted background as a category without a banner.
+const SERVICE_HERO_IMAGE = "";
 
 type Locale = "ka" | "en" | "ru";
 
@@ -128,95 +135,110 @@ export default async function ServicePage({ params }: { params: Promise<{ locale
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+    <>
       <JsonLd data={serviceJsonLd} />
+      <PageHero
+        title={t("heroTitle")}
+        subtitle={t("heroSubtitle")}
+        imageUrl={SERVICE_HERO_IMAGE}
+        align="start"
+        breadcrumb={
+          <Breadcrumb
+            chain={[]}
+            currentLabel={t("heroTitle")}
+            variant={SERVICE_HERO_IMAGE ? "dark" : "light"}
+            align="start"
+          />
+        }
+      />
 
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("title")}</h1>
-      <p className="mt-3 max-w-3xl text-muted-foreground">{t("intro")}</p>
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+        <p className="max-w-3xl text-muted-foreground">{t("intro")}</p>
 
-      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <section className="rounded-2xl border border-border bg-card p-5">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-text">
-              {wrenchIcon}
-            </span>
-            <h2 className="text-lg font-semibold">{t("servicesHeading")}</h2>
-          </div>
-          {serviceTypes.length > 0 ? (
-            <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {serviceTypes.map((serviceType) => (
-                <li
-                  key={serviceType.id}
-                  className="rounded-lg border border-border/60 px-3 py-2 text-sm font-medium text-foreground"
-                >
-                  {serviceType.name[localeKey]}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 text-sm text-muted-foreground">{t("noServices")}</p>
-          )}
-        </section>
-
-        <div className="flex flex-col gap-6">
+        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <section className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="text-lg font-semibold">{t("contactHeading")}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">{t("contactText")}</p>
-            {address && <p className="mt-3 text-sm font-medium text-foreground">{address}</p>}
-            <div className="mt-4 flex flex-wrap gap-2">
-              {companyInfo.phone && (
-                <a
-                  href={telHref(companyInfo.phone)}
-                  className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-                >
-                  {t("callButton")} · {companyInfo.phone}
-                </a>
-              )}
-              <Link
-                href="/contact"
-                className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary-text"
-              >
-                {t("contactLink")}
-              </Link>
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-text">
+                {wrenchIcon}
+              </span>
+              <h2 className="text-lg font-semibold">{t("servicesHeading")}</h2>
             </div>
-          </section>
-
-          {openHours.length > 0 && (
-            <section className="rounded-2xl border border-border bg-card p-5">
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-text">
-                  {clockIcon}
-                </span>
-                <h2 className="text-lg font-semibold">{tContact("hoursLabel")}</h2>
-              </div>
-              <ul className="mt-4 flex flex-col gap-2 text-sm">
-                {openHours.map((hour) => (
+            {serviceTypes.length > 0 ? (
+              <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {serviceTypes.map((serviceType) => (
                   <li
-                    key={hour.dayOfWeek}
-                    className="flex items-center justify-between gap-4 border-b border-border/60 pb-2 last:border-0 last:pb-0"
+                    key={serviceType.id}
+                    className="rounded-lg border border-border/60 px-3 py-2 text-sm font-medium text-foreground"
                   >
-                    <span className="text-foreground">{tContact(WEEK_DAY_KEYS[hour.dayOfWeek])}</span>
-                    <span className={hour.isClosed ? "text-muted-foreground" : "font-medium text-foreground"}>
-                      {hour.isClosed ? tContact("closed") : `${hour.openTime} – ${hour.closeTime}`}
-                    </span>
+                    {serviceType.name[localeKey]}
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
-
-          <section className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="text-lg font-semibold">{t("partsHeading")}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">{t("partsText")}</p>
-            <Link
-              href="/garage"
-              className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary-text"
-            >
-              {t("partsLink")}
-            </Link>
+            ) : (
+              <p className="mt-4 text-sm text-muted-foreground">{t("noServices")}</p>
+            )}
           </section>
+
+          <div className="flex flex-col gap-6">
+            <section className="rounded-2xl border border-border bg-card p-5">
+              <h2 className="text-lg font-semibold">{t("contactHeading")}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{t("contactText")}</p>
+              {address && <p className="mt-3 text-sm font-medium text-foreground">{address}</p>}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {companyInfo.phone && (
+                  <a
+                    href={telHref(companyInfo.phone)}
+                    className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+                  >
+                    {t("callButton")} · {companyInfo.phone}
+                  </a>
+                )}
+                <Link
+                  href="/contact"
+                  className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary-text"
+                >
+                  {t("contactLink")}
+                </Link>
+              </div>
+            </section>
+
+            {openHours.length > 0 && (
+              <section className="rounded-2xl border border-border bg-card p-5">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-text">
+                    {clockIcon}
+                  </span>
+                  <h2 className="text-lg font-semibold">{tContact("hoursLabel")}</h2>
+                </div>
+                <ul className="mt-4 flex flex-col gap-2 text-sm">
+                  {openHours.map((hour) => (
+                    <li
+                      key={hour.dayOfWeek}
+                      className="flex items-center justify-between gap-4 border-b border-border/60 pb-2 last:border-0 last:pb-0"
+                    >
+                      <span className="text-foreground">{tContact(WEEK_DAY_KEYS[hour.dayOfWeek])}</span>
+                      <span className={hour.isClosed ? "text-muted-foreground" : "font-medium text-foreground"}>
+                        {hour.isClosed ? tContact("closed") : `${hour.openTime} – ${hour.closeTime}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <section className="rounded-2xl border border-border bg-card p-5">
+              <h2 className="text-lg font-semibold">{t("partsHeading")}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{t("partsText")}</p>
+              <Link
+                href="/garage"
+                className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary-text"
+              >
+                {t("partsLink")}
+              </Link>
+            </section>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -8,6 +8,7 @@ export function Breadcrumb({
   chain,
   currentLabel,
   variant = "light",
+  align = "center",
 }: {
   chain: Category[];
   // When provided, every entry in `chain` renders as a link and this becomes
@@ -17,6 +18,8 @@ export function Breadcrumb({
   // "light" = sits on a light/default background, use dark text.
   // "dark" = sits on a dark hero overlay (banner image), use white text.
   variant?: "light" | "dark";
+  // "start" for a left-aligned banner (components/shared/PageHero.tsx).
+  align?: "center" | "start";
 }) {
   const locale = useLocale() as "ka" | "en" | "ru";
   const tNav = useTranslations("Nav");
@@ -31,7 +34,7 @@ export function Breadcrumb({
 
   return (
     <nav aria-label={tCommon("breadcrumbLabel")}>
-      <ol className="flex flex-wrap items-center justify-center gap-1.5 text-sm">
+      <ol className={`flex flex-wrap items-center gap-1.5 text-sm ${align === "start" ? "justify-start" : "justify-center"}`}>
         <li>
           <Link href="/" className={linkClassName}>
             {tNav("home")}
