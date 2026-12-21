@@ -21,6 +21,7 @@ import { MixedCarouselSection } from "@/components/home/MixedCarouselSection";
 import { CategoriesSection } from "@/components/home/CategoriesSection";
 import { GarageSection } from "@/components/garage/GarageSection";
 import { SpecialOffersSection } from "@/components/home/SpecialOffersSection";
+import { RecentlyViewedSection } from "@/components/home/RecentlyViewedSection";
 
 type Locale = "ka" | "en" | "ru";
 
@@ -149,7 +150,7 @@ export async function HomepageSectionContent({
       );
     case "RECENTLY_VIEWED":
       return (
-        <ProductsCarouselSection title={title} products={await getRecentlyViewedFromServer(section.itemCount)} />
+        <RecentlyViewedSection title={title} products={await getRecentlyViewedFromServer(section.itemCount)} />
       );
   }
 }
