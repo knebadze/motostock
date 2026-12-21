@@ -11,6 +11,7 @@ import * as collectionsController from "./collections.controller.js";
 import {
   collectionCardResponseSchema,
   collectionCardsQuerySchema,
+  collectionHeaderLinkResponseSchema,
   collectionIdParamSchema,
   collectionResponseSchema,
   collectionRulesSchema,
@@ -26,6 +27,8 @@ export const collectionsRouter = Router();
 // admin gate.
 collectionsRouter.get("/public/sitemap", collectionsController.sitemap);
 // Public — the homepage "შეარჩიე საჭიროების მიხედვით" cards. Before /public/:slug.
+// Public — the header's highlighted collection link. Before /public/:slug.
+collectionsRouter.get("/public/header", collectionsController.headerLink);
 collectionsRouter.get("/public/cards", validate(collectionCardsQuerySchema, "query"), collectionsController.cards);
 collectionsRouter.get(
   "/public/:slug",
@@ -175,6 +178,21 @@ registry.registerPath({
   security,
   request: { params: collectionIdParamSchema },
   responses: { 204: { description: "Deleted" }, 404: notFound },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/collections/public/header",
+  tags: ["Collections"],
+  summary: "The collection shown as the header's highlighted link while it's live (null = none), public",
+  responses: {
+    200: {
+      description: "Header link",
+      content: {
+        "application/json": { schema: z.object({ item: collectionHeaderLinkResponseSchema.nullable() }) },
+      },
+    },
+  },
 });
 
 registry.registerPath({

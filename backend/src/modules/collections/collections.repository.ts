@@ -25,6 +25,9 @@ type CollectionScalarData = {
   newSince?: Date | null;
   youtubeVideoId?: string | null;
   isActive?: boolean;
+  onSaleOnly?: boolean;
+  showInHeader?: boolean;
+  headerColor?: string | null;
 };
 
 // Replace-all semantics for each membership list that's given (undefined =
@@ -83,6 +86,7 @@ export const collectionsRepository = {
       where: { id },
       select: {
         newSince: true,
+        onSaleOnly: true,
         categories: { select: { categoryId: true } },
         brands: { select: { productBrandId: true } },
         products: { select: { productId: true } },
@@ -90,20 +94,53 @@ export const collectionsRepository = {
     });
   },
 
+  // A save that turns showInHeader on switches it off on every other
+  // collection in the same transaction — one header link at a time.
   create(data: CollectionScalarData & { slug: string; nameKa: string; nameEn: string; nameRu: string } & MembershipData) {
     const { categoryIds, brandIds, productIds, ...scalars } = data;
-    return prisma.collection.create({
-      data: { ...scalars, ...membershipWrites({ categoryIds, brandIds, productIds }, false) },
-      include: collectionInclude,
+    return prisma.$transaction(async (tx) => {
+      if (scalars.showInHeader) {
+        await tx.collection.updateMany({ where: { showInHeader: true }, data: { showInHeader: false } });
+      }
+      return tx.collection.create({
+        data: { ...scalars, ...membershipWrites({ categoryIds, brandIds, productIds }, false) },
+        include: collectionInclude,
+      });
     });
   },
 
   update(id: number, data: CollectionScalarData & MembershipData) {
     const { categoryIds, brandIds, productIds, ...scalars } = data;
-    return prisma.collection.update({
-      where: { id },
-      data: { ...scalars, ...membershipWrites({ categoryIds, brandIds, productIds }, true) },
-      include: collectionInclude,
+    return prisma.$transaction(async (tx) => {
+      if (scalars.showInHeader) {
+        await tx.collection.updateMany({
+          where: { showInHeader: true, id: { not: id } },
+          data: { showInHeader: false },
+        });
+      }
+      return tx.collection.update({
+        where: { id },
+        data: { ...scalars, ...membershipWrites({ categoryIds, brandIds, productIds }, true) },
+        include: collectionInclude,
+      });
+    });
+  },
+
+  // The header link's collection (live check is the caller's).
+  findHeaderCollection() {
+    return prisma.collection.findFirst({
+      where: { showInHeader: true, isActive: true },
+      select: {
+        slug: true,
+        nameKa: true,
+        nameEn: true,
+        nameRu: true,
+        headerColor: true,
+        isActive: true,
+        startDate: true,
+        endDate: true,
+      },
+      orderBy: { updatedAt: "desc" },
     });
   },
 

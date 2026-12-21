@@ -11970,6 +11970,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collections/public/header": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The collection shown as the header's highlighted link while it's live (null = none), public */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Header link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["CollectionHeaderLink"] | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/collections/public/cards": {
         parameters: {
             query?: never;
@@ -21219,6 +21257,7 @@ export interface components {
             /** Format: date */
             newSince?: string | null;
             productIds?: number[];
+            onSaleOnly?: boolean;
         };
         CreateCollectionInput: components["schemas"]["CollectionRulesInput"] & {
             /** @example alpinestars-new-collection */
@@ -21246,6 +21285,8 @@ export interface components {
             /** Format: date */
             endDate?: string | null;
             isActive?: boolean;
+            showInHeader?: boolean;
+            headerColor?: string | null;
         };
         UpdateCollectionInput: {
             categoryIds?: number[];
@@ -21253,6 +21294,7 @@ export interface components {
             /** Format: date */
             newSince?: string | null;
             productIds?: number[];
+            onSaleOnly?: boolean;
             /** @example alpinestars-new-collection */
             slug?: string;
             /**
@@ -21278,6 +21320,8 @@ export interface components {
             /** Format: date */
             endDate?: string | null;
             isActive?: boolean;
+            showInHeader?: boolean;
+            headerColor?: string | null;
         };
         Collection: {
             id: number;
@@ -21301,6 +21345,9 @@ export interface components {
             endDate: string | null;
             /** Format: date */
             newSince: string | null;
+            onSaleOnly: boolean;
+            showInHeader: boolean;
+            headerColor: string | null;
             isActive: boolean;
             isLive: boolean;
             categoryIds: number[];
@@ -21332,6 +21379,15 @@ export interface components {
             youtubeVideoId: string | null;
             /** Format: date */
             endDate: string | null;
+        };
+        CollectionHeaderLink: {
+            slug: string;
+            name: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            color: string | null;
         };
         CollectionCard: {
             id: number;

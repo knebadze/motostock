@@ -5,7 +5,7 @@ import { unstable_cache } from "next/cache";
 import { PUBLIC_STATIC_CACHE_SECONDS, fetchFromServer, fetchPublicCacheable, withPublicFallback, withUnavailableError } from "./core";
 import type { Category } from "../categories";
 import type { HeroSlide } from "../hero-slides";
-import type { Collection, CollectionCard, PublicCollection } from "../collections";
+import type { Collection, CollectionCard, CollectionHeaderLink, PublicCollection } from "../collections";
 import type { SpecialOffer } from "../special-offers";
 import type { TeamMember } from "../team-members";
 import type { PublicBank } from "../banks";
@@ -368,6 +368,15 @@ export const getPublicCollectionFromServer = cache(
     );
   },
 );
+
+// The header's highlighted collection link ("შავი პარასკევი") — null when
+// no collection is marked for the header or it isn't live.
+export const getCollectionHeaderLinkFromServer = cache(async (): Promise<CollectionHeaderLink | null> => {
+  return fetchFromServer<{ item: CollectionHeaderLink | null }, CollectionHeaderLink | null>(
+    "/collections/public/header",
+    { fallback: null, extract: (data) => data.item },
+  );
+});
 
 // The homepage NEEDS section's cards — the live ones among `ids`, in order.
 export const getCollectionCardsFromServer = cache(async (ids: number[]): Promise<CollectionCard[]> => {

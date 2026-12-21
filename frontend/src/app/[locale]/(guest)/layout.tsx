@@ -18,6 +18,7 @@ import {
   getMyWishlistCountFromServer,
   getMyCompareCountFromServer,
   getGarageContextFromServer,
+  getCollectionHeaderLinkFromServer,
 } from "@/lib/api/server";
 import { GuestGarageClaimer } from "@/components/garage/GuestGarageClaimer";
 import { ActiveVehicleProvider } from "@/components/garage/ActiveVehicleContext";
@@ -39,6 +40,7 @@ export default async function GuestLayout({
     faqs,
     guestFeatureStatus,
     garage,
+    headerCollection,
   ] = await Promise.all([
       getLocale(),
       getCurrentUserFromServer(),
@@ -50,6 +52,7 @@ export default async function GuestLayout({
       getFaqListFromServer(),
       getGuestFeatureStatusFromServer(),
       getGarageContextFromServer(),
+      getCollectionHeaderLinkFromServer(),
     ]);
 
   const typedLocale = locale as "ka" | "en" | "ru";
@@ -78,6 +81,15 @@ export default async function GuestLayout({
         wishlistCount={wishlistCount}
         compareCount={compareCount}
         guestFeatureStatus={guestFeatureStatus}
+        promoLink={
+          headerCollection
+            ? {
+                href: `/collections/${headerCollection.slug}`,
+                label: headerCollection.name[typedLocale],
+                color: headerCollection.color,
+              }
+            : null
+        }
         garage={{
           isGuest: garage.isGuest,
           vehicles: garage.vehicles,

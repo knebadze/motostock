@@ -30,8 +30,12 @@ function rulesSummary(collection: Collection): string {
   if (collection.categoryIds.length > 0) parts.push(`${collection.categoryIds.length} კატეგორია`);
   if (collection.brandIds.length > 0) parts.push(`${collection.brandIds.length} ბრენდი`);
   if (collection.newSince) parts.push(`${collection.newSince}-დან`);
+  if (collection.onSaleOnly) parts.push("მხოლოდ ფასდაკლებული");
   if (collection.products.length > 0) parts.push(`${collection.products.length} ხელით`);
-  return parts.length > 0 ? parts.join(" · ") : "ცარიელი";
+  if (parts.length === 0 || (parts.length === 1 && collection.onSaleOnly)) {
+    return collection.onSaleOnly ? "ყველა ფასდაკლებული" : "ცარიელი";
+  }
+  return parts.join(" · ");
 }
 
 const columns: DataTableColumn<Collection>[] = [
@@ -39,7 +43,17 @@ const columns: DataTableColumn<Collection>[] = [
     header: "სახელი",
     render: (collection) => (
       <div>
-        <p className="font-medium">{collection.name.ka}</p>
+        <p className="flex flex-wrap items-center gap-2 font-medium">
+          {collection.name.ka}
+          {collection.showInHeader && (
+            <span
+              className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white"
+              style={{ backgroundColor: collection.headerColor ?? "#d62828" }}
+            >
+              ჰედერში
+            </span>
+          )}
+        </p>
         <p className="font-mono text-xs text-muted-foreground">/collections/{collection.slug}</p>
       </div>
     ),

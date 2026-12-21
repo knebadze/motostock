@@ -121,6 +121,9 @@ const chevronRightIcon = (
   </svg>
 );
 
+// The highlighted collection link's background when the admin set none.
+const DEFAULT_PROMO_COLOR = "#d62828";
+
 export function Header({
   user = null,
   categories = [],
@@ -130,7 +133,11 @@ export function Header({
   cartCount = 0,
   guestFeatureStatus = { guestWishlistEnabled: false, guestCartEnabled: false },
   garage = null,
+  promoLink = null,
 }: {
+  // The admin's highlighted collection link ("შავი პარასკევი") — a
+  // collection marked "show in header", only while it's live.
+  promoLink?: { href: string; label: string; color: string | null } | null;
   // The visitor's garage (account or cookie) for the "ჩემი გარაჟი" panel.
   garage?: HeaderGarage | null;
   user?: User | null;
@@ -632,6 +639,18 @@ export function Header({
               {tFooter("serviceTitle")}
             </Link>
           </div>
+          {promoLink && (
+            <div onMouseEnter={scheduleMegaMenuClose} className="flex items-center pl-2">
+              <Link
+                href={promoLink.href}
+                onFocus={scheduleMegaMenuClose}
+                className="rounded-full px-4 py-1.5 text-sm font-bold text-white shadow-sm transition-opacity hover:opacity-90"
+                style={{ backgroundColor: promoLink.color ?? DEFAULT_PROMO_COLOR }}
+              >
+                {promoLink.label}
+              </Link>
+            </div>
+          )}
         </div>
       </nav>
 
@@ -923,6 +942,16 @@ export function Header({
                 </div>
 
                 <nav className="flex flex-col gap-1 px-4 py-3 text-sm font-medium sm:px-6">
+                  {promoLink && (
+                    <Link
+                      href={promoLink.href}
+                      onClick={() => setIsOpen(false)}
+                      className="mb-1 rounded-lg px-3 py-3 font-bold text-white transition-opacity hover:opacity-90"
+                      style={{ backgroundColor: promoLink.color ?? DEFAULT_PROMO_COLOR }}
+                    >
+                      {promoLink.label}
+                    </Link>
+                  )}
                   {/* Top-level categories — one with subcategories drills into its
                 own panel (see mobileCategory above) instead of expanding
                 in place. */}

@@ -35,6 +35,8 @@ export const collectionRulesSchema = registry.register(
     newSince: z.iso.date().nullable().optional(),
     // Hand-picked members, on top of whatever the rules match.
     productIds: idList(1000).optional(),
+    // Rule: only products on sale right now. Alone = every discounted product.
+    onSaleOnly: z.boolean().optional(),
   }),
 );
 export type CollectionRulesInput = z.infer<typeof collectionRulesSchema>;
@@ -54,6 +56,15 @@ export const createCollectionSchema = registry.register(
     startDate: z.iso.date().nullable().optional(),
     endDate: z.iso.date().nullable().optional(),
     isActive: z.boolean().optional(),
+    // Highlighted header link with the collection's name while it's live
+    // (one collection at a time — see the Collection model).
+    showInHeader: z.boolean().optional(),
+    headerColor: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/)
+      .transform((value) => value.toLowerCase())
+      .nullable()
+      .optional(),
   }),
 );
 export type CreateCollectionInput = z.infer<typeof createCollectionSchema>;
@@ -82,6 +93,9 @@ export const collectionResponseSchema = registry.register(
     startDate: z.iso.date().nullable(),
     endDate: z.iso.date().nullable(),
     newSince: z.iso.date().nullable(),
+    onSaleOnly: z.boolean(),
+    showInHeader: z.boolean(),
+    headerColor: z.string().nullable(),
     isActive: z.boolean(),
     // isActive AND today inside [startDate, endDate] — what the storefront
     // page and the COLLECTION slide actually go by.
@@ -109,6 +123,12 @@ export const publicCollectionResponseSchema = registry.register(
     youtubeVideoId: z.string().nullable(),
     endDate: z.iso.date().nullable(),
   }),
+);
+
+// GET /collections/public/header — the header's highlighted link, or null.
+export const collectionHeaderLinkResponseSchema = registry.register(
+  "CollectionHeaderLink",
+  z.object({ slug: z.string(), name: localizedStringSchema, color: z.string().nullable() }),
 );
 
 // GET /collections/public/cards?ids=… — the homepage NEEDS section's cards.

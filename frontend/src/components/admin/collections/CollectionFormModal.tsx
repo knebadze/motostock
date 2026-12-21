@@ -36,6 +36,9 @@ const PREVIEW_DEBOUNCE_MS = 400;
 
 type PickedProduct = { id: number; name: string };
 
+// The header link's default background — a strong sale red (white text).
+const DEFAULT_HEADER_COLOR = "#d62828";
+
 export function CollectionFormModal({
   open,
   onClose,
@@ -68,6 +71,9 @@ export function CollectionFormModal({
   const [products, setProducts] = useState<PickedProduct[]>(collection?.products ?? []);
   const [pickerValue, setPickerValue] = useState("");
   const [isActive, setIsActive] = useState(collection?.isActive ?? true);
+  const [onSaleOnly, setOnSaleOnly] = useState(collection?.onSaleOnly ?? false);
+  const [showInHeader, setShowInHeader] = useState(collection?.showInHeader ?? false);
+  const [headerColor, setHeaderColor] = useState(collection?.headerColor ?? DEFAULT_HEADER_COLOR);
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [loading, setLoading] = useState(false);
@@ -101,6 +107,7 @@ export function CollectionFormModal({
           categoryIds: categoryIds.map(Number),
           brandIds: brandIds.map(Number),
           newSince: newSince || null,
+          onSaleOnly,
           productIds: productIdsKey ? productIdsKey.split(",").map(Number) : [],
         });
         if (!cancelled) setMatchCount(count);
@@ -112,7 +119,7 @@ export function CollectionFormModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [open, categoryIds, brandIds, newSince, productIdsKey]);
+  }, [open, categoryIds, brandIds, newSince, onSaleOnly, productIdsKey]);
 
   const searchProductOptions = useCallback(
     async (query: string) => {
@@ -157,6 +164,9 @@ export function CollectionFormModal({
         newSince: newSince || null,
         youtubeUrl: youtubeUrl.trim() || null,
         isActive,
+        onSaleOnly,
+        showInHeader,
+        headerColor,
         categoryIds: categoryIds.map(Number),
         brandIds: brandIds.map(Number),
         productIds: products.map((product) => product.id),
@@ -319,6 +329,17 @@ export function CollectionFormModal({
             <p className="text-xs text-muted-foreground">„ახალი კოლექციისთვის“ — ძველი პროდუქტები არ მოხვდება.</p>
           </div>
 
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium">მხოლოდ ფასდაკლებული პროდუქტები</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                მხოლოდ ის, რაზეც ახლა ფასდაკლება მოქმედებს. სხვა წესის გარეშე — ყველა ფასდაკლებული პროდუქტი
+                („შავი პარასკევი“); ბრენდთან ერთად — მაგ. მხოლოდ ფასდაკლებული Alpinestars.
+              </p>
+            </div>
+            <Toggle checked={onSaleOnly} onChange={setOnSaleOnly} label="მხოლოდ ფასდაკლებული პროდუქტები" />
+          </div>
+
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium">ხელით დამატებული პროდუქტები</span>
             <RemoteSearchSelect
@@ -421,6 +442,41 @@ export function CollectionFormModal({
             <p className="mt-1 text-xs text-muted-foreground">გამორთული კოლექციის გვერდი მაღაზიაზე გადამისამართდება.</p>
           </div>
           <Toggle checked={isActive} onChange={setIsActive} label="აქტიური" />
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-xl border border-border p-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium">ჰედერში გამოჩენა</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                კოლექციის სახელი გამოკვეთილ ბმულად ჩნდება საიტის მენიუში (კომპიუტერზე — კატეგორიების ზოლში,
+                ტელეფონზე — მენიუს თავში) მხოლოდ მაშინ, როცა კოლექცია აქტიურია და ვადაშია. ერთდროულად ერთი:
+                აქ ჩართვა სხვა კოლექციაზე ავტომატურად გამორთავს.
+              </p>
+            </div>
+            <Toggle checked={showInHeader} onChange={setShowInHeader} label="ჰედერში გამოჩენა" />
+          </div>
+          {showInHeader && (
+            <div className="flex flex-wrap items-center gap-3">
+              <label htmlFor="collection-header-color" className="text-sm font-medium">
+                ფერი
+              </label>
+              <input
+                id="collection-header-color"
+                type="color"
+                value={headerColor}
+                onChange={(event) => setHeaderColor(event.target.value.toLowerCase())}
+                className="h-9 w-14 cursor-pointer rounded border border-border bg-background"
+              />
+              <span
+                className="rounded-full px-3 py-1.5 text-sm font-bold text-white"
+                style={{ backgroundColor: headerColor }}
+              >
+                {name.ka.trim() || "კოლექციის სახელი"}
+              </span>
+              <span className="text-xs text-muted-foreground">ასე გამოჩნდება მენიუში (ტექსტი თეთრია).</span>
+            </div>
+          )}
         </div>
 
         <FormActions onCancel={onClose} loading={loading} />

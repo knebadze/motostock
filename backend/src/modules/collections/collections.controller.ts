@@ -58,6 +58,10 @@ export async function remove(req: Request<{ id: string }>, res: Response) {
   res.status(204).send();
 }
 
+export async function headerLink(_req: Request, res: Response) {
+  res.status(200).json({ item: await collectionsService.getHeaderLink() });
+}
+
 export async function cards(req: Request, res: Response) {
   const { ids } = req.query as unknown as { ids: number[] };
   res.status(200).json({ items: await collectionsService.listCollectionCards(ids) });

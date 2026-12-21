@@ -14,6 +14,12 @@
 // optional). Past endDate its page redirects to /shop and its slide hides;
 // the DAILY_PRUNE_EXPIRED_COLLECTIONS job deletes it (and its slides) once
 // it has been expired for the retention window.
+//
+// onSaleOnly is one more rule ("only products on sale right now"); on its
+// own it makes a "everything on sale" collection. showInHeader puts the
+// collection's name as a highlighted link in the storefront header
+// ("შავი პარასკევი") while it's live — at most one collection at a time
+// (saving one with it on switches it off on the others).
 model Collection {
   id             Int                      @id @default(autoincrement())
   slug           String                   @unique
@@ -35,6 +41,10 @@ model Collection {
   // Rule: only products created on/after this moment ("new collection").
   newSince       DateTime?
   isActive       Boolean                  @default(true)
+  onSaleOnly     Boolean                  @default(false)
+  showInHeader   Boolean                  @default(false)
+  // Header link background (#RRGGBB); null = the site's accent color.
+  headerColor    String?                  @db.VarChar(7)
   categories     CollectionCategory[]
   brands         CollectionProductBrand[]
   products       CollectionProduct[]

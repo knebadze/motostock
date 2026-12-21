@@ -40,6 +40,9 @@ function toResponse(row: CollectionRow) {
     startDate: row.startDate ? toTbilisiDateOnly(row.startDate) : null,
     endDate: row.endDate ? toTbilisiDateOnly(row.endDate) : null,
     newSince: row.newSince ? toTbilisiDateOnly(row.newSince) : null,
+    onSaleOnly: row.onSaleOnly,
+    showInHeader: row.showInHeader,
+    headerColor: row.headerColor,
     isActive: row.isActive,
     isLive: isCollectionLive(row),
     categoryIds: row.categories.map((link) => link.categoryId),
@@ -57,6 +60,7 @@ export async function buildMembershipWhere(rules: {
   categoryIds: number[];
   brandIds: number[];
   newSince: Date | null;
+  onSaleOnly?: boolean;
   productIds: number[];
 }): Promise<Prisma.ProductWhereInput> {
   const ruleClauses: Prisma.ProductWhereInput[] = [];
@@ -70,6 +74,14 @@ export async function buildMembershipWhere(rules: {
   }
   if (rules.brandIds.length > 0) ruleClauses.push({ productBrandId: { in: rules.brandIds } });
   if (rules.newSince) ruleClauses.push({ createdAt: { gte: rules.newSince } });
+  // Same "on sale now" test as the shop's onSale filter (an active variant
+  // with a discount running today).
+  if (rules.onSaleOnly) {
+    const now = new Date();
+    ruleClauses.push({
+      variants: { some: { isActive: true, discounts: { some: { startDate: { lte: now }, endDate: { gte: now } } } } },
+    });
+  }
 
   const or: Prisma.ProductWhereInput[] = [];
   if (ruleClauses.length > 0) or.push({ AND: ruleClauses });
@@ -86,6 +98,7 @@ export async function buildCollectionProductWhere(collectionId: number): Promise
     categoryIds: rules.categories.map((link) => link.categoryId),
     brandIds: rules.brands.map((link) => link.productBrandId),
     newSince: rules.newSince,
+    onSaleOnly: rules.onSaleOnly,
     productIds: rules.products.map((link) => link.productId),
   });
 }
@@ -96,6 +109,7 @@ export async function previewCollectionProductCount(input: CollectionRulesInput)
     categoryIds: input.categoryIds ?? [],
     brandIds: input.brandIds ?? [],
     newSince: input.newSince ? startOfDayTbilisi(input.newSince) : null,
+    onSaleOnly: input.onSaleOnly ?? false,
     productIds: input.productIds ?? [],
   });
   return { count: await collectionsRepository.countProducts(where) };
@@ -120,9 +134,9 @@ function assertDateOrder(startDate: string | null | undefined, endDate: string |
   }
 }
 
-// "sitemap" / "cards" would be shadowed by GET /collections/public/sitemap|cards.
+// "sitemap" / "cards" / "header" would be shadowed by GET /collections/public/sitemap|cards|header.
 function assertSlugAllowed(slug: string | undefined) {
-  if (slug === "sitemap" || slug === "cards") throw new ApiError(409, "ეს slug დაცულია სისტემისთვის, აირჩიეთ სხვა");
+  if (slug === "sitemap" || slug === "cards" || slug === "header") throw new ApiError(409, "ეს slug დაცულია სისტემისთვის, აირჩიეთ სხვა");
 }
 
 // The 11-character video id from a pasted YouTube link (watch?v=, youtu.be/,
@@ -212,6 +226,18 @@ export async function getPublicCollection(slug: string) {
   };
 }
 
+// The storefront header's highlighted link ("შავი პარასკევი"): the
+// collection marked showInHeader, only while it's live; else null.
+export async function getHeaderLink() {
+  const row = await collectionsRepository.findHeaderCollection();
+  if (!row || !isCollectionLive(row)) return null;
+  return {
+    slug: row.slug,
+    name: { ka: row.nameKa, en: row.nameEn, ru: row.nameRu },
+    color: row.headerColor,
+  };
+}
+
 // Live collections' URLs — the storefront sitemap's feed.
 export async function listLiveCollectionSitemapEntries() {
   const rows = await prisma.collection.findMany({
@@ -242,6 +268,9 @@ export async function createCollection(input: CreateCollectionInput) {
         newSince: input.newSince ? startOfDayTbilisi(input.newSince) : null,
         youtubeVideoId: parseYoutubeVideoId(input.youtubeUrl),
         isActive: input.isActive ?? true,
+        onSaleOnly: input.onSaleOnly ?? false,
+        showInHeader: input.showInHeader ?? false,
+        headerColor: input.headerColor ?? null,
         categoryIds: dedupe(input.categoryIds) ?? [],
         brandIds: dedupe(input.brandIds) ?? [],
         productIds: dedupe(input.productIds) ?? [],
@@ -287,6 +316,9 @@ export async function updateCollection(id: number, input: UpdateCollectionInput)
           : {}),
         ...(input.youtubeUrl !== undefined ? { youtubeVideoId: parseYoutubeVideoId(input.youtubeUrl) } : {}),
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+        ...(input.onSaleOnly !== undefined ? { onSaleOnly: input.onSaleOnly } : {}),
+        ...(input.showInHeader !== undefined ? { showInHeader: input.showInHeader } : {}),
+        ...(input.headerColor !== undefined ? { headerColor: input.headerColor } : {}),
         categoryIds: dedupe(input.categoryIds),
         brandIds: dedupe(input.brandIds),
         productIds: dedupe(input.productIds),
