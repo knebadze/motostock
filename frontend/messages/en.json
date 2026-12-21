@@ -490,7 +490,7 @@
     "categoryItemCount": "{count, plural, one {# item} other {# items}}"
   },
   "HomeInfoCards": {
-    "heading": "Get to know MotoStock 22",
+    "heading": "Everything in one place",
     "readMore": "Read more",
     "shopTitle": "Shop — Accessories, Gear and Parts",
     "shopShort": "MotoStock 22 brings together moto accessories, gear and spare parts in one place.",
@@ -500,7 +500,17 @@
     "serviceFull": "MotoStock 22 offers a full-service center — from routine maintenance to repairs and parts replacement. Our experienced specialists make sure your vehicle is always ready for the road.",
     "driveTitle": "Drive — Lounge Space",
     "driveShort": "While your vehicle is being serviced, relax in our comfortable Drive lounge.",
-    "driveFull": "While we prepare your vehicle in the service center, you don't have to stand around waiting — the Drive space was created so you can spend your waiting time comfortably and enjoyably."
+    "driveFull": "While we prepare your vehicle in the service center, you don't have to stand around waiting — the Drive space was created so you can spend your waiting time comfortably and enjoyably.",
+    "workshopTitle": "Workshop",
+    "workshopButton": "View services",
+    "specialOrderTitle": "Special order service",
+    "specialOrderButton": "How to order",
+    "towTruckTitle": "Tow truck",
+    "towTruckButton": "Call-out terms",
+    "driveCardTitle": "Drive",
+    "driveButton": "View menu",
+    "pauseVideo": "Pause video",
+    "playVideo": "Play video"
   },
   "Footer": {
     "newsletterText": "New collections, special offers and seasonal deals — straight to your inbox.",
