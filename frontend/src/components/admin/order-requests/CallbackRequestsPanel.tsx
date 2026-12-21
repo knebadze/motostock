@@ -24,7 +24,9 @@ function CallbackCard({
   // What the request is about — the service titles each kind's itemTitle.
   const kind = request.itemTitle.startsWith("გამოწერა — ")
     ? "SPECIAL_ORDER"
-    : request.itemTitle.startsWith("სახელოსნო — ")
+    : request.itemTitle.startsWith("ევაკუატორი — ")
+      ? "TOW_TRUCK"
+      : request.itemTitle.startsWith("სახელოსნო — ")
       ? "WORKSHOP"
       : "LISTING";
 
@@ -45,7 +47,13 @@ function CallbackCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-sky-500/10 px-2.5 py-0.5 text-xs font-semibold text-sky-600">
-            {kind === "SPECIAL_ORDER" ? "გამოწერის მოთხოვნა" : kind === "WORKSHOP" ? "სახელოსნო" : "დარეკვის თხოვნა"}
+            {kind === "SPECIAL_ORDER"
+              ? "გამოწერის მოთხოვნა"
+              : kind === "TOW_TRUCK"
+                ? "ევაკუატორი"
+                : kind === "WORKSHOP"
+                  ? "სახელოსნო"
+                  : "დარეკვის თხოვნა"}
           </span>
           <span className="font-semibold text-foreground">{request.itemTitle}</span>
           {kind === "LISTING" && !request.vehicleListing && (

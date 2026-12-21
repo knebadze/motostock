@@ -1095,5 +1095,30 @@
     "sentTitle": "Request sent!",
     "sentText": "We'll get back to you with the price and delivery time.",
     "sendAnother": "Send another request"
+  },
+  "TowTruck": {
+    "metaTitle": "Motorcycle tow truck — {siteName}",
+    "metaDescription": "Towing for motorcycles, mopeds, scooters and quad bikes — {siteName}. Tell us the route; we'll agree the price and time by phone.",
+    "heroTitle": "Tow truck",
+    "call": "Call",
+    "conditionsHeading": "Call-out terms",
+    "condition1": "Give the pick-up and drop-off addresses",
+    "condition2": "Choose the vehicle type",
+    "condition3": "We agree the price and time by phone",
+    "formHeading": "Route",
+    "fromPlaceholder": "From",
+    "toPlaceholder": "To",
+    "typePlaceholder": "Vehicle type",
+    "namePlaceholder": "Name",
+    "phonePlaceholder": "Phone",
+    "submit": "Send request",
+    "sending": "Sending...",
+    "validationRoute": "Add the pick-up and drop-off addresses",
+    "validationType": "Choose the vehicle type",
+    "validationContact": "Add your name and phone number",
+    "sendError": "The request could not be sent",
+    "sentTitle": "Request sent!",
+    "sentText": "We'll call you shortly to agree the price and time.",
+    "sendAnother": "Send another request"
   }
 }

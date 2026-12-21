@@ -10660,6 +10660,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/callback-requests/tow-truck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tow-truck request from the /tow-truck page (public) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateTowTruckRequestInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: number;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/email-templates": {
         parameters: {
             query?: never;
@@ -20363,6 +20414,14 @@ export interface components {
             phone: string;
             preferredTime?: string;
             note?: string;
+        };
+        CreateTowTruckRequestInput: {
+            from: string;
+            to: string;
+            vehicleCategoryId: number;
+            name: string;
+            /** @example +995555123456 */
+            phone: string;
         };
         ResolveCallbackRequestInput: {
             adminNote?: string;

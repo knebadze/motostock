@@ -10,6 +10,7 @@ export function PageHero({
   subtitle,
   imageUrl,
   breadcrumb,
+  actions,
   align = "center",
 }: {
   title: string;
@@ -18,6 +19,8 @@ export function PageHero({
   imageUrl?: string;
   // A <Breadcrumb variant={imageUrl ? "dark" : "light"} … /> for this page.
   breadcrumb: ReactNode;
+  // Optional button(s) under the subtitle (e.g. a "call" button).
+  actions?: ReactNode;
   // "start": text on the left over a left-to-right fade (the photo's right
   // side stays clear) — pass the breadcrumb align="start" too.
   align?: "center" | "start";
@@ -57,6 +60,7 @@ export function PageHero({
             {subtitle}
           </p>
         )}
+        {actions && <div className={`mt-5 flex flex-wrap gap-3 ${start ? "" : "justify-center"}`}>{actions}</div>}
         <div className="mt-4">{breadcrumb}</div>
       </div>
     </section>

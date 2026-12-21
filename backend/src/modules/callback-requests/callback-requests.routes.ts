@@ -13,10 +13,12 @@ import {
   callbackRequestResponseSchema,
   createCallbackRequestSchema,
   createSpecialOrderRequestSchema,
+  createTowTruckRequestSchema,
   listCallbackRequestsQuerySchema,
   resolveCallbackRequestSchema,
   type CreateCallbackRequestInput,
   type CreateSpecialOrderRequestInput,
+  type CreateTowTruckRequestInput,
   type ListCallbackRequestsQuery,
   type ResolveCallbackRequestInput,
 } from "./callback-requests.schema.js";
@@ -24,6 +26,7 @@ import {
   countOpenCallbackRequests,
   createCallbackRequest,
   createSpecialOrderRequest,
+  createTowTruckRequest,
   listCallbackRequests,
   resolveCallbackRequest,
 } from "./callback-requests.service.js";
@@ -52,6 +55,17 @@ callbackRequestsRouter.post(
   async (req: Request<unknown, unknown, CreateSpecialOrderRequestInput>, res: Response) => {
     const files = (req.files as Express.Multer.File[] | undefined) ?? [];
     const result = await createSpecialOrderRequest(req.body, files);
+    res.status(201).json(result);
+  },
+);
+
+// Public: the /tow-truck page's form. Same tight limiter.
+callbackRequestsRouter.post(
+  "/tow-truck",
+  callbackRequestRateLimit,
+  validate(createTowTruckRequestSchema),
+  async (req: Request<unknown, unknown, CreateTowTruckRequestInput>, res: Response) => {
+    const result = await createTowTruckRequest(req.body);
     res.status(201).json(result);
   },
 );
@@ -167,6 +181,18 @@ registry.registerPath({
       },
     },
   },
+  responses: {
+    201: { description: "Created", content: { "application/json": { schema: z.object({ id: z.int() }) } } },
+    400: { description: "Invalid input", content: { "application/json": { schema: errorResponseSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/callback-requests/tow-truck",
+  tags: ["CallbackRequests"],
+  summary: "Tow-truck request from the /tow-truck page (public)",
+  request: { body: { content: { "application/json": { schema: createTowTruckRequestSchema } } } },
   responses: {
     201: { description: "Created", content: { "application/json": { schema: z.object({ id: z.int() }) } } },
     400: { description: "Invalid input", content: { "application/json": { schema: errorResponseSchema } } },

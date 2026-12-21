@@ -39,6 +39,21 @@ export const createSpecialOrderRequestSchema = z
   });
 export type CreateSpecialOrderRequestInput = z.infer<typeof createSpecialOrderRequestSchema>;
 
+// The /tow-truck form: the route and what's being carried. Staff call back
+// to agree price and time.
+export const createTowTruckRequestSchema = registry.register(
+  "CreateTowTruckRequestInput",
+  z.object({
+    from: z.string().trim().min(2).max(300),
+    to: z.string().trim().min(2).max(300),
+    // A vehicle type — a category under the transport root.
+    vehicleCategoryId: z.int().positive(),
+    name: z.string().trim().min(2).max(100),
+    phone: phoneField,
+  }),
+);
+export type CreateTowTruckRequestInput = z.infer<typeof createTowTruckRequestSchema>;
+
 export const callbackRequestIdParamSchema = z.object({
   id: z.coerce.number().int().positive(),
 });

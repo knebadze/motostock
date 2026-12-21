@@ -4,9 +4,12 @@ import { logger } from "../../lib/logger.js";
 import { sendEmailTemplate } from "../email-templates/email-templates.service.js";
 import { getAdminNotificationEmail } from "../settings/settings.service.js";
 import { callbackRequestsRepository } from "./callback-requests.repository.js";
+import { prisma } from "../../config/prisma.js";
+import { resolveCategoryAndAncestorIds } from "../attributes/attributes.service.js";
 import type {
   CreateCallbackRequestInput,
   CreateSpecialOrderRequestInput,
+  CreateTowTruckRequestInput,
   ListCallbackRequestsQuery,
 } from "./callback-requests.schema.js";
 
@@ -74,6 +77,37 @@ function notifyAdmin(
       return sendEmailTemplate("CALLBACK_REQUEST_ADMIN", adminNotificationEmail, vars);
     })
     .catch((err: unknown) => logger.error({ err, requestId }, "CALLBACK_REQUEST_ADMIN email failed"));
+}
+
+// The /tow-truck page's form: pick-up and drop-off addresses and the vehicle
+// type. Lands in the same admin inbox, titled "ევაკუატორი — from → to";
+// staff call back to agree price and time.
+export async function createTowTruckRequest(input: CreateTowTruckRequestInput) {
+  const category = await prisma.category.findUnique({
+    where: { id: input.vehicleCategoryId },
+    select: { id: true, nameKa: true },
+  });
+  const ancestorIds = category ? await resolveCategoryAndAncestorIds(category.id) : [];
+  const root = ancestorIds.length > 0
+    ? await prisma.category.findUnique({ where: { id: ancestorIds[ancestorIds.length - 1] }, select: { slug: true } })
+    : null;
+  if (!category || root?.slug !== "transport") {
+    throw new ApiError(400, "მითითებული ტრანსპორტის ტიპი არ არსებობს");
+  }
+
+  const route = `${input.from} → ${input.to}`;
+  const itemTitle = `ევაკუატორი — ${route.length > 120 ? `${route.slice(0, 120)}…` : route}`;
+  const note = [`საიდან: ${input.from}`, `სად: ${input.to}`, `ტრანსპორტი: ${category.nameKa}`].join("\n");
+  const request = await callbackRequestsRepository.create({
+    vehicleListingId: null,
+    itemTitle,
+    name: input.name,
+    phone: input.phone,
+    preferredTime: null,
+    note,
+  });
+  notifyAdmin(request.id, { customerName: input.name, phone: input.phone, itemTitle, preferredTime: "—", note });
+  return { id: request.id };
 }
 
 // The /special-order page's form: something the shop doesn't stock, to be

@@ -36,6 +36,17 @@ export async function createSpecialOrderRequest(input: {
   });
 }
 
+// The /tow-truck page's form.
+export async function createTowTruckRequest(input: {
+  from: string;
+  to: string;
+  vehicleCategoryId: number;
+  name: string;
+  phone: string;
+}): Promise<void> {
+  await apiClient.post("/callback-requests/tow-truck", input);
+}
+
 export async function listCallbackRequests(status?: "OPEN" | "RESOLVED"): Promise<CallbackRequest[]> {
   const { data } = await apiClient.get<{ requests: CallbackRequest[] }>("/callback-requests", { params: { status } });
   return data.requests;
