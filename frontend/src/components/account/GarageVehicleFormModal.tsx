@@ -20,6 +20,7 @@ import type { LookupItem } from "@/lib/api/lookups";
 import { ApiRequestError } from "@/lib/api/client";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
 import { formatVehicleCatalogLabel } from "@/lib/format";
+import { catalogEntryCoversYear, catalogYearOptions } from "@/lib/vehicle-years";
 import {
   createGarageCatalogPickFormSchema,
   createGarageSubmitFormSchema,
@@ -90,6 +91,14 @@ export function GarageVehicleFormModal({
   function handleBrandChange(nextBrandId: string) {
     setBrandId(nextBrandId);
     setModelId("");
+    setVehicleCatalogId("");
+    setPickYear("");
+  }
+
+  function handleModelChange(nextModelId: string) {
+    setModelId(nextModelId);
+    setVehicleCatalogId("");
+    setPickYear("");
   }
 
   function selectSuggestedEntry(entry: VehicleCatalogOption) {
@@ -133,13 +142,54 @@ export function GarageVehicleFormModal({
       .sort((a, b) => a.label.localeCompare(b.label, locale));
   }, [models, locale]);
 
-  const vehicleCatalogOptions = useMemo(
-    () =>
-      vehicleCatalog
-        .filter((entry) => String(entry.category.id) === categoryId)
-        .map((entry) => ({ value: String(entry.id), label: formatVehicleCatalogLabel(entry) })),
+  // Picking from the catalog goes brand → model → year (→ variant, only
+  // when several catalog entries of that model cover the year), offering
+  // only what the catalog actually has.
+  const categoryEntries = useMemo(
+    () => vehicleCatalog.filter((entry) => String(entry.category.id) === categoryId),
     [vehicleCatalog, categoryId],
   );
+  const pickBrandOptions = useMemo(() => {
+    const byId = new Map<number, string>();
+    for (const entry of categoryEntries) byId.set(entry.brand.id, entry.brand.name);
+    return Array.from(byId, ([id, name]) => ({ value: String(id), label: name })).sort((a, b) =>
+      a.label.localeCompare(b.label, locale),
+    );
+  }, [categoryEntries, locale]);
+  const pickModelOptions = useMemo(() => {
+    const byId = new Map<number, string>();
+    for (const entry of categoryEntries) {
+      if (String(entry.brand.id) === brandId) byId.set(entry.model.id, entry.model.name);
+    }
+    return Array.from(byId, ([id, name]) => ({ value: String(id), label: name })).sort((a, b) =>
+      a.label.localeCompare(b.label, locale),
+    );
+  }, [categoryEntries, brandId, locale]);
+  const modelEntries = useMemo(
+    () =>
+      categoryEntries.filter(
+        (entry) => String(entry.brand.id) === brandId && String(entry.model.id) === modelId,
+      ),
+    [categoryEntries, brandId, modelId],
+  );
+  const pickYearOptions = useMemo(
+    () => catalogYearOptions(modelEntries).map((y) => ({ value: String(y), label: String(y) })),
+    [modelEntries],
+  );
+  const yearEntries = useMemo(
+    () => (pickYear ? modelEntries.filter((entry) => catalogEntryCoversYear(entry, Number(pickYear))) : []),
+    [modelEntries, pickYear],
+  );
+  // The chosen variant if it still fits, else the only entry covering the year.
+  const effectiveCatalogId = yearEntries.some((entry) => String(entry.id) === vehicleCatalogId)
+    ? vehicleCatalogId
+    : yearEntries.length === 1
+      ? String(yearEntries[0].id)
+      : "";
+  const variantOptions = yearEntries.map((entry) => ({
+    value: String(entry.id),
+    label: entry.variant || formatVehicleCatalogLabel(entry),
+  }));
 
   const brandOptions = useMemo(() => {
     const byId = new Map<number, Model["brand"]>();
@@ -186,7 +236,7 @@ export function GarageVehicleFormModal({
 
     if (mode === "pick") {
       const schema = createGarageCatalogPickFormSchema(t);
-      const result = schema.safeParse({ vehicleCatalogId, year: pickYear });
+      const result = schema.safeParse({ vehicleCatalogId: effectiveCatalogId, year: pickYear });
       if (!result.success) {
         setErrors(getFieldErrors(result.error));
         return;
@@ -344,39 +394,72 @@ export function GarageVehicleFormModal({
 
         {mode === "pick" ? (
           <>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="garage-catalog" className="text-sm font-medium">
-                {t("catalogLabel")}
-              </label>
-              <Select
-                id="garage-catalog"
-                options={vehicleCatalogOptions}
-                value={vehicleCatalogId}
-                onChange={setVehicleCatalogId}
-                searchable
-                maxRenderedOptions={LONG_LIST_RENDER_CAP}
-                moreResultsLabel={(count) => tCommon("select.more", { count })}
-                disabled={!categoryId}
-                placeholder={categoryId ? t("catalogPlaceholder") : t("selectCategoryFirst")}
-                searchPlaceholder={tCommon("select.search")}
-                emptyLabel={tCommon("select.empty")}
-              />
-              <FieldError message={errors.vehicleCatalogId} />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="garage-pick-brand" className="text-sm font-medium">
+                  {t("brandLabel")}
+                </label>
+                <Select
+                  id="garage-pick-brand"
+                  options={pickBrandOptions}
+                  value={brandId}
+                  onChange={handleBrandChange}
+                  searchable
+                  disabled={!categoryId}
+                  placeholder={categoryId ? t("brandPlaceholder") : t("selectCategoryFirst")}
+                  searchPlaceholder={tCommon("select.search")}
+                  emptyLabel={tCommon("select.empty")}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="garage-pick-model" className="text-sm font-medium">
+                  {t("modelLabel")}
+                </label>
+                <Select
+                  id="garage-pick-model"
+                  options={pickModelOptions}
+                  value={modelId}
+                  onChange={handleModelChange}
+                  searchable
+                  maxRenderedOptions={LONG_LIST_RENDER_CAP}
+                  moreResultsLabel={(count) => tCommon("select.more", { count })}
+                  disabled={!brandId}
+                  placeholder={brandId ? t("modelPlaceholder") : t("modelSelectBrandFirst")}
+                  searchPlaceholder={tCommon("select.search")}
+                  emptyLabel={tCommon("select.empty")}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="garage-pick-year" className="text-sm font-medium">
+                  {t("yearLabel")}
+                </label>
+                <Select
+                  id="garage-pick-year"
+                  options={pickYearOptions}
+                  value={pickYear}
+                  onChange={setPickYear}
+                  disabled={!modelId}
+                  placeholder={modelId ? t("yearPlaceholder") : t("yearSelectModelFirst")}
+                />
+                <FieldError message={errors.year} />
+              </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="garage-pick-year" className="text-sm font-medium">
-                {t("yearLabel")}
-              </label>
-              <input
-                id="garage-pick-year"
-                type="number"
-                value={pickYear}
-                onChange={(event) => setPickYear(event.target.value)}
-                className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-              />
-              <FieldError message={errors.year} />
-            </div>
+            {yearEntries.length > 1 && (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="garage-pick-variant" className="text-sm font-medium">
+                  {t("variantLabel")}
+                </label>
+                <Select
+                  id="garage-pick-variant"
+                  options={variantOptions}
+                  value={effectiveCatalogId}
+                  onChange={setVehicleCatalogId}
+                  placeholder={t("pickVariantPlaceholder")}
+                />
+              </div>
+            )}
+            <FieldError message={errors.vehicleCatalogId} />
 
             <button
               type="button"
