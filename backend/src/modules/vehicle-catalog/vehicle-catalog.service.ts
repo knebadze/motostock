@@ -576,3 +576,30 @@ type _VehicleCatalogOptionContract = Expect<ResponseMatches<
   Awaited<ReturnType<typeof listVehicleCatalogOptions>>[number],
   z.infer<typeof vehicleCatalogOptionResponseSchema>
 >>;
+
+// The same option list in a compact shape for the storefront's vehicle
+// pickers: each category / brand / model written once, entries as id
+// tuples — instead of repeating category (three languages), brand and model
+// objects on every one of ~3,500 rows. Built from the cached list (an
+// in-memory reshape, no DB work). Expanded back on the client by
+// frontend lib/api/vehicle-catalog.ts's expandVehicleCatalogOptions.
+export async function listVehicleCatalogOptionsCompact() {
+  const options = await listVehicleCatalogOptions();
+  const categories = new Map<number, (typeof options)[number]["category"]>();
+  const brands = new Map<number, (typeof options)[number]["brand"]>();
+  const models = new Map<number, { id: number; name: string; slug: string; brandId: number; categoryId: number }>();
+  const entries: [number, number, string, number | null, number | null][] = [];
+  for (const option of options) {
+    categories.set(option.category.id, option.category);
+    brands.set(option.brand.id, option.brand);
+    models.set(option.model.id, { ...option.model, brandId: option.brand.id, categoryId: option.category.id });
+    // [catalog id, model id, variant, yearFrom, yearTo]
+    entries.push([option.id, option.model.id, option.variant, option.yearFrom, option.yearTo]);
+  }
+  return {
+    categories: [...categories.values()],
+    brands: [...brands.values()],
+    models: [...models.values()],
+    entries,
+  };
+}

@@ -37,6 +37,8 @@ vehicleCatalogRouter.get(
 // Public, like GET / — registered before /:id so the literal "options"
 // segment isn't swallowed by the :id param route.
 vehicleCatalogRouter.get("/options", vehicleCatalogController.listOptions);
+// Public — the same list, compact (the storefront's vehicle pickers).
+vehicleCatalogRouter.get("/options/compact", vehicleCatalogController.listOptionsCompact);
 // Staff only: the admin fitment picker's server-side search (see
 // vehicleCatalogOptionSearchQuerySchema).
 vehicleCatalogRouter.get(
@@ -309,6 +311,30 @@ registry.registerPath({
     200: {
       description: "Matching catalog options",
       content: { "application/json": { schema: z.object({ items: z.array(vehicleCatalogOptionResponseSchema) }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/vehicle-catalog/options/compact",
+  tags: ["VehicleCatalog"],
+  summary: "The picker option list, compact: categories/brands/models once, entries as [id, modelId, variant, yearFrom, yearTo]",
+  responses: {
+    200: {
+      description: "Compact option list",
+      content: {
+        "application/json": {
+          schema: z.object({
+            categories: z.array(z.object({ id: z.int(), name: z.object({ ka: z.string(), en: z.string(), ru: z.string() }), slug: z.string() })),
+            brands: z.array(z.object({ id: z.int(), name: z.string(), slug: z.string() })),
+            models: z.array(
+              z.object({ id: z.int(), name: z.string(), slug: z.string(), brandId: z.int(), categoryId: z.int() }),
+            ),
+            entries: z.array(z.tuple([z.int(), z.int(), z.string(), z.int().nullable(), z.int().nullable()])),
+          }),
+        },
+      },
     },
   },
 });

@@ -116,3 +116,7 @@ export async function searchOptions(req: Request, res: Response) {
   );
   res.status(200).json({ items });
 }
+
+export async function listOptionsCompact(_req: Request, res: Response) {
+  res.status(200).json(await vehicleCatalogService.listVehicleCatalogOptionsCompact());
+}

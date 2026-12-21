@@ -216,11 +216,47 @@ export async function uploadVehicleCatalogImage(
   return data.item;
 }
 
-// Full picker list incl. category (public) — the garage "add vehicle" form
-// loads it when first opened instead of every garage view embedding it.
+// The compact wire shape of the option list (backend
+// listVehicleCatalogOptionsCompact): each category / brand / model once,
+// entries as id tuples. Several times smaller than the full list, and much
+// less JSON for a phone to parse.
+type VehicleCatalogOptionsCompact = {
+  categories: VehicleCatalogOption["category"][];
+  brands: VehicleCatalogOption["brand"][];
+  models: (VehicleCatalogOption["model"] & { brandId: number; categoryId: number })[];
+  // [catalog id, model id, variant, yearFrom, yearTo]
+  entries: [number, number, string, number | null, number | null][];
+};
+
+export function expandVehicleCatalogOptions(data: VehicleCatalogOptionsCompact): VehicleCatalogOption[] {
+  const categoryById = new Map(data.categories.map((category) => [category.id, category]));
+  const brandById = new Map(data.brands.map((brand) => [brand.id, brand]));
+  const modelById = new Map(data.models.map((model) => [model.id, model]));
+  return data.entries.flatMap(([id, modelId, variant, yearFrom, yearTo]) => {
+    const model = modelById.get(modelId);
+    const brand = model ? brandById.get(model.brandId) : undefined;
+    const category = model ? categoryById.get(model.categoryId) : undefined;
+    if (!model || !brand || !category) return [];
+    return [
+      {
+        id,
+        category,
+        brand,
+        model: { id: model.id, name: model.name, slug: model.slug },
+        variant,
+        yearFrom,
+        yearTo,
+      },
+    ];
+  });
+}
+
+// Full picker list incl. category (public) — the header/garage/search
+// pickers load it when first opened instead of any page embedding it.
+// Fetched compact and expanded here, so callers get the same full options.
 export async function listVehicleCatalogOptions(): Promise<VehicleCatalogOption[]> {
-  const { data } = await apiClient.get<{ items: VehicleCatalogOption[] }>("/vehicle-catalog/options");
-  return data.items;
+  const { data } = await apiClient.get<VehicleCatalogOptionsCompact>("/vehicle-catalog/options/compact");
+  return expandVehicleCatalogOptions(data);
 }
 
 // Lean brand/model/year picker list (public) — for a picker opened on demand

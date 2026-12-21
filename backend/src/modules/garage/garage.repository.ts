@@ -1,5 +1,10 @@
 import { prisma } from "../../config/prisma.js";
+import { isUniqueConstraintViolation } from "../../lib/prismaErrors.js";
 import { vehicleCatalogInclude } from "../vehicle-catalog/vehicle-catalog.repository.js";
+
+// The partial unique index (migration 20261221150000) allowing one primary
+// vehicle per user — matched by name in the P2002 error.
+const SINGLE_PRIMARY_INDEX = "userId_primary";
 
 const include = {
   vehicleCatalog: { include: vehicleCatalogInclude },
@@ -72,21 +77,39 @@ export const garageRepository = {
     });
   },
 
-  // Exactly one primary: this one on, every other of the user's off.
-  setPrimary(userId: number, id: number) {
-    return prisma.$transaction([
-      prisma.garageVehicle.updateMany({ where: { userId, isPrimary: true, NOT: { id } }, data: { isPrimary: false } }),
-      prisma.garageVehicle.update({ where: { id }, data: { isPrimary: true } }),
-    ]);
+  // Exactly one primary: this one on, every other of the user's off. The
+  // database allows only one (partial unique index
+  // GarageVehicle_userId_primary_key) — if another request made a different
+  // vehicle primary at the same moment, this one is rejected; it then simply
+  // runs again (now seeing that vehicle) and wins as the later choice.
+  async setPrimary(userId: number, id: number) {
+    const run = () =>
+      prisma.$transaction([
+        prisma.garageVehicle.updateMany({ where: { userId, isPrimary: true, NOT: { id } }, data: { isPrimary: false } }),
+        prisma.garageVehicle.update({ where: { id }, data: { isPrimary: true } }),
+      ]);
+    try {
+      return await run();
+    } catch (error) {
+      if (!isUniqueConstraintViolation(error, SINGLE_PRIMARY_INDEX)) throw error;
+      return run();
+    }
   },
 
   // After the primary was deleted (or none was ever set): the newest
-  // remaining vehicle takes over, so a non-empty garage always has one.
+  // remaining vehicle takes over, so a non-empty garage always has one. If a
+  // concurrent request set a primary in the meantime, the database rejects
+  // this one — fine, the garage has its one primary either way.
   async ensurePrimary(userId: number) {
     const hasPrimary = await prisma.garageVehicle.count({ where: { userId, isPrimary: true } });
     if (hasPrimary > 0) return;
     const newest = await prisma.garageVehicle.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
-    if (newest) await prisma.garageVehicle.update({ where: { id: newest.id }, data: { isPrimary: true } });
+    if (!newest) return;
+    try {
+      await prisma.garageVehicle.update({ where: { id: newest.id }, data: { isPrimary: true } });
+    } catch (error) {
+      if (!isUniqueConstraintViolation(error, SINGLE_PRIMARY_INDEX)) throw error;
+    }
   },
 
   deleteWithPopularityBump(id: number, vehicleCatalogId: number) {
