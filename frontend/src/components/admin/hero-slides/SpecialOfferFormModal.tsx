@@ -9,6 +9,7 @@ import { Toggle } from "@/components/shared/Toggle";
 import { Select } from "@/components/shared/Select";
 import { DateInput } from "@/components/shared/DateInput";
 import { useFileUploadPreview } from "@/components/shared/useFileUploadPreview";
+import { useCategoryScopedBrands } from "@/components/admin/shared/useCategoryScopedBrands";
 import {
   createSpecialOffer,
   updateSpecialOffer,
@@ -268,7 +269,11 @@ export function SpecialOfferFormModal({
       label: `${"— ".repeat(category.depth)}${category.name.ka}`,
     })),
   ];
-  const brandOptions = [{ value: "", label: "ყველა ბრენდი" }, ...productBrands.map((brand) => ({ value: String(brand.id), label: brand.name }))];
+  const brandOptions = useCategoryScopedBrands(productBrands, categoryId, productBrandId);
+  const handleCategoryChange = (value: string) => {
+    setCategoryId(value);
+    setProductBrandId("");
+  };
 
   // Readability against the card background (the text sits on the solid
   // background-color side of the card). A warning, not a block — the
@@ -525,7 +530,7 @@ export function SpecialOfferFormModal({
           )}
           {linkType === "SALE" && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Select id="offer-category" searchable options={categoryOptions} value={categoryId} onChange={setCategoryId} />
+              <Select id="offer-category" searchable options={categoryOptions} value={categoryId} onChange={handleCategoryChange} />
               <Select id="offer-brand" searchable options={brandOptions} value={productBrandId} onChange={setProductBrandId} />
             </div>
           )}

@@ -8,6 +8,7 @@ import { FieldError } from "@/components/shared/FieldError";
 import { FormActions } from "@/components/shared/FormActions";
 import { Toggle } from "@/components/shared/Toggle";
 import { useFileUploadPreview } from "@/components/shared/useFileUploadPreview";
+import { useCategoryScopedBrands } from "@/components/admin/shared/useCategoryScopedBrands";
 import {
   createHeroSlide,
   updateHeroSlide,
@@ -153,10 +154,11 @@ export function HeroSlideFormModal({
       label: `${"— ".repeat(category.depth)}${category.name.ka}`,
     })),
   ];
-  const brandOptions = [
-    { value: "", label: "ყველა ბრენდი" },
-    ...productBrands.map((brand) => ({ value: String(brand.id), label: brand.name })),
-  ];
+  const brandOptions = useCategoryScopedBrands(productBrands, discountCategoryId, discountProductBrandId);
+  const handleDiscountCategoryChange = (value: string) => {
+    setDiscountCategoryId(value);
+    setDiscountProductBrandId("");
+  };
 
   // Which button fields apply: CTA/DISCOUNT always have a button, POSTER
   // only when switched on; the link is typed for CTA and POSTER (DISCOUNT's
@@ -578,7 +580,7 @@ export function HeroSlideFormModal({
                       id="hero-discount-category"
                       options={categoryOptions}
                       value={discountCategoryId}
-                      onChange={setDiscountCategoryId}
+                      onChange={handleDiscountCategoryChange}
                       searchable
                       placeholder="ყველა კატეგორია"
                     />
