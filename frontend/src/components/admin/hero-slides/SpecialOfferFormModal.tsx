@@ -28,6 +28,7 @@ import { uploadFailedMessage } from "@/lib/upload-error";
 import { isSafeLink, UNSAFE_LINK_MESSAGE } from "@/lib/safe-link";
 import { contrastRatio, MIN_CONTRAST_LARGE_TEXT, MIN_CONTRAST_NORMAL_TEXT } from "@/lib/color-contrast";
 import { PromoPreviewButtons } from "@/components/admin/shared/PromoPreviewButtons";
+import { highlightSize, type HighlightSize } from "@/lib/special-offer-text";
 
 type Localized = { ka: string; en: string; ru: string };
 type SelectOption = { value: string; label: string };
@@ -107,6 +108,14 @@ function LocalizedInputs({
   );
 }
 
+// The preview's (smaller) highlight sizes — same steps as the storefront's
+// HIGHLIGHT_CARD_CLASS.
+const PREVIEW_HIGHLIGHT_CLASS: Record<HighlightSize, string> = {
+  large: "text-2xl",
+  medium: "text-xl",
+  small: "text-lg",
+};
+
 // Same look as the storefront card (SpecialOffersSection.tsx), in plain
 // markup — the admin panel has no next-intl/locale routing context.
 function OfferPreview({
@@ -126,19 +135,21 @@ function OfferPreview({
 }) {
   return (
     <div
-      className={`relative flex overflow-hidden rounded-2xl ${wide ? "aspect-6/1" : "aspect-3/1"}`}
+      className={`relative flex rounded-2xl ${wide ? "aspect-6/1" : "aspect-3/1"}`}
       style={{ backgroundColor: colors.backgroundColor }}
     >
-      {imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={imageUrl} alt="" className="absolute inset-0 size-full object-cover object-right" />
-      )}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(to right, ${colors.backgroundColor} 0%, ${colors.backgroundColor} 40%, ${colors.backgroundColor}00 70%)`,
-        }}
-      />
+      <div className="absolute inset-0 overflow-hidden rounded-2xl">
+        {imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imageUrl} alt="" className="absolute inset-0 size-full object-cover object-right" />
+        )}
+        <div
+          className="absolute inset-0"
+          style={{
+            background: `linear-gradient(to right, ${colors.backgroundColor} 0%, ${colors.backgroundColor} 40%, ${colors.backgroundColor}00 70%)`,
+          }}
+        />
+      </div>
       <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white">
         მთავრდება …
       </span>
@@ -147,7 +158,10 @@ function OfferPreview({
           {title || "სათაური"}
         </p>
         {highlight && (
-          <p className="text-2xl font-black leading-tight" style={{ color: colors.highlightColor }}>
+          <p
+            className={`font-black leading-tight ${PREVIEW_HIGHLIGHT_CLASS[highlightSize(highlight)]}`}
+            style={{ color: colors.highlightColor }}
+          >
             {highlight}
           </p>
         )}
