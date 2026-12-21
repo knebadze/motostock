@@ -5,7 +5,7 @@ import { unstable_cache } from "next/cache";
 import { PUBLIC_STATIC_CACHE_SECONDS, fetchFromServer, fetchPublicCacheable, withPublicFallback, withUnavailableError } from "./core";
 import type { Category } from "../categories";
 import type { HeroSlide } from "../hero-slides";
-import type { Collection, PublicCollection } from "../collections";
+import type { Collection, CollectionCard, PublicCollection } from "../collections";
 import type { SpecialOffer } from "../special-offers";
 import type { TeamMember } from "../team-members";
 import type { PublicBank } from "../banks";
@@ -368,6 +368,16 @@ export const getPublicCollectionFromServer = cache(
     );
   },
 );
+
+// The homepage NEEDS section's cards — the live ones among `ids`, in order.
+export const getCollectionCardsFromServer = cache(async (ids: number[]): Promise<CollectionCard[]> => {
+  if (ids.length === 0) return [];
+  return fetchFromServer<{ items: CollectionCard[] }, CollectionCard[]>("/collections/public/cards", {
+    params: { ids: ids.join(",") },
+    fallback: [],
+    extract: (data) => data.items,
+  });
+});
 
 export const getCollectionSitemapEntriesFromServer = cache(
   async (): Promise<{ slug: string; updatedAt: string }[]> => {

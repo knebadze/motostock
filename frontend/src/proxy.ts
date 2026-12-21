@@ -131,7 +131,9 @@ function buildCspHeader(nonce: string): string {
     `connect-src 'self' ${apiOrigin}${gaConnectSrc}${sentryConnectSrc}`,
     // The contact page's embedded store-location map (app/[locale]/(guest)/
     // contact/page.tsx).
-    `frame-src https://www.google.com`,
+    // Google Maps (contact page) and privacy-enhanced YouTube embeds
+    // (collection pages' video pop-up — YouTubeVideoButton).
+    `frame-src https://www.google.com https://www.youtube-nocookie.com`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,

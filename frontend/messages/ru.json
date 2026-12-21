@@ -129,7 +129,8 @@
   },
   "Collections": {
     "productsHeading": "Товары коллекции",
-    "availableUntil": "Действует до {date}"
+    "availableUntil": "Действует до {date}",
+    "watchVideo": "Смотреть видео"
   },
   "Shop": {
     "filtersHeading": "Фильтры",

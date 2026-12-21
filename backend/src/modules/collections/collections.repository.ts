@@ -23,6 +23,7 @@ type CollectionScalarData = {
   startDate?: Date | null;
   endDate?: Date | null;
   newSince?: Date | null;
+  youtubeVideoId?: string | null;
   isActive?: boolean;
 };
 

@@ -36,6 +36,7 @@ function toResponse(row: CollectionRow) {
         : null,
     imageUrl: row.imageUrl,
     mobileImageUrl: row.mobileImageUrl,
+    youtubeUrl: row.youtubeVideoId ? `https://www.youtube.com/watch?v=${row.youtubeVideoId}` : null,
     startDate: row.startDate ? toTbilisiDateOnly(row.startDate) : null,
     endDate: row.endDate ? toTbilisiDateOnly(row.endDate) : null,
     newSince: row.newSince ? toTbilisiDateOnly(row.newSince) : null,
@@ -119,9 +120,58 @@ function assertDateOrder(startDate: string | null | undefined, endDate: string |
   }
 }
 
-// "sitemap" would be shadowed by GET /collections/public/sitemap.
+// "sitemap" / "cards" would be shadowed by GET /collections/public/sitemap|cards.
 function assertSlugAllowed(slug: string | undefined) {
-  if (slug === "sitemap") throw new ApiError(409, "ეს slug დაცულია სისტემისთვის, აირჩიეთ სხვა");
+  if (slug === "sitemap" || slug === "cards") throw new ApiError(409, "ეს slug დაცულია სისტემისთვის, აირჩიეთ სხვა");
+}
+
+// The 11-character video id from a pasted YouTube link (watch?v=, youtu.be/,
+// /shorts/, /embed/, /live/) or a bare id; "" / null = no video. Anything
+// else is rejected, so the page only ever embeds a real YouTube id.
+export function parseYoutubeVideoId(url: string | null | undefined): string | null {
+  const value = url?.trim();
+  if (!value) return null;
+  if (/^[A-Za-z0-9_-]{11}$/.test(value)) return value;
+  let parsed: URL;
+  try {
+    parsed = new URL(value.startsWith("http") ? value : `https://${value}`);
+  } catch {
+    throw new ApiError(400, "YouTube-ის ბმული არასწორია");
+  }
+  const host = parsed.hostname.replace(/^(www\.|m\.|music\.)/, "");
+  let id: string | null = null;
+  if (host === "youtu.be") id = parsed.pathname.slice(1).split("/")[0] ?? null;
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    id =
+      parsed.searchParams.get("v") ??
+      parsed.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/)?.[1] ??
+      null;
+  }
+  if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) throw new ApiError(400, "YouTube-ის ბმული არასწორია");
+  return id;
+}
+
+// The homepage NEEDS section's cards: the given collections that are live
+// right now, in the given order (unknown / not-live ids just drop out).
+export async function listCollectionCards(ids: number[]) {
+  const rows = await prisma.collection.findMany({
+    where: { id: { in: ids }, isActive: true },
+    select: { id: true, slug: true, nameKa: true, nameEn: true, nameRu: true, imageUrl: true, mobileImageUrl: true, isActive: true, startDate: true, endDate: true },
+  });
+  const byId = new Map(rows.filter((row) => isCollectionLive(row)).map((row) => [row.id, row]));
+  return ids.flatMap((id) => {
+    const row = byId.get(id);
+    if (!row) return [];
+    return [
+      {
+        id: row.id,
+        slug: row.slug,
+        name: { ka: row.nameKa, en: row.nameEn, ru: row.nameRu },
+        imageUrl: row.imageUrl,
+        mobileImageUrl: row.mobileImageUrl,
+      },
+    ];
+  });
 }
 
 const dedupe = (ids: number[] | undefined) => (ids === undefined ? undefined : [...new Set(ids)]);
@@ -156,6 +206,7 @@ export async function getPublicCollection(slug: string) {
           : null,
       imageUrl: row.imageUrl,
       mobileImageUrl: row.mobileImageUrl,
+      youtubeVideoId: row.youtubeVideoId,
       endDate: row.endDate ? toTbilisiDateOnly(row.endDate) : null,
     },
   };
@@ -189,6 +240,7 @@ export async function createCollection(input: CreateCollectionInput) {
         startDate: input.startDate ? startOfDayTbilisi(input.startDate) : null,
         endDate: input.endDate ? endOfDayTbilisi(input.endDate) : null,
         newSince: input.newSince ? startOfDayTbilisi(input.newSince) : null,
+        youtubeVideoId: parseYoutubeVideoId(input.youtubeUrl),
         isActive: input.isActive ?? true,
         categoryIds: dedupe(input.categoryIds) ?? [],
         brandIds: dedupe(input.brandIds) ?? [],
@@ -233,6 +285,7 @@ export async function updateCollection(id: number, input: UpdateCollectionInput)
         ...(input.newSince !== undefined
           ? { newSince: input.newSince ? startOfDayTbilisi(input.newSince) : null }
           : {}),
+        ...(input.youtubeUrl !== undefined ? { youtubeVideoId: parseYoutubeVideoId(input.youtubeUrl) } : {}),
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
         categoryIds: dedupe(input.categoryIds),
         brandIds: dedupe(input.brandIds),

@@ -16,6 +16,7 @@ export const homepageSectionTypeSchema = z.enum([
   "RECENTLY_VIEWED",
   "SEASONAL_PRODUCTS",
   "SPECIAL_OFFERS",
+  "NEEDS",
 ]);
 export type HomepageSectionTypeInput = z.infer<typeof homepageSectionTypeSchema>;
 
@@ -49,6 +50,8 @@ export const updateHomepageSectionSchema = registry.register(
     // Only meaningful for CATEGORIES — the categories to show (any depth),
     // in order; [] = the top-level categories.
     categoryIds: z.array(z.int().positive()).max(50).optional(),
+    // Only meaningful for NEEDS — the collections shown as cards, in order.
+    collectionIds: z.array(z.int().positive()).max(30).optional(),
   }),
 );
 export type UpdateHomepageSectionInput = z.infer<typeof updateHomepageSectionSchema>;
@@ -65,6 +68,7 @@ export const homepageSectionResponseSchema = registry.register(
     productItemCount: z.int().nullable().openapi({ example: 5 }),
     vehicleItemCount: z.int().nullable().openapi({ example: 5 }),
     categoryIds: z.array(z.int()),
+    collectionIds: z.array(z.int()),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   }),

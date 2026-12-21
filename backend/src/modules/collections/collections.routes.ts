@@ -9,6 +9,8 @@ import { errorResponseSchema } from "../../docs/schemas.js";
 import { ROLES } from "../../lib/roles.js";
 import * as collectionsController from "./collections.controller.js";
 import {
+  collectionCardResponseSchema,
+  collectionCardsQuerySchema,
   collectionIdParamSchema,
   collectionResponseSchema,
   collectionRulesSchema,
@@ -23,6 +25,8 @@ export const collectionsRouter = Router();
 // Public — the storefront sitemap and /collections/{slug} page. Before the
 // admin gate.
 collectionsRouter.get("/public/sitemap", collectionsController.sitemap);
+// Public — the homepage "შეარჩიე საჭიროების მიხედვით" cards. Before /public/:slug.
+collectionsRouter.get("/public/cards", validate(collectionCardsQuerySchema, "query"), collectionsController.cards);
 collectionsRouter.get(
   "/public/:slug",
   validate(collectionSlugParamSchema, "params"),
@@ -171,4 +175,18 @@ registry.registerPath({
   security,
   request: { params: collectionIdParamSchema },
   responses: { 204: { description: "Deleted" }, 404: notFound },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/collections/public/cards",
+  tags: ["Collections"],
+  summary: "The live collections among the given ids, in that order — the homepage NEEDS section's cards, public",
+  request: { query: z.object({ ids: z.string().openapi({ example: "3,1,7" }) }) },
+  responses: {
+    200: {
+      description: "Cards",
+      content: { "application/json": { schema: z.object({ items: z.array(collectionCardResponseSchema) }) } },
+    },
+  },
 });

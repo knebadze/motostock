@@ -57,3 +57,8 @@ export async function remove(req: Request<{ id: string }>, res: Response) {
   await collectionsService.deleteCollection(Number(req.params.id));
   res.status(204).send();
 }
+
+export async function cards(req: Request, res: Response) {
+  const { ids } = req.query as unknown as { ids: number[] };
+  res.status(200).json({ items: await collectionsService.listCollectionCards(ids) });
+}

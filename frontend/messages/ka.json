@@ -129,7 +129,8 @@
   },
   "Collections": {
     "productsHeading": "კოლექციის პროდუქტები",
-    "availableUntil": "მოქმედებს {date}-მდე"
+    "availableUntil": "მოქმედებს {date}-მდე",
+    "watchVideo": "ვიდეოს ნახვა"
   },
   "Shop": {
     "filtersHeading": "ფილტრი",

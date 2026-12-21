@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Toggle } from "@/components/shared/Toggle";
 import { Select } from "@/components/shared/Select";
 import type { Category } from "@/lib/api/categories";
+import type { Collection } from "@/lib/api/collections";
 import { useOptimisticToggle } from "@/components/shared/useOptimisticToggle";
 import {
   moveHomepageSection,
@@ -27,6 +28,7 @@ const TYPE_LABELS: Record<HomepageSection["type"], string> = {
   RECENTLY_VIEWED: "ბოლოს ნანახი",
   SEASONAL_PRODUCTS: "სეზონური პროდუქტები (ავტომატური: აპრ–სექ ზაფხულის, ოქტ–მარ ზამთრის)",
   SPECIAL_OFFERS: "სპეციალური შეთავაზებები (ბანერები — მართვა „სპეციალური შეთავაზებების“ ჩანართში)",
+  NEEDS: "შეარჩიე საჭიროების მიხედვით (კოლექციების ბარათები)",
 };
 
 const MIXED_TYPES: HomepageSection["type"][] = ["DISCOUNTED_MIXED", "POPULAR_MIXED", "FEATURED_MIXED"];
@@ -123,6 +125,85 @@ function CategoryPicker({
   );
 }
 
+// NEEDS section: which collections the homepage shows as cards, in order.
+// A card shows only while its collection is live (active, within its dates).
+function CollectionPicker({
+  collections,
+  value,
+  onChange,
+}: {
+  collections: Collection[];
+  value: number[];
+  onChange: (value: number[]) => void;
+}) {
+  const nameById = new Map(collections.map((collection) => [collection.id, collection.name.ka]));
+  const liveById = new Map(collections.map((collection) => [collection.id, collection.isLive]));
+  const options = collections
+    .filter((collection) => !value.includes(collection.id))
+    .map((collection) => ({
+      value: String(collection.id),
+      label: collection.isLive ? collection.name.ka : `${collection.name.ka} (არ ჩანს)`,
+    }));
+  const move = (index: number, direction: -1 | 1) => {
+    const next = [...value];
+    [next[index], next[index + direction]] = [next[index + direction], next[index]];
+    onChange(next);
+  };
+  const iconButton =
+    "flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30";
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+      <p className="text-sm font-medium">გამოსაჩენი კოლექციები</p>
+      <p className="text-xs text-muted-foreground">
+        თითო კოლექცია მთავარ გვერდზე ბარათად გამოჩნდება (კოლექციის სურათი და სახელი) და გაიხსნება მის
+        გვერდზე. კოლექციები იქმნება „კოლექციების“ გვერდზე. ბარათი ჩანს მხოლოდ მაშინ, როცა კოლექცია აქტიურია.
+      </p>
+      {value.length > 0 && (
+        <ol className="flex flex-col gap-1">
+          {value.map((id, index) => (
+            <li key={id} className="flex items-center gap-2 rounded-md bg-muted px-2 py-1 text-sm">
+              <span className="w-5 text-xs text-muted-foreground">{index + 1}.</span>
+              <span className="min-w-0 flex-1 truncate">
+                {nameById.get(id) ?? `#${id} (წაშლილია)`}
+                {nameById.has(id) && !liveById.get(id) && <span className="text-xs text-muted-foreground"> — არ ჩანს</span>}
+              </span>
+              <button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label="ზემოთ" className={iconButton}>
+                ▲
+              </button>
+              <button
+                type="button"
+                onClick={() => move(index, 1)}
+                disabled={index === value.length - 1}
+                aria-label="ქვემოთ"
+                className={iconButton}
+              >
+                ▼
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange(value.filter((item) => item !== id))}
+                aria-label="ამოღება"
+                className={iconButton}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <Select
+        searchable
+        options={options}
+        value=""
+        onChange={(picked) => picked && onChange([...value, Number(picked)])}
+        placeholder="+ კოლექციის დამატება"
+        ariaLabel="კოლექციის დამატება"
+      />
+    </div>
+  );
+}
+
 function SectionRow({
   section,
   isFirst,
@@ -131,8 +212,10 @@ function SectionRow({
   onToggleActive,
   onSaved,
   categories,
+  collections,
 }: {
   categories: Category[];
+  collections: Collection[];
   section: HomepageSection;
   isFirst: boolean;
   isLast: boolean;
@@ -154,10 +237,13 @@ function SectionRow({
   );
   const isCategories = section.type === "CATEGORIES";
   const [categoryIds, setCategoryIds] = useState<number[]>(section.categoryIds);
+  const isNeeds = section.type === "NEEDS";
+  const [collectionIds, setCollectionIds] = useState<number[]>(section.collectionIds);
   const [saving, setSaving] = useState(false);
 
   const dirty =
     (isCategories && categoryIds.join(",") !== section.categoryIds.join(",")) ||
+    (isNeeds && collectionIds.join(",") !== section.collectionIds.join(",")) ||
     titleKa !== section.title.ka ||
     titleEn !== section.title.en ||
     titleRu !== section.title.ru ||
@@ -204,6 +290,7 @@ function SectionRow({
           title,
           itemCount: count,
           ...(isCategories ? { categoryIds } : {}),
+          ...(isNeeds ? { collectionIds } : {}),
         });
       }
       onSaved(updated);
@@ -298,6 +385,7 @@ function SectionRow({
       </div>
 
       {isCategories && <CategoryPicker categories={categories} value={categoryIds} onChange={setCategoryIds} />}
+      {isNeeds && <CollectionPicker collections={collections} value={collectionIds} onChange={setCollectionIds} />}
 
       <div className="flex items-end gap-3">
         {isMixed ? (
@@ -356,9 +444,11 @@ function SectionRow({
 export function HomepageSectionsManager({
   initialSections,
   categories,
+  collections,
 }: {
   initialSections: HomepageSection[];
   categories: Category[];
+  collections: Collection[];
 }) {
   const [sections, setSections] = useState(
     [...initialSections].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -429,6 +519,7 @@ export function HomepageSectionsManager({
             onToggleActive={(isActive) => handleToggleActive(section, isActive)}
             onSaved={updateOne}
             categories={categories}
+            collections={collections}
           />
         ))}
       </div>

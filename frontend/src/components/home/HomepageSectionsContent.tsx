@@ -12,6 +12,7 @@ import {
   getCompatibleProductsPageFromServer,
   type GarageContext,
   getPublicSpecialOffersFromServer,
+  getCollectionCardsFromServer,
 } from "@/lib/api/server";
 import type { Category } from "@/lib/api/categories";
 import type { HomepageSection } from "@/lib/api/homepage-sections";
@@ -22,6 +23,7 @@ import { CategoriesSection } from "@/components/home/CategoriesSection";
 import { GarageSection } from "@/components/garage/GarageSection";
 import { SpecialOffersSection } from "@/components/home/SpecialOffersSection";
 import { RecentlyViewedSection } from "@/components/home/RecentlyViewedSection";
+import { NeedsSection } from "@/components/home/NeedsSection";
 
 type Locale = "ka" | "en" | "ru";
 
@@ -151,6 +153,14 @@ export async function HomepageSectionContent({
     case "RECENTLY_VIEWED":
       return (
         <RecentlyViewedSection title={title} products={await getRecentlyViewedFromServer(section.itemCount)} />
+      );
+    case "NEEDS":
+      return (
+        <NeedsSection
+          title={title}
+          cards={await getCollectionCardsFromServer(section.collectionIds)}
+          locale={localeKey}
+        />
       );
   }
 }

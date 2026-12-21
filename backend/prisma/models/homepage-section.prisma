@@ -32,6 +32,9 @@ enum HomepageSectionType {
   // Admin-made, time-limited promo banners (SpecialOffer rows), two per
   // row — not products. itemCount caps how many are shown.
   SPECIAL_OFFERS
+  // "შეარჩიე საჭიროების მიხედვით": cards of the admin-picked collections
+  // (collectionIds below), each opening its collection page.
+  NEEDS
 
   @@schema("dbo")
 }
@@ -65,6 +68,8 @@ model HomepageSection {
   // order. Empty = the top-level categories, as before. Plain ids, no FK —
   // a deleted category just drops out when the list is read.
   categoryIds      Int[]               @default([])
+  // NEEDS only — the collections shown as cards, in order.
+  collectionIds    Int[]               @default([])
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 

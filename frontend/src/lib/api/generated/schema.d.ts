@@ -11970,6 +11970,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collections/public/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The live collections among the given ids, in that order — the homepage NEEDS section's cards, public */
+        get: {
+            parameters: {
+                query: {
+                    ids: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cards */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["CollectionCard"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/special-offers/public": {
         parameters: {
             query?: never;
@@ -21183,6 +21223,7 @@ export interface components {
                 en: string;
                 ru: string;
             } | null;
+            youtubeUrl?: string | null;
             /** Format: date */
             startDate?: string | null;
             /** Format: date */
@@ -21214,6 +21255,7 @@ export interface components {
                 en: string;
                 ru: string;
             } | null;
+            youtubeUrl?: string | null;
             /** Format: date */
             startDate?: string | null;
             /** Format: date */
@@ -21235,6 +21277,7 @@ export interface components {
             } | null;
             imageUrl: string | null;
             mobileImageUrl: string | null;
+            youtubeUrl: string | null;
             /** Format: date */
             startDate: string | null;
             /** Format: date */
@@ -21269,8 +21312,20 @@ export interface components {
             } | null;
             imageUrl: string | null;
             mobileImageUrl: string | null;
+            youtubeVideoId: string | null;
             /** Format: date */
             endDate: string | null;
+        };
+        CollectionCard: {
+            id: number;
+            slug: string;
+            name: {
+                ka: string;
+                en: string;
+                ru: string;
+            };
+            imageUrl: string | null;
+            mobileImageUrl: string | null;
         };
         CreateSpecialOfferInput: {
             /**
@@ -21444,12 +21499,13 @@ export interface components {
             productItemCount?: number;
             vehicleItemCount?: number;
             categoryIds?: number[];
+            collectionIds?: number[];
         };
         HomepageSection: {
             /** @example 1 */
             id: number;
             /** @enum {string} */
-            type: "DISCOUNTED_PRODUCTS" | "POPULAR_PRODUCTS" | "DISCOUNTED_VEHICLES" | "POPULAR_VEHICLES" | "DISCOUNTED_MIXED" | "POPULAR_MIXED" | "FEATURED_MIXED" | "CATEGORIES" | "POPULAR_FOR_VEHICLE" | "RECOMMENDED_FOR_YOU" | "RECENTLY_VIEWED" | "SEASONAL_PRODUCTS" | "SPECIAL_OFFERS";
+            type: "DISCOUNTED_PRODUCTS" | "POPULAR_PRODUCTS" | "DISCOUNTED_VEHICLES" | "POPULAR_VEHICLES" | "DISCOUNTED_MIXED" | "POPULAR_MIXED" | "FEATURED_MIXED" | "CATEGORIES" | "POPULAR_FOR_VEHICLE" | "RECOMMENDED_FOR_YOU" | "RECENTLY_VIEWED" | "SEASONAL_PRODUCTS" | "SPECIAL_OFFERS" | "NEEDS";
             title: {
                 ka: string;
                 en: string;
@@ -21464,6 +21520,7 @@ export interface components {
             /** @example 5 */
             vehicleItemCount: number | null;
             categoryIds: number[];
+            collectionIds: number[];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

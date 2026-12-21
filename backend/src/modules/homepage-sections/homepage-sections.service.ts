@@ -17,6 +17,7 @@ type HomepageSectionRow = {
   productItemCount: number | null;
   vehicleItemCount: number | null;
   categoryIds: number[];
+  collectionIds: number[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -113,6 +114,12 @@ const DEFAULTS: Record<
     titleRu: "Специальные предложения",
     sortOrder: 12,
   },
+  NEEDS: {
+    titleKa: "შეარჩიე საჭიროების მიხედვით",
+    titleEn: "Shop by need",
+    titleRu: "Подбор по потребностям",
+    sortOrder: 13,
+  },
 };
 
 const MIXED_TYPES: HomepageSectionType[] = ["DISCOUNTED_MIXED", "POPULAR_MIXED", "FEATURED_MIXED"];
@@ -133,6 +140,7 @@ function toResponse(row: HomepageSectionRow) {
     productItemCount: row.productItemCount,
     vehicleItemCount: row.vehicleItemCount,
     categoryIds: row.categoryIds,
+    collectionIds: row.collectionIds,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -247,6 +255,18 @@ export async function updateHomepageSection(id: number, input: UpdateHomepageSec
     }
   }
 
+  let collectionIds: number[] | undefined;
+  if (input.collectionIds !== undefined) {
+    if (existing.type !== "NEEDS") {
+      throw new ApiError(400, "კოლექციების არჩევა მხოლოდ „საჭიროებების“ სექციისთვისაა");
+    }
+    collectionIds = [...new Set(input.collectionIds)];
+    const found = await prisma.collection.count({ where: { id: { in: collectionIds } } });
+    if (found !== collectionIds.length) {
+      throw new ApiError(400, "მითითებული კოლექცია არ არსებობს");
+    }
+  }
+
   const row = await homepageSectionsRepository.update(id, {
     ...(input.title !== undefined
       ? { titleKa: input.title.ka, titleEn: input.title.en, titleRu: input.title.ru }
@@ -257,6 +277,7 @@ export async function updateHomepageSection(id: number, input: UpdateHomepageSec
     ...(input.productItemCount !== undefined ? { productItemCount: input.productItemCount } : {}),
     ...(input.vehicleItemCount !== undefined ? { vehicleItemCount: input.vehicleItemCount } : {}),
     ...(categoryIds !== undefined ? { categoryIds } : {}),
+    ...(collectionIds !== undefined ? { collectionIds } : {}),
   });
   return toResponse(row);
 }

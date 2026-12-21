@@ -15,6 +15,8 @@ import { buildCanonicalUrl, getAlternateLanguages } from "@/lib/seo";
 import { buildSocialMetadata } from "@/lib/share-metadata";
 import { formatDate } from "@/lib/format";
 import { siteConfig } from "@/config/site";
+import { Breadcrumb } from "@/components/shop/Breadcrumb";
+import { YouTubeVideoButton } from "@/components/shared/YouTubeVideoButton";
 
 type Locale = "ka" | "en" | "ru";
 type PageParams = { locale: Locale; slug: string };
@@ -66,6 +68,9 @@ export default async function CollectionPage({ params }: { params: Promise<PageP
   return (
     <>
       <section className="mx-auto max-w-site px-4 pt-6 sm:px-6 lg:px-8">
+        <div className="mb-4">
+          <Breadcrumb chain={[]} currentLabel={collection.name[locale]} align="start" />
+        </div>
         <div
           className={`relative flex flex-col justify-end overflow-hidden rounded-2xl ${
             hasImage ? "aspect-4/3 sm:aspect-3/1" : "bg-muted"
@@ -83,6 +88,16 @@ export default async function CollectionPage({ params }: { params: Promise<PageP
               <p className={`max-w-2xl text-sm sm:text-base ${hasImage ? "text-white/90" : "text-muted-foreground"}`}>
                 {collection.description[locale]}
               </p>
+            )}
+            {collection.youtubeVideoId && (
+              <div className="mt-2">
+                <YouTubeVideoButton
+                  videoId={collection.youtubeVideoId}
+                  label={t("watchVideo")}
+                  title={collection.name[locale]}
+                  variant={hasImage ? "light" : "dark"}
+                />
+              </div>
             )}
             {collection.endDate && (
               <p className={`text-xs font-semibold ${hasImage ? "text-white/80" : "text-muted-foreground"}`}>

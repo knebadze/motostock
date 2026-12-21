@@ -63,7 +63,7 @@ export function HeroSlidesTabs({
             {
               key: "sections",
               label: "გვერდის სექციები",
-              content: <HomepageSectionsManager initialSections={sections} categories={categories} />,
+              content: <HomepageSectionsManager initialSections={sections} categories={categories} collections={collections} />,
             },
           ]}
         />

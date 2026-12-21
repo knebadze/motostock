@@ -62,6 +62,7 @@ export function CollectionFormModal({
   const [startDate, setStartDate] = useState(collection?.startDate ?? "");
   const [endDate, setEndDate] = useState(collection?.endDate ?? "");
   const [newSince, setNewSince] = useState(collection?.newSince ?? "");
+  const [youtubeUrl, setYoutubeUrl] = useState(collection?.youtubeUrl ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>((collection?.categoryIds ?? []).map(String));
   const [brandIds, setBrandIds] = useState<string[]>((collection?.brandIds ?? []).map(String));
   const [products, setProducts] = useState<PickedProduct[]>(collection?.products ?? []);
@@ -154,6 +155,7 @@ export function CollectionFormModal({
         startDate: startDate || null,
         endDate: endDate || null,
         newSince: newSince || null,
+        youtubeUrl: youtubeUrl.trim() || null,
         isActive,
         categoryIds: categoryIds.map(Number),
         brandIds: brandIds.map(Number),
@@ -233,6 +235,23 @@ export function CollectionFormModal({
           ))}
         </div>
         <FieldError message={errors.description} />
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="collection-youtube" className="text-sm font-medium">
+            ვიდეო (YouTube-ის ბმული)
+          </label>
+          <input
+            id="collection-youtube"
+            value={youtubeUrl}
+            onChange={(event) => setYoutubeUrl(event.target.value)}
+            placeholder="https://www.youtube.com/watch?v=…"
+            maxLength={300}
+            className={inputClassName}
+          />
+          <p className="text-xs text-muted-foreground">
+            არასავალდებულო. გვერდის ბანერზე გამოჩნდება „ვიდეოს ნახვის“ ღილაკი, რომელიც ვიდეოს pop-up-ში გახსნის.
+          </p>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">

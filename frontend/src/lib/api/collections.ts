@@ -7,6 +7,7 @@ type Schemas = components["schemas"];
 
 export type Collection = Schemas["Collection"];
 export type PublicCollection = Schemas["PublicCollection"];
+export type CollectionCard = Schemas["CollectionCard"];
 export type CollectionInput = Schemas["CreateCollectionInput"];
 export type CollectionRulesInput = Schemas["CollectionRulesInput"];
 

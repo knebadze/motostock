@@ -129,7 +129,8 @@
   },
   "Collections": {
     "productsHeading": "Products in this collection",
-    "availableUntil": "Available until {date}"
+    "availableUntil": "Available until {date}",
+    "watchVideo": "Watch the video"
   },
   "Shop": {
     "filtersHeading": "Filters",

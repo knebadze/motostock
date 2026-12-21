@@ -27,6 +27,9 @@ model Collection {
   // split as HeroSlide.imageUrl/mobileImageUrl.
   imageUrl       String?
   mobileImageUrl String?
+  // The page's "watch the video" button (YouTube, opened in a pop-up): the
+  // video id, parsed from the link the admin pasted.
+  youtubeVideoId String?  @db.VarChar(11)
   startDate      DateTime?
   endDate        DateTime?
   // Rule: only products created on/after this moment ("new collection").

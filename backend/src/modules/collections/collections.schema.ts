@@ -47,6 +47,9 @@ export const createCollectionSchema = registry.register(
       example: { ka: "Alpinestars-ის ახალი კოლექცია", en: "New Alpinestars collection", ru: "Новая коллекция Alpinestars" },
     }),
     description: localizedDescriptionField.nullable().optional(),
+    // A YouTube link for the page's video button (watch / youtu.be /
+    // shorts / embed); null or "" = no video.
+    youtubeUrl: z.string().trim().max(300).nullable().optional(),
     // Tbilisi calendar dates, both optional (open-ended either way).
     startDate: z.iso.date().nullable().optional(),
     endDate: z.iso.date().nullable().optional(),
@@ -75,6 +78,7 @@ export const collectionResponseSchema = registry.register(
     description: localizedStringSchema.nullable(),
     imageUrl: z.string().nullable(),
     mobileImageUrl: z.string().nullable(),
+    youtubeUrl: z.string().nullable(),
     startDate: z.iso.date().nullable(),
     endDate: z.iso.date().nullable(),
     newSince: z.iso.date().nullable(),
@@ -101,6 +105,27 @@ export const publicCollectionResponseSchema = registry.register(
     description: localizedStringSchema.nullable(),
     imageUrl: z.string().nullable(),
     mobileImageUrl: z.string().nullable(),
+    // For the page's video pop-up (an embed of this id); null = no video.
+    youtubeVideoId: z.string().nullable(),
     endDate: z.iso.date().nullable(),
+  }),
+);
+
+// GET /collections/public/cards?ids=… — the homepage NEEDS section's cards.
+export const collectionCardsQuerySchema = z.object({
+  ids: z
+    .string()
+    .transform((value) => [...new Set(value.split(",").map(Number))])
+    .pipe(z.array(z.int().positive()).min(1).max(30)),
+});
+
+export const collectionCardResponseSchema = registry.register(
+  "CollectionCard",
+  z.object({
+    id: z.int(),
+    slug: z.string(),
+    name: localizedStringSchema,
+    imageUrl: z.string().nullable(),
+    mobileImageUrl: z.string().nullable(),
   }),
 );
