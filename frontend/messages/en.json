@@ -1120,5 +1120,16 @@
     "sentTitle": "Request sent!",
     "sentText": "We'll call you shortly to agree the price and time.",
     "sendAnother": "Send another request"
+  },
+  "Drive": {
+    "metaTitle": "Drive — coffee and waiting lounge — {siteName}",
+    "metaDescription": "While we look after your vehicle, relax with a cup of coffee in the {siteName} Drive lounge.",
+    "heroTitle": "Drive",
+    "heroSubtitle": "While we look after your vehicle, relax with a cup of coffee.",
+    "menuButton": "View menu",
+    "menuHeading": "Menu",
+    "menuEmpty": "The menu is coming soon.",
+    "spaceHeading": "Our space",
+    "galleryImageAlt": "Drive lounge {number}"
   }
 }

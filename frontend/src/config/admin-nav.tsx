@@ -193,6 +193,7 @@ export const adminNav: AdminNavSection[] = [
     items: [
       { label: "კომპანიის ინფორმაცია", href: "/admin/company-info", icon: companyInfoIcon },
       { label: "გუნდი", href: "/admin/team-members", icon: teamIcon },
+      { label: "Drive — მენიუ", href: "/admin/drive-menu", icon: faqIcon },
       { label: "წესები და პირობები", href: "/admin/terms", icon: termsIcon },
       { label: "კონფიდენციალობის პოლიტიკა", href: "/admin/privacy-policy", icon: privacyPolicyIcon },
       { label: "მიწოდება და დაბრუნება", href: "/admin/shipping-policy", icon: privacyPolicyIcon },

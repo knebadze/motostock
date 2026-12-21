@@ -1120,5 +1120,16 @@
     "sentTitle": "მოთხოვნა გაიგზავნა!",
     "sentText": "მალე დაგიკავშირდებით ფასისა და დროის შესათანხმებლად.",
     "sendAnother": "კიდევ ერთი მოთხოვნა"
+  },
+  "Drive": {
+    "metaTitle": "Drive — ყავა და მოსაცდელი სივრცე — {siteName}",
+    "metaDescription": "სანამ შენს ტრანსპორტს ვუვლით, დაისვენე {siteName}-ის Drive სივრცეში ფინჯან ყავასთან ერთად.",
+    "heroTitle": "Drive",
+    "heroSubtitle": "სანამ შენს ტრანსპორტს ვუვლით, დაისვენე ფინჯან ყავასთან ერთად.",
+    "menuButton": "მენიუს ნახვა",
+    "menuHeading": "მენიუ",
+    "menuEmpty": "მენიუ მალე დაემატება.",
+    "spaceHeading": "ჩვენი სივრცე",
+    "galleryImageAlt": "Drive სივრცე {number}"
   }
 }

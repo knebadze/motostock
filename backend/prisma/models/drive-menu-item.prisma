@@ -1,0 +1,18 @@
+// The Drive café's menu (the public /drive page): admin-managed items with
+// a price and a photo, in the admin's order — same image + order + active
+// shape as TeamMember.
+model DriveMenuItem {
+  id        Int      @id @default(autoincrement())
+  nameKa    String
+  nameEn    String
+  nameRu    String
+  price     Decimal  @db.Decimal(10, 2)
+  imageUrl  String?
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@schema("dbo")
+}

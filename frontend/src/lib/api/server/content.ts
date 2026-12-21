@@ -1,4 +1,5 @@
 import "server-only";
+import type { DriveMenuItem } from "../drive-menu";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { PUBLIC_STATIC_CACHE_SECONDS, fetchFromServer, fetchPublicCacheable, withPublicFallback, withUnavailableError } from "./core";
@@ -228,6 +229,22 @@ export const getTeamMembersFromServer = cache(async (): Promise<TeamMember[]> =>
     fallback: [],
     extract: (data) => data.items,
     requireAuth: true,
+  });
+});
+
+export const getDriveMenuFromServer = cache(async (): Promise<DriveMenuItem[]> => {
+  return fetchFromServer<{ items: DriveMenuItem[] }, DriveMenuItem[]>("/drive-menu", {
+    fallback: [],
+    extract: (data) => data.items,
+    requireAuth: true,
+  });
+});
+
+// Public endpoint (the /drive page) — no admin session needed.
+export const getPublicDriveMenuFromServer = cache(async (): Promise<DriveMenuItem[]> => {
+  return fetchFromServer<{ items: DriveMenuItem[] }, DriveMenuItem[]>("/drive-menu/public", {
+    fallback: [],
+    extract: (data) => data.items,
   });
 });
 

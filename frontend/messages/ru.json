@@ -1120,5 +1120,16 @@
     "sentTitle": "Запрос отправлен!",
     "sentText": "Скоро свяжемся с вами, чтобы согласовать цену и время.",
     "sendAnother": "Отправить ещё один запрос"
+  },
+  "Drive": {
+    "metaTitle": "Drive — кофе и зона ожидания — {siteName}",
+    "metaDescription": "Пока мы заботимся о вашем транспорте, отдохните за чашкой кофе в зоне Drive {siteName}.",
+    "heroTitle": "Drive",
+    "heroSubtitle": "Пока мы заботимся о вашем транспорте, отдохните за чашкой кофе.",
+    "menuButton": "Смотреть меню",
+    "menuHeading": "Меню",
+    "menuEmpty": "Меню скоро появится.",
+    "spaceHeading": "Наше пространство",
+    "galleryImageAlt": "Зона Drive {number}"
   }
 }
