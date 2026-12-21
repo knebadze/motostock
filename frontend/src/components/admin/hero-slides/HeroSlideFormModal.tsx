@@ -38,6 +38,12 @@ import { uploadFailedMessage } from "@/lib/upload-error";
 import { DEFAULT_HERO_OVERLAY_OPACITY, DEFAULT_HERO_TEXT_COLOR, heroOverlayBackground } from "@/lib/hero-slide-style";
 import type { Collection } from "@/lib/api/collections";
 import { PromoPreviewButtons } from "@/components/admin/shared/PromoPreviewButtons";
+import {
+  PREVIEW_SUBTITLE_CLASS,
+  PREVIEW_HERO_TITLE_CLASS,
+  TEXT_SIZE_OPTIONS,
+  type TextSize,
+} from "@/lib/text-size";
 
 const TEXT_POSITION_OPTIONS: { value: HeroSlideTextPosition; label: string }[] = [
   { value: "LEFT", label: "მარცხნივ" },
@@ -117,6 +123,8 @@ export function HeroSlideFormModal({
   const [verticalPosition, setVerticalPosition] = useState<HeroSlideVerticalPosition>(
     slide?.verticalPosition ?? "BOTTOM",
   );
+  const [titleSize, setTitleSize] = useState<TextSize>(slide?.titleSize ?? "AUTO");
+  const [subtitleSize, setSubtitleSize] = useState<TextSize>(slide?.subtitleSize ?? "AUTO");
   const [isActive, setIsActive] = useState(slide?.isActive ?? true);
   // POSTER's button is optional — on when an existing poster already has one.
   const [posterButton, setPosterButton] = useState(slide?.type === "POSTER" && slide.buttonLabel != null);
@@ -200,6 +208,8 @@ export function HeroSlideFormModal({
         collectionId: type === "COLLECTION" && collectionId ? Number(collectionId) : null,
         textPosition,
         verticalPosition,
+        titleSize,
+        subtitleSize,
         textColor,
         overlayOpacity,
         isActive,
@@ -273,6 +283,8 @@ export function HeroSlideFormModal({
           : null,
     textPosition,
     verticalPosition,
+    titleSize,
+    subtitleSize,
     textColor,
     overlayOpacity,
     isActive,
@@ -375,6 +387,36 @@ export function HeroSlideFormModal({
             </>
           )}
         </div>
+
+        {type !== "POSTER" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="hero-title-size" className="text-sm font-medium">
+                სათაურის ზომა
+              </label>
+              <Select
+                id="hero-title-size"
+                options={TEXT_SIZE_OPTIONS}
+                value={titleSize}
+                onChange={(value) => setTitleSize(value as TextSize)}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="hero-subtitle-size" className="text-sm font-medium">
+                ქვესათაურის ზომა
+              </label>
+              <Select
+                id="hero-subtitle-size"
+                options={TEXT_SIZE_OPTIONS}
+                value={subtitleSize}
+                onChange={(value) => setSubtitleSize(value as TextSize)}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground sm:col-span-2">
+              „ავტომატური“ — საიტის ნაგულისხმევი ზომა. შედეგს ქვემოთ, გადახედვაში ნახავთ (კომპიუტერზე და ტელეფონზე).
+            </p>
+          </div>
+        )}
 
         {type !== "POSTER" && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -697,8 +739,12 @@ export function HeroSlideFormModal({
               )}
               <div className="absolute inset-0" style={{ background: heroOverlayBackground(overlayOpacity) }} />
               <div className="relative flex flex-col gap-1" style={{ color: textColor ?? DEFAULT_HERO_TEXT_COLOR }}>
-                <span className="text-lg font-extrabold tracking-tight">{titleKa.trim() || "სათაური"}</span>
-                {subtitleKa.trim() && <span className="text-sm opacity-90">{subtitleKa.trim()}</span>}
+                <span className={`font-extrabold tracking-tight ${PREVIEW_HERO_TITLE_CLASS[titleSize]}`}>
+                  {titleKa.trim() || "სათაური"}
+                </span>
+                {subtitleKa.trim() && (
+                  <span className={`opacity-90 ${PREVIEW_SUBTITLE_CLASS[subtitleSize]}`}>{subtitleKa.trim()}</span>
+                )}
               </div>
             </div>
           </div>

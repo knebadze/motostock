@@ -2,6 +2,7 @@ import { z } from "zod";
 import { registry } from "../../docs/registry.js";
 import { localizedStringSchema } from "../../lib/localized.js";
 import { safeLinkSchema } from "../../lib/safe-link.js";
+import { textSizeSchema } from "../../lib/text-size.js";
 
 export const specialOfferLinkTypeSchema = z.enum(["CUSTOM", "COLLECTION", "BULK_EVENT", "PROMO_CODE", "SALE"]);
 export type SpecialOfferLinkTypeInput = z.infer<typeof specialOfferLinkTypeSchema>;
@@ -30,6 +31,9 @@ export const createSpecialOfferSchema = registry.register(
     titleColor: colorSchema.optional(),
     highlightColor: colorSchema.optional(),
     buttonColor: colorSchema.optional(),
+    // Title / highlight size (AUTO = default; the highlight then sizes by length).
+    titleSize: textSizeSchema.optional(),
+    highlightSize: textSizeSchema.optional(),
     linkType: specialOfferLinkTypeSchema,
     // Only the field(s) matching linkType are kept; the rest are cleared.
     customLink: safeLinkSchema.nullable().optional(),
@@ -73,6 +77,8 @@ export const specialOfferResponseSchema = registry.register(
     titleColor: z.string(),
     highlightColor: z.string(),
     buttonColor: z.string(),
+    titleSize: textSizeSchema,
+    highlightSize: textSizeSchema,
     linkType: specialOfferLinkTypeSchema,
     customLink: z.string().nullable(),
     collectionId: z.int().nullable(),

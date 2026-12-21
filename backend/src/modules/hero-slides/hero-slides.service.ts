@@ -1,4 +1,5 @@
 import { ApiError } from "../../lib/ApiError.js";
+import type { TextSizeInput } from "../../lib/text-size.js";
 import { isReorderPermutation } from "../../lib/reorder.js";
 import { deleteUploadedImage, saveUploadedImage } from "../../lib/storage.js";
 import { categoriesRepository } from "../categories/categories.repository.js";
@@ -66,6 +67,8 @@ export type HeroSlideRow = {
   // promo codes) — those are never COLLECTION slides.
   collection?: { id: number; slug: string; isActive: boolean; startDate: Date | null; endDate: Date | null } | null;
   textPosition: HeroSlideTextPositionInput;
+  titleSize: TextSizeInput;
+  subtitleSize: TextSizeInput;
   verticalPosition: HeroSlideVerticalPositionInput;
   textColor: string | null;
   overlayOpacity: number;
@@ -170,6 +173,8 @@ export function toResponse(row: HeroSlideRow) {
       : null,
     endsAt: earliestEnd([row.discountBulkEvent?.endDate, row.discountPromoCode?.endDate, row.collection?.endDate]),
     textPosition: row.textPosition,
+    titleSize: row.titleSize,
+    subtitleSize: row.subtitleSize,
     verticalPosition: row.verticalPosition,
     textColor: row.textColor,
     overlayOpacity: row.overlayOpacity,
@@ -305,6 +310,8 @@ export async function createHeroSlide(input: CreateHeroSlideInput) {
       input.type === "DISCOUNT" ? (input.discountProductBrandId ?? null) : null,
     collectionId: input.type === "COLLECTION" ? (input.collectionId ?? null) : null,
     textPosition: input.textPosition ?? "LEFT",
+    titleSize: input.titleSize ?? "AUTO",
+    subtitleSize: input.subtitleSize ?? "AUTO",
     verticalPosition: input.verticalPosition ?? "BOTTOM",
     textColor: input.textColor ?? null,
     overlayOpacity: input.overlayOpacity ?? 70,
@@ -385,6 +392,8 @@ export async function updateHeroSlide(id: number, input: UpdateHeroSlideInput) {
       : {}),
     ...(input.collectionId !== undefined ? { collectionId: input.collectionId } : {}),
     ...(input.textPosition !== undefined ? { textPosition: input.textPosition } : {}),
+    ...(input.titleSize !== undefined ? { titleSize: input.titleSize } : {}),
+    ...(input.subtitleSize !== undefined ? { subtitleSize: input.subtitleSize } : {}),
     ...(input.verticalPosition !== undefined ? { verticalPosition: input.verticalPosition } : {}),
     ...(input.textColor !== undefined ? { textColor: input.textColor } : {}),
     ...(input.overlayOpacity !== undefined ? { overlayOpacity: input.overlayOpacity } : {}),

@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { resolveMediaUrl } from "@/lib/api/client";
 import { buildSpecialOfferHref, trackSpecialOfferClick, type SpecialOffer } from "@/lib/api/special-offers";
 import { ArtDirectedImage } from "@/components/shared/ArtDirectedImage";
-import { HIGHLIGHT_CARD_CLASS, highlightSize } from "@/lib/special-offer-text";
+import { OFFER_HIGHLIGHT_CLASS, OFFER_TITLE_CLASS, resolveHighlightSize } from "@/lib/text-size";
 
 const IMAGE_CLASS = "object-cover object-right transition-transform duration-500 group-hover:scale-[1.03]";
 
@@ -69,12 +69,12 @@ export function SpecialOfferCard({
         {endsLabel}
       </span>
       <div className="relative flex max-w-[60%] flex-col justify-center gap-1 p-5 sm:max-w-[65%] sm:p-7">
-        <p className="text-lg font-extrabold leading-tight sm:text-2xl" style={{ color: offer.titleColor }}>
+        <p className={`font-extrabold leading-tight ${OFFER_TITLE_CLASS[offer.titleSize]}`} style={{ color: offer.titleColor }}>
           {offer.title[locale]}
         </p>
         {offer.highlight && (
           <p
-            className={`font-black leading-tight ${HIGHLIGHT_CARD_CLASS[highlightSize(offer.highlight[locale])]}`}
+            className={`font-black leading-tight ${OFFER_HIGHLIGHT_CLASS[resolveHighlightSize(offer.highlightSize, offer.highlight[locale])]}`}
             style={{ color: offer.highlightColor }}
           >
             {offer.highlight[locale]}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import Image from "next/image";
+import { HERO_SUBTITLE_CLASS, HERO_TITLE_CLASS } from "@/lib/text-size";
 import { ArtDirectedImage } from "@/components/shared/ArtDirectedImage";
 import { trackPromoClick } from "@/lib/api/promo-clicks";
 import { useLocale, useTranslations } from "next-intl";
@@ -242,7 +243,7 @@ export function HeroSlider({
                   heading is conditional (absent entirely for POSTER slides)
                   and changes with whichever slide is currently showing. */}
               <h2
-                className="max-w-2xl text-2xl font-extrabold tracking-tight sm:text-5xl"
+                className={`max-w-2xl font-extrabold tracking-tight ${HERO_TITLE_CLASS[slide.titleSize]}`}
                 style={{ color: slide.textColor ?? DEFAULT_HERO_TEXT_COLOR }}
               >
                 {slide.title[locale]}
@@ -269,7 +270,7 @@ export function HeroSlider({
               )}
               {slide.subtitle && (
                 <p
-                  className="max-w-xl text-base opacity-90 sm:text-lg"
+                  className={`max-w-xl opacity-90 ${HERO_SUBTITLE_CLASS[slide.subtitleSize]}`}
                   style={{ color: slide.textColor ?? DEFAULT_HERO_TEXT_COLOR }}
                 >
                   {slide.subtitle[locale]}

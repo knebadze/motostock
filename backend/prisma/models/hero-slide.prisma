@@ -105,6 +105,9 @@ model HeroSlide {
   // Admin-picked color (#RRGGBB) for the slide's title/subtitle; null = the
   // default white. Ignored for POSTER slides (no text is rendered on them).
   textColor              String?                   @db.VarChar(7)
+  // Admin-chosen title / subtitle size (see TextSize).
+  titleSize              TextSize                  @default(AUTO)
+  subtitleSize           TextSize                  @default(AUTO)
   // Strength (0–100) of the dark gradient laid over the image behind the
   // text — the bottom edge's black opacity in %, fading to clear at the top.
   // 70 = the original fixed look. Ignored for POSTER slides (no overlay).

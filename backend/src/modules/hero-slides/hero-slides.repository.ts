@@ -1,4 +1,5 @@
 import { prisma } from "../../config/prisma.js";
+import type { TextSizeInput } from "../../lib/text-size.js";
 import type {
   HeroSlideTextPosition,
   HeroSlideType,
@@ -22,6 +23,8 @@ type HeroSlideWriteData = {
   discountProductBrandId?: number | null;
   collectionId?: number | null;
   textPosition?: HeroSlideTextPosition;
+  titleSize?: TextSizeInput;
+  subtitleSize?: TextSizeInput;
   verticalPosition?: HeroSlideVerticalPosition;
   textColor?: string | null;
   overlayOpacity?: number;

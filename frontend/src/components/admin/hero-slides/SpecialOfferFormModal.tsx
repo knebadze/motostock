@@ -28,7 +28,13 @@ import { uploadFailedMessage } from "@/lib/upload-error";
 import { isSafeLink, UNSAFE_LINK_MESSAGE } from "@/lib/safe-link";
 import { contrastRatio, MIN_CONTRAST_LARGE_TEXT, MIN_CONTRAST_NORMAL_TEXT } from "@/lib/color-contrast";
 import { PromoPreviewButtons } from "@/components/admin/shared/PromoPreviewButtons";
-import { highlightSize, type HighlightSize } from "@/lib/special-offer-text";
+import {
+  PREVIEW_HIGHLIGHT_CLASS,
+  PREVIEW_TITLE_CLASS,
+  TEXT_SIZE_OPTIONS,
+  resolveHighlightSize,
+  type TextSize,
+} from "@/lib/text-size";
 
 type Localized = { ka: string; en: string; ru: string };
 type SelectOption = { value: string; label: string };
@@ -108,14 +114,6 @@ function LocalizedInputs({
   );
 }
 
-// The preview's (smaller) highlight sizes — same steps as the storefront's
-// HIGHLIGHT_CARD_CLASS.
-const PREVIEW_HIGHLIGHT_CLASS: Record<HighlightSize, string> = {
-  large: "text-2xl",
-  medium: "text-xl",
-  small: "text-lg",
-};
-
 // Same look as the storefront card (SpecialOffersSection.tsx), in plain
 // markup — the admin panel has no next-intl/locale routing context.
 function OfferPreview({
@@ -125,6 +123,8 @@ function OfferPreview({
   title,
   highlight,
   buttonLabel,
+  titleSize,
+  highlightSize,
 }: {
   wide: boolean;
   imageUrl: string | null;
@@ -132,6 +132,8 @@ function OfferPreview({
   title: string;
   highlight: string;
   buttonLabel: string;
+  titleSize: TextSize;
+  highlightSize: TextSize;
 }) {
   return (
     <div
@@ -154,12 +156,12 @@ function OfferPreview({
         მთავრდება …
       </span>
       <div className="relative flex max-w-[65%] flex-col justify-center gap-0.5 p-4">
-        <p className="text-base font-extrabold leading-tight" style={{ color: colors.titleColor }}>
+        <p className={`font-extrabold leading-tight ${PREVIEW_TITLE_CLASS[titleSize]}`} style={{ color: colors.titleColor }}>
           {title || "სათაური"}
         </p>
         {highlight && (
           <p
-            className={`font-black leading-tight ${PREVIEW_HIGHLIGHT_CLASS[highlightSize(highlight)]}`}
+            className={`font-black leading-tight ${PREVIEW_HIGHLIGHT_CLASS[resolveHighlightSize(highlightSize, highlight)]}`}
             style={{ color: colors.highlightColor }}
           >
             {highlight}
@@ -193,6 +195,8 @@ export function SpecialOfferFormModal({
   const isEditing = offer !== null;
   const [title, setTitle] = useState<Localized>(offer?.title ?? { ka: "", en: "", ru: "" });
   const [highlight, setHighlight] = useState<Localized>(offer?.highlight ?? { ka: "", en: "", ru: "" });
+  const [titleSize, setTitleSize] = useState<TextSize>(offer?.titleSize ?? "AUTO");
+  const [highlightSize, setHighlightSize] = useState<TextSize>(offer?.highlightSize ?? "AUTO");
   const [buttonLabel, setButtonLabel] = useState<Localized>(
     offer?.buttonLabel ?? { ka: "ნახვა", en: "View", ru: "Смотреть" },
   );
@@ -315,6 +319,8 @@ export function SpecialOfferFormModal({
         title: trim(title),
         highlight: highlight.ka.trim() ? trim(highlight) : null,
         buttonLabel: trim(buttonLabel),
+        titleSize,
+        highlightSize,
         ...colors,
         linkType,
         customLink: linkType === "CUSTOM" ? customLink.trim() : null,
@@ -362,6 +368,8 @@ export function SpecialOfferFormModal({
     imageUrl: previewUrl,
     wideImageUrl: widePreviewUrl,
     ...colors,
+    titleSize,
+    highlightSize,
     linkType,
     customLink: linkType === "CUSTOM" ? customLink : null,
     collectionId: previewCollection?.id ?? null,
@@ -395,6 +403,34 @@ export function SpecialOfferFormModal({
           error={errors.highlight}
         />
         <p className="-mt-3 text-xs text-muted-foreground">მაგ. „-20%“ ან „უფასო მონტაჟი“ — დიდი შრიფტით, სათაურის ქვეშ. არასავალდებულოა.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="offer-title-size" className="text-sm font-medium">
+              სათაურის ზომა
+            </label>
+            <Select
+              id="offer-title-size"
+              options={TEXT_SIZE_OPTIONS}
+              value={titleSize}
+              onChange={(value) => setTitleSize(value as TextSize)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="offer-highlight-size" className="text-sm font-medium">
+              ხაზგასმული ტექსტის ზომა
+            </label>
+            <Select
+              id="offer-highlight-size"
+              options={TEXT_SIZE_OPTIONS}
+              value={highlightSize}
+              onChange={(value) => setHighlightSize(value as TextSize)}
+            />
+          </div>
+        </div>
+        <p className="-mt-3 text-xs text-muted-foreground">
+          „ავტომატური“: ხაზგასმული ტექსტი სიგრძის მიხედვით პატარავდება (მოკლე — დიდი, გრძელი — პატარა). ტექსტი
+          ბარათზე არასდროს მოიჭრება — თუ არ ეტევა, ბარათი სიმაღლეში იზრდება. შედეგი ქვემოთ გადახედვაში ჩანს.
+        </p>
         <LocalizedInputs
           idPrefix="offer-button"
           label="ღილაკის ტექსტი"
@@ -567,6 +603,8 @@ export function SpecialOfferFormModal({
               title={title.ka.trim()}
               highlight={highlight.ka.trim()}
               buttonLabel={buttonLabel.ka.trim()}
+              titleSize={titleSize}
+              highlightSize={highlightSize}
             />
           </div>
           <OfferPreview
@@ -576,6 +614,8 @@ export function SpecialOfferFormModal({
             title={title.ka.trim()}
             highlight={highlight.ka.trim()}
             buttonLabel={buttonLabel.ka.trim()}
+            titleSize={titleSize}
+            highlightSize={highlightSize}
           />
         </div>
 

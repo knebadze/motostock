@@ -1,0 +1,12 @@
+// Admin-chosen size of a banner text (hero slide title/subtitle, special
+// offer title/highlight). AUTO = the storefront's own default sizing (for
+// a special offer's highlight: by its length). See the storefront's
+// lib/text-size.ts for what each step looks like per place.
+enum TextSize {
+  AUTO
+  SMALL
+  MEDIUM
+  LARGE
+
+  @@schema("dbo")
+}

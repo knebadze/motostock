@@ -43,6 +43,9 @@ model SpecialOffer {
   titleColor          String               @default("#ffffff") @db.VarChar(7)
   highlightColor      String               @default("#ffdc00") @db.VarChar(7)
   buttonColor         String               @default("#ffffff") @db.VarChar(7)
+  // Admin-chosen title / highlight size (see TextSize).
+  titleSize           TextSize             @default(AUTO)
+  highlightSize       TextSize             @default(AUTO)
   linkType            SpecialOfferLinkType
   customLink          String?
   // Link targets — only the one matching linkType is set. SetNull: a

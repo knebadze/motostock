@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { textSizeSchema } from "../../lib/text-size.js";
 import { registry } from "../../docs/registry.js";
 import { localizedStringSchema } from "../../lib/localized.js";
 import { safeLinkSchema } from "../../lib/safe-link.js";
@@ -69,6 +70,9 @@ export const createHeroSlideSchema = registry.register(
     // COLLECTION-only (required there) — the button links to its page.
     collectionId: z.int().positive().nullable().optional(),
     textPosition: heroSlideTextPositionSchema.optional(),
+    // Title / subtitle size (AUTO = default).
+    titleSize: textSizeSchema.optional(),
+    subtitleSize: textSizeSchema.optional(),
     verticalPosition: heroSlideVerticalPositionSchema.optional(),
     // null = default white text.
     textColor: textColorSchema.nullable().optional().openapi({ example: "#ffdc00" }),
@@ -144,6 +148,8 @@ export const heroSlideResponseSchema = registry.register(
     // storefront shows it as "ends …" / "N days left".
     endsAt: z.iso.date().nullable(),
     textPosition: heroSlideTextPositionSchema,
+    titleSize: textSizeSchema,
+    subtitleSize: textSizeSchema,
     verticalPosition: heroSlideVerticalPositionSchema,
     textColor: z.string().nullable(),
     overlayOpacity: z.int(),

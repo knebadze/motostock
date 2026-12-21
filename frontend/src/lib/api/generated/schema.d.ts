@@ -21070,6 +21070,10 @@ export interface components {
             /** @enum {string} */
             textPosition?: "LEFT" | "CENTER" | "RIGHT";
             /** @enum {string} */
+            titleSize?: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
+            /** @enum {string} */
+            subtitleSize?: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
+            /** @enum {string} */
             verticalPosition?: "TOP" | "MIDDLE" | "BOTTOM";
             /** @example #ffdc00 */
             textColor?: string | null;
@@ -21108,6 +21112,10 @@ export interface components {
             collectionId?: number | null;
             /** @enum {string} */
             textPosition?: "LEFT" | "CENTER" | "RIGHT";
+            /** @enum {string} */
+            titleSize?: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
+            /** @enum {string} */
+            subtitleSize?: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
             /** @enum {string} */
             verticalPosition?: "TOP" | "MIDDLE" | "BOTTOM";
             /** @example #ffdc00 */
@@ -21189,6 +21197,10 @@ export interface components {
             endsAt: string | null;
             /** @enum {string} */
             textPosition: "LEFT" | "CENTER" | "RIGHT";
+            /** @enum {string} */
+            titleSize: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
+            /** @enum {string} */
+            subtitleSize: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
             /** @enum {string} */
             verticalPosition: "TOP" | "MIDDLE" | "BOTTOM";
             textColor: string | null;
@@ -21367,6 +21379,10 @@ export interface components {
             highlightColor?: string;
             buttonColor?: string;
             /** @enum {string} */
+            titleSize?: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
+            /** @enum {string} */
+            highlightSize?: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
+            /** @enum {string} */
             linkType: "CUSTOM" | "COLLECTION" | "BULK_EVENT" | "PROMO_CODE" | "SALE";
             customLink?: string | null;
             collectionId?: number | null;
@@ -21415,6 +21431,10 @@ export interface components {
             highlightColor?: string;
             buttonColor?: string;
             /** @enum {string} */
+            titleSize?: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
+            /** @enum {string} */
+            highlightSize?: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
+            /** @enum {string} */
             linkType?: "CUSTOM" | "COLLECTION" | "BULK_EVENT" | "PROMO_CODE" | "SALE";
             customLink?: string | null;
             collectionId?: number | null;
@@ -21454,6 +21474,10 @@ export interface components {
             titleColor: string;
             highlightColor: string;
             buttonColor: string;
+            /** @enum {string} */
+            titleSize: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
+            /** @enum {string} */
+            highlightSize: "AUTO" | "SMALL" | "MEDIUM" | "LARGE";
             /** @enum {string} */
             linkType: "CUSTOM" | "COLLECTION" | "BULK_EVENT" | "PROMO_CODE" | "SALE";
             customLink: string | null;
