@@ -2,7 +2,7 @@ import { prisma } from "../../config/prisma.js";
 import type { Prisma } from "../../generated/prisma/index.js";
 
 export const collectionInclude = {
-  categories: { select: { categoryId: true } },
+  categories: { select: { categoryId: true, brandIds: true } },
   brands: { select: { productBrandId: true } },
   products: {
     select: { productId: true, product: { select: { nameKa: true } } },
@@ -33,18 +33,18 @@ type CollectionScalarData = {
 // Replace-all semantics for each membership list that's given (undefined =
 // leave that list alone) — the admin form always sends the full list.
 type MembershipData = {
-  categoryIds?: number[];
+  categories?: { categoryId: number; brandIds: number[] }[];
   brandIds?: number[];
   productIds?: number[];
 };
 
 function membershipWrites(data: MembershipData, isUpdate: boolean) {
   return {
-    ...(data.categoryIds !== undefined
+    ...(data.categories !== undefined
       ? {
           categories: {
             ...(isUpdate ? { deleteMany: {} } : {}),
-            create: data.categoryIds.map((categoryId) => ({ categoryId })),
+            create: data.categories.map((row) => ({ categoryId: row.categoryId, brandIds: row.brandIds })),
           },
         }
       : {}),
@@ -87,7 +87,7 @@ export const collectionsRepository = {
       select: {
         newSince: true,
         onSaleOnly: true,
-        categories: { select: { categoryId: true } },
+        categories: { select: { categoryId: true, brandIds: true } },
         brands: { select: { productBrandId: true } },
         products: { select: { productId: true } },
       },
@@ -97,20 +97,20 @@ export const collectionsRepository = {
   // A save that turns showInHeader on switches it off on every other
   // collection in the same transaction — one header link at a time.
   create(data: CollectionScalarData & { slug: string; nameKa: string; nameEn: string; nameRu: string } & MembershipData) {
-    const { categoryIds, brandIds, productIds, ...scalars } = data;
+    const { categories, brandIds, productIds, ...scalars } = data;
     return prisma.$transaction(async (tx) => {
       if (scalars.showInHeader) {
         await tx.collection.updateMany({ where: { showInHeader: true }, data: { showInHeader: false } });
       }
       return tx.collection.create({
-        data: { ...scalars, ...membershipWrites({ categoryIds, brandIds, productIds }, false) },
+        data: { ...scalars, ...membershipWrites({ categories, brandIds, productIds }, false) },
         include: collectionInclude,
       });
     });
   },
 
   update(id: number, data: CollectionScalarData & MembershipData) {
-    const { categoryIds, brandIds, productIds, ...scalars } = data;
+    const { categories, brandIds, productIds, ...scalars } = data;
     return prisma.$transaction(async (tx) => {
       if (scalars.showInHeader) {
         await tx.collection.updateMany({
@@ -120,7 +120,7 @@ export const collectionsRepository = {
       }
       return tx.collection.update({
         where: { id },
-        data: { ...scalars, ...membershipWrites({ categoryIds, brandIds, productIds }, true) },
+        data: { ...scalars, ...membershipWrites({ categories, brandIds, productIds }, true) },
         include: collectionInclude,
       });
     });

@@ -1,4 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// A tiny category tree for the rule rows: 1 helmets › 11 full-face, 2 rain gear.
+vi.mock("../categories/category-tree-cache.js", () => ({
+  getCategoryTree: async () => [
+    { id: 1, parentId: null },
+    { id: 11, parentId: 1 },
+    { id: 2, parentId: null },
+  ],
+}));
 import { buildMembershipWhere, isCollectionLive } from "./collections.service.js";
 
 describe("isCollectionLive", () => {
@@ -24,14 +33,14 @@ describe("isCollectionLive", () => {
 describe("buildMembershipWhere", () => {
   it("matches nothing when no rule and no product is set", async () => {
     await expect(
-      buildMembershipWhere({ categoryIds: [], brandIds: [], newSince: null, productIds: [] }),
+      buildMembershipWhere({ categories: [], brandIds: [], newSince: null, productIds: [] }),
     ).resolves.toEqual({ id: { in: [] } });
   });
 
   it("ANDs the rules and ORs in the hand-picked products", async () => {
     const newSince = new Date("2026-12-01T00:00:00+04:00");
     await expect(
-      buildMembershipWhere({ categoryIds: [], brandIds: [7], newSince, productIds: [1, 2] }),
+      buildMembershipWhere({ categories: [], brandIds: [7], newSince, productIds: [1, 2] }),
     ).resolves.toEqual({
       OR: [
         { AND: [{ productBrandId: { in: [7] } }, { createdAt: { gte: newSince } }] },
@@ -42,7 +51,35 @@ describe("buildMembershipWhere", () => {
 
   it("is manual-only when no rule is set", async () => {
     await expect(
-      buildMembershipWhere({ categoryIds: [], brandIds: [], newSince: null, productIds: [5] }),
+      buildMembershipWhere({ categories: [], brandIds: [], newSince: null, productIds: [5] }),
     ).resolves.toEqual({ OR: [{ id: { in: [5] } }] });
+  });
+
+  it("ORs category rows, each narrowed to its own brands, plus brand-only picks", async () => {
+    await expect(
+      buildMembershipWhere({
+        categories: [
+          { categoryId: 1, brandIds: [7, 8] },
+          { categoryId: 2, brandIds: [] },
+        ],
+        brandIds: [9],
+        newSince: null,
+        productIds: [],
+      }),
+    ).resolves.toEqual({
+      OR: [
+        {
+          AND: [
+            {
+              OR: [
+                { categoryId: { in: [1, 11] }, productBrandId: { in: [7, 8] } },
+                { categoryId: { in: [2] } },
+                { productBrandId: { in: [9] } },
+              ],
+            },
+          ],
+        },
+      ],
+    });
   });
 });

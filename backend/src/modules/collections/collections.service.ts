@@ -45,7 +45,7 @@ function toResponse(row: CollectionRow) {
     headerColor: row.headerColor,
     isActive: row.isActive,
     isLive: isCollectionLive(row),
-    categoryIds: row.categories.map((link) => link.categoryId),
+    categories: row.categories.map((link) => ({ categoryId: link.categoryId, brandIds: link.brandIds })),
     brandIds: row.brands.map((link) => link.productBrandId),
     products: row.products.map((link) => ({ id: link.productId, name: link.product.nameKa })),
     createdAt: row.createdAt,
@@ -53,26 +53,36 @@ function toResponse(row: CollectionRow) {
   };
 }
 
-// Hybrid membership: (every rule that's set, ANDed) OR hand-picked. With no
+// Hybrid membership: rules OR hand-picked. Rules = scope (any category row
+// — its subtree, narrowed to the row's brands when set — or any brand-only
+// pick) AND the newSince / on-sale filters that are set. No scope but a
+// filter = that filter over every product ("everything on sale"). With no
 // rule set the rules side matches nothing (a manual-only collection), and
 // with nothing at all the collection is empty — never "every product".
 export async function buildMembershipWhere(rules: {
-  categoryIds: number[];
+  categories: { categoryId: number; brandIds: number[] }[];
   brandIds: number[];
   newSince: Date | null;
   onSaleOnly?: boolean;
   productIds: number[];
 }): Promise<Prisma.ProductWhereInput> {
-  const ruleClauses: Prisma.ProductWhereInput[] = [];
-  if (rules.categoryIds.length > 0) {
+  const scope: Prisma.ProductWhereInput[] = [];
+  if (rules.categories.length > 0) {
     const tree = await getCategoryTree();
-    const expanded = new Set<number>();
-    for (const categoryId of rules.categoryIds) {
-      for (const id of await resolveCategoryAndDescendantIds(categoryId, tree)) expanded.add(id);
+    for (const row of rules.categories) {
+      const categoryIds = await resolveCategoryAndDescendantIds(row.categoryId, tree);
+      scope.push(
+        row.brandIds.length > 0
+          ? { categoryId: { in: categoryIds }, productBrandId: { in: row.brandIds } }
+          : { categoryId: { in: categoryIds } },
+      );
     }
-    ruleClauses.push({ categoryId: { in: [...expanded] } });
   }
-  if (rules.brandIds.length > 0) ruleClauses.push({ productBrandId: { in: rules.brandIds } });
+  if (rules.brandIds.length > 0) scope.push({ productBrandId: { in: rules.brandIds } });
+
+  const ruleClauses: Prisma.ProductWhereInput[] = [];
+  if (scope.length === 1) ruleClauses.push(scope[0]);
+  else if (scope.length > 1) ruleClauses.push({ OR: scope });
   if (rules.newSince) ruleClauses.push({ createdAt: { gte: rules.newSince } });
   // Same "on sale now" test as the shop's onSale filter (an active variant
   // with a discount running today).
@@ -95,7 +105,7 @@ export async function buildCollectionProductWhere(collectionId: number): Promise
   const rules = await collectionsRepository.findRules(collectionId);
   if (!rules) return { id: { in: [] } };
   return buildMembershipWhere({
-    categoryIds: rules.categories.map((link) => link.categoryId),
+    categories: rules.categories,
     brandIds: rules.brands.map((link) => link.productBrandId),
     newSince: rules.newSince,
     onSaleOnly: rules.onSaleOnly,
@@ -106,13 +116,28 @@ export async function buildCollectionProductWhere(collectionId: number): Promise
 // Admin form's live counter — same rules, not yet saved.
 export async function previewCollectionProductCount(input: CollectionRulesInput) {
   const where = await buildMembershipWhere({
-    categoryIds: input.categoryIds ?? [],
+    categories: normalizeCategoryRules(input.categories) ?? [],
     brandIds: input.brandIds ?? [],
     newSince: input.newSince ? startOfDayTbilisi(input.newSince) : null,
     onSaleOnly: input.onSaleOnly ?? false,
     productIds: input.productIds ?? [],
   });
   return { count: await collectionsRepository.countProducts(where) };
+}
+
+// One row per category (a repeated category's brands are merged; any row
+// with no brands makes that category "every brand"), brands deduped.
+function normalizeCategoryRules(rows: { categoryId: number; brandIds?: number[] }[] | undefined) {
+  if (rows === undefined) return undefined;
+  const byCategory = new Map<number, Set<number> | null>();
+  for (const row of rows) {
+    const brands = row.brandIds ?? [];
+    const current = byCategory.get(row.categoryId);
+    if (current === null) continue;
+    if (brands.length === 0) byCategory.set(row.categoryId, null);
+    else byCategory.set(row.categoryId, new Set([...(current ?? []), ...brands]));
+  }
+  return [...byCategory].map(([categoryId, brands]) => ({ categoryId, brandIds: brands ? [...brands] : [] }));
 }
 
 async function assertIdsExist(model: "category" | "productBrand" | "product", ids: number[] | undefined, message: string) {
@@ -123,8 +148,16 @@ async function assertIdsExist(model: "category" | "productBrand" | "product", id
 }
 
 async function assertMembershipValid(input: CollectionRulesInput) {
-  await assertIdsExist("category", input.categoryIds, "მითითებული კატეგორია არ არსებობს");
-  await assertIdsExist("productBrand", input.brandIds, "მითითებული ბრენდი არ არსებობს");
+  await assertIdsExist(
+    "category",
+    input.categories?.map((row) => row.categoryId),
+    "მითითებული კატეგორია არ არსებობს",
+  );
+  await assertIdsExist(
+    "productBrand",
+    [...(input.brandIds ?? []), ...(input.categories ?? []).flatMap((row) => row.brandIds ?? [])],
+    "მითითებული ბრენდი არ არსებობს",
+  );
   await assertIdsExist("product", input.productIds, "მითითებული პროდუქტი არ არსებობს");
 }
 
@@ -271,7 +304,7 @@ export async function createCollection(input: CreateCollectionInput) {
         onSaleOnly: input.onSaleOnly ?? false,
         showInHeader: input.showInHeader ?? false,
         headerColor: input.headerColor ?? null,
-        categoryIds: dedupe(input.categoryIds) ?? [],
+        categories: normalizeCategoryRules(input.categories) ?? [],
         brandIds: dedupe(input.brandIds) ?? [],
         productIds: dedupe(input.productIds) ?? [],
       }),
@@ -319,7 +352,7 @@ export async function updateCollection(id: number, input: UpdateCollectionInput)
         ...(input.onSaleOnly !== undefined ? { onSaleOnly: input.onSaleOnly } : {}),
         ...(input.showInHeader !== undefined ? { showInHeader: input.showInHeader } : {}),
         ...(input.headerColor !== undefined ? { headerColor: input.headerColor } : {}),
-        categoryIds: dedupe(input.categoryIds),
+        categories: normalizeCategoryRules(input.categories),
         brandIds: dedupe(input.brandIds),
         productIds: dedupe(input.productIds),
       }),

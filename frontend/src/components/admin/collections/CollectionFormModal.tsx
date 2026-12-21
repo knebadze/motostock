@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Modal } from "@/components/shared/Modal";
 import { FieldError } from "@/components/shared/FieldError";
@@ -21,7 +21,7 @@ import {
   type Collection,
 } from "@/lib/api/collections";
 import type { Category } from "@/lib/api/categories";
-import type { ProductBrand } from "@/lib/api/product-brands";
+import { listProductBrands, type ProductBrand } from "@/lib/api/product-brands";
 import { searchProductsForPicker } from "@/lib/api/products";
 import { ApiRequestError, resolveMediaUrl } from "@/lib/api/client";
 import { flattenTree, slugify } from "@/lib/categories-tree";
@@ -35,6 +35,96 @@ const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const PREVIEW_DEBOUNCE_MS = 400;
 
 type PickedProduct = { id: number; name: string };
+
+type CategoryRow = { key: number; categoryId: string; brandIds: string[] };
+
+type Option = { value: string; label: string };
+
+// One category rule row. Its brand list is only the brands of that
+// category — linked to it, an ancestor or a subcategory (same scope as the
+// promo-code form, listProductBrands with includeDescendants). An already
+// selected brand outside that scope stays listed, so nothing is dropped
+// silently.
+function CategoryRuleRow({
+  row,
+  index,
+  categoryOptions,
+  allBrandOptions,
+  onChange,
+  onRemove,
+}: {
+  row: CategoryRow;
+  index: number;
+  categoryOptions: Option[];
+  allBrandOptions: Option[];
+  onChange: (patch: Partial<Omit<CategoryRow, "key">>) => void;
+  onRemove: () => void;
+}) {
+  const [loaded, setLoaded] = useState<{ categoryId: string; options: Option[] } | null>(null);
+
+  useEffect(() => {
+    if (!row.categoryId) return;
+    let cancelled = false;
+    listProductBrands(Number(row.categoryId), { includeDescendants: true })
+      .then((brands) => {
+        if (!cancelled) {
+          setLoaded({
+            categoryId: row.categoryId,
+            options: brands.map((brand) => ({ value: String(brand.id), label: brand.name })),
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoaded({ categoryId: row.categoryId, options: allBrandOptions });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [row.categoryId, allBrandOptions]);
+
+  const scoped = loaded && loaded.categoryId === row.categoryId ? loaded.options : null;
+  const brandOptions = scoped
+    ? [
+        ...scoped,
+        ...allBrandOptions.filter(
+          (option) => row.brandIds.includes(option.value) && !scoped.some((item) => item.value === option.value),
+        ),
+      ]
+    : [];
+
+  return (
+    <div className="grid items-start gap-2 sm:grid-cols-[1fr_1fr_auto]">
+      <Select
+        id={`collection-category-${row.key}`}
+        ariaLabel={`კატეგორია ${index + 1}`}
+        searchable
+        options={categoryOptions}
+        value={row.categoryId}
+        onChange={(value) => onChange({ categoryId: value, brandIds: [] })}
+        placeholder="აირჩიეთ კატეგორია"
+      />
+      <Select
+        id={`collection-category-brands-${row.key}`}
+        ariaLabel={`კატეგორია ${index + 1} — ბრენდები`}
+        multiple
+        searchable
+        options={brandOptions}
+        value={row.brandIds}
+        onChange={(value) => onChange({ brandIds: value })}
+        disabled={!row.categoryId || !scoped}
+        placeholder={!row.categoryId ? "ჯერ აირჩიეთ კატეგორია" : scoped ? "ყველა ბრენდი" : "იტვირთება…"}
+      />
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`კატეგორია ${index + 1} — წაშლა`}
+        className="h-10 rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
 
 // The header link's default background — a strong sale red (white text).
 const DEFAULT_HEADER_COLOR = "#d62828";
@@ -66,8 +156,19 @@ export function CollectionFormModal({
   const [endDate, setEndDate] = useState(collection?.endDate ?? "");
   const [newSince, setNewSince] = useState(collection?.newSince ?? "");
   const [youtubeUrl, setYoutubeUrl] = useState(collection?.youtubeUrl ?? "");
-  const [categoryIds, setCategoryIds] = useState<string[]>((collection?.categoryIds ?? []).map(String));
-  const [brandIds, setBrandIds] = useState<string[]>((collection?.brandIds ?? []).map(String));
+  // Category rule rows: a category (with its subcategories) and, optionally,
+  // only some of its brands. A deleted brand's leftover id is dropped here.
+  const knownBrandIds = new Set(productBrands.map((brand) => String(brand.id)));
+  const [categoryRows, setCategoryRows] = useState<CategoryRow[]>(() =>
+    (collection?.categories ?? []).map((row, index) => ({
+      key: index,
+      categoryId: String(row.categoryId),
+      brandIds: row.brandIds.map(String).filter((id) => knownBrandIds.has(id)),
+    })),
+  );
+  const [brandIds, setBrandIds] = useState<string[]>(
+    (collection?.brandIds ?? []).map(String).filter((id) => knownBrandIds.has(id)),
+  );
   const [products, setProducts] = useState<PickedProduct[]>(collection?.products ?? []);
   const [pickerValue, setPickerValue] = useState("");
   const [isActive, setIsActive] = useState(collection?.isActive ?? true);
@@ -93,7 +194,19 @@ export function CollectionFormModal({
     value: String(category.id),
     label: `${"— ".repeat(category.depth)}${category.name.ka}`,
   }));
-  const brandOptions = productBrands.map((brand) => ({ value: String(brand.id), label: brand.name }));
+  // Memoized: each category row refetches its scoped brands when this changes.
+  const brandOptions = useMemo(
+    () => productBrands.map((brand) => ({ value: String(brand.id), label: brand.name })),
+    [productBrands],
+  );
+  const categoryRulesInput = categoryRows
+    .filter((row) => row.categoryId)
+    .map((row) => ({ categoryId: Number(row.categoryId), brandIds: row.brandIds.map(Number) }));
+  const categoryRulesKey = JSON.stringify(categoryRulesInput);
+
+  function updateCategoryRow(key: number, patch: Partial<Omit<CategoryRow, "key">>) {
+    setCategoryRows((rows) => rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  }
 
   // Live "N products match" counter — debounced, re-run whenever a rule or
   // the hand-picked list changes.
@@ -104,7 +217,7 @@ export function CollectionFormModal({
     const timer = setTimeout(async () => {
       try {
         const count = await previewCollectionCount({
-          categoryIds: categoryIds.map(Number),
+          categories: JSON.parse(categoryRulesKey) as typeof categoryRulesInput,
           brandIds: brandIds.map(Number),
           newSince: newSince || null,
           onSaleOnly,
@@ -119,7 +232,7 @@ export function CollectionFormModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [open, categoryIds, brandIds, newSince, onSaleOnly, productIdsKey]);
+  }, [open, categoryRulesKey, brandIds, newSince, onSaleOnly, productIdsKey]);
 
   const searchProductOptions = useCallback(
     async (query: string) => {
@@ -167,7 +280,7 @@ export function CollectionFormModal({
         onSaleOnly,
         showInHeader,
         headerColor,
-        categoryIds: categoryIds.map(Number),
+        categories: categoryRulesInput,
         brandIds: brandIds.map(Number),
         productIds: products.map((product) => product.id),
       };
@@ -286,39 +399,55 @@ export function CollectionFormModal({
         <fieldset className="flex flex-col gap-4 rounded-xl border border-border p-4">
           <legend className="px-1 text-sm font-semibold">პროდუქტები</legend>
           <p className="text-xs text-muted-foreground">
-            პროდუქტი კოლექციაშია, თუ აკმაყოფილებს <span className="font-semibold">ყველა</span> შევსებულ წესს, ან
-            ხელით არის დამატებული. თუ წესი არცერთი არ არის შევსებული, კოლექციაში მხოლოდ ხელით დამატებულები ხვდება.
+            პროდუქტი კოლექციაშია, თუ ხვდება <span className="font-semibold">რომელიმე</span> კატეგორიის სტრიქონში ან
+            „ბრენდებში ყველა კატეგორიიდან“ — და თან აკმაყოფილებს ქვემოთ ჩართულ პირობებს (თარიღი, ფასდაკლება). ხელით
+            დამატებული პროდუქტი ყოველთვის კოლექციაშია. თუ არაფერია შევსებული — მხოლოდ ხელით დამატებულები.
           </p>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="collection-categories" className="text-sm font-medium">
-                კატეგორიები (ქვეკატეგორიების ჩათვლით)
-              </label>
-              <Select
-                id="collection-categories"
-                multiple
-                searchable
-                options={categoryOptions}
-                value={categoryIds}
-                onChange={setCategoryIds}
-                placeholder="ნებისმიერი კატეგორია"
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">კატეგორიები (ქვეკატეგორიების ჩათვლით)</span>
+            {categoryRows.map((row, index) => (
+              <CategoryRuleRow
+                key={row.key}
+                row={row}
+                index={index}
+                categoryOptions={categoryOptions}
+                allBrandOptions={brandOptions}
+                onChange={(patch) => updateCategoryRow(row.key, patch)}
+                onRemove={() => setCategoryRows((rows) => rows.filter((item) => item.key !== row.key))}
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="collection-brands" className="text-sm font-medium">
-                ბრენდები
-              </label>
-              <Select
-                id="collection-brands"
-                multiple
-                searchable
-                options={brandOptions}
-                value={brandIds}
-                onChange={setBrandIds}
-                placeholder="ნებისმიერი ბრენდი"
-              />
-            </div>
+            ))}
+            <button
+              type="button"
+              onClick={() =>
+                setCategoryRows((rows) => [
+                  ...rows,
+                  { key: Math.max(-1, ...rows.map((item) => item.key)) + 1, categoryId: "", brandIds: [] },
+                ])
+              }
+              className="self-start text-sm font-medium text-primary-text hover:underline"
+            >
+              + კატეგორიის დამატება
+            </button>
+            <p className="text-xs text-muted-foreground">
+              თითო კატეგორიას საკუთარი ბრენდები: მაგ. ჩაფხუტი — Alpinestars, AGV; საწვიმარი — ყველა ბრენდი.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1.5 sm:w-1/2">
+            <label htmlFor="collection-brands" className="text-sm font-medium">
+              ბრენდები ყველა კატეგორიიდან
+            </label>
+            <Select
+              id="collection-brands"
+              multiple
+              searchable
+              options={brandOptions}
+              value={brandIds}
+              onChange={setBrandIds}
+              placeholder="არცერთი"
+            />
+            <p className="text-xs text-muted-foreground">მაგ. Alpinestars — მისი ყველა პროდუქტი, ნებისმიერ კატეგორიაში.</p>
           </div>
 
           <div className="flex flex-col gap-1.5 sm:w-1/2">

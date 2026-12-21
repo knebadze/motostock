@@ -27,9 +27,13 @@ const idList = (max: number) => z.array(z.int().positive()).max(max);
 export const collectionRulesSchema = registry.register(
   "CollectionRulesInput",
   z.object({
-    // Rule: in one of these categories (or their descendants).
-    categoryIds: idList(100).optional(),
-    // Rule: by one of these brands.
+    // Rule rows: in this category (or its descendants), only of brandIds
+    // when given (empty = every brand). Rows are alternatives (OR).
+    categories: z
+      .array(z.object({ categoryId: z.int().positive(), brandIds: idList(100).optional() }))
+      .max(100)
+      .optional(),
+    // Rule: these brands in every category (also an alternative to the rows).
     brandIds: idList(100).optional(),
     // Rule: created on/after this Tbilisi calendar date ("new collection").
     newSince: z.iso.date().nullable().optional(),
@@ -100,7 +104,7 @@ export const collectionResponseSchema = registry.register(
     // isActive AND today inside [startDate, endDate] — what the storefront
     // page and the COLLECTION slide actually go by.
     isLive: z.boolean(),
-    categoryIds: z.array(z.int()),
+    categories: z.array(z.object({ categoryId: z.int(), brandIds: z.array(z.int()) })),
     brandIds: z.array(z.int()),
     // Hand-picked members, with a label for the admin picker's chips.
     products: z.array(z.object({ id: z.int(), name: z.string() })),

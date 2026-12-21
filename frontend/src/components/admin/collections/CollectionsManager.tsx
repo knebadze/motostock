@@ -27,8 +27,8 @@ function statusBadge(collection: Collection) {
 
 function rulesSummary(collection: Collection): string {
   const parts: string[] = [];
-  if (collection.categoryIds.length > 0) parts.push(`${collection.categoryIds.length} კატეგორია`);
-  if (collection.brandIds.length > 0) parts.push(`${collection.brandIds.length} ბრენდი`);
+  if (collection.categories.length > 0) parts.push(`${collection.categories.length} კატეგორია`);
+  if (collection.brandIds.length > 0) parts.push(`${collection.brandIds.length} ბრენდი ყველგან`);
   if (collection.newSince) parts.push(`${collection.newSince}-დან`);
   if (collection.onSaleOnly) parts.push("მხოლოდ ფასდაკლებული");
   if (collection.products.length > 0) parts.push(`${collection.products.length} ხელით`);

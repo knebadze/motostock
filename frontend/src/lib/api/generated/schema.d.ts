@@ -21252,7 +21252,10 @@ export interface components {
             updatedAt: string;
         };
         CollectionRulesInput: {
-            categoryIds?: number[];
+            categories?: {
+                categoryId: number;
+                brandIds?: number[];
+            }[];
             brandIds?: number[];
             /** Format: date */
             newSince?: string | null;
@@ -21289,7 +21292,10 @@ export interface components {
             headerColor?: string | null;
         };
         UpdateCollectionInput: {
-            categoryIds?: number[];
+            categories?: {
+                categoryId: number;
+                brandIds?: number[];
+            }[];
             brandIds?: number[];
             /** Format: date */
             newSince?: string | null;
@@ -21350,7 +21356,10 @@ export interface components {
             headerColor: string | null;
             isActive: boolean;
             isLive: boolean;
-            categoryIds: number[];
+            categories: {
+                categoryId: number;
+                brandIds: number[];
+            }[];
             brandIds: number[];
             products: {
                 id: number;

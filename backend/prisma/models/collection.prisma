@@ -5,10 +5,12 @@
 // stay with BulkDiscountEvent / PromoCode).
 //
 // Membership is hybrid (see collections.service.ts's
-// buildCollectionProductWhere): a product belongs when it matches the RULES
-// (every rule set ANDed — in one of `categories` incl. their descendants,
-// by one of `brands`, created on/after `newSince`) OR it was picked by hand
-// (`products`). A collection with no rule set at all is manual-only.
+// buildMembershipWhere): a product belongs when it matches the RULES OR it
+// was picked by hand (`products`). Rules: in the scope — any `categories`
+// row (the category incl. its descendants, narrowed to that row's own
+// brandIds when set) or any of `brands` (those brands in every category) —
+// AND, when set, created on/after `newSince` and on sale (`onSaleOnly`).
+// A collection with no rule set at all is manual-only.
 //
 // Lifecycle: shown while isActive and inside [startDate, endDate] (both
 // optional). Past endDate its page redirects to /shop and its slide hides;
@@ -64,6 +66,9 @@ model CollectionCategory {
   collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   categoryId   Int
   category     Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  // Only these brands within this category; empty = every brand. Plain ids
+  // (no FK): a deleted brand's id just matches nothing.
+  brandIds     Int[]      @default([])
 
   @@id([collectionId, categoryId])
   @@index([categoryId])
