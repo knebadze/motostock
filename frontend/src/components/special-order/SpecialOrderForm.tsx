@@ -18,7 +18,11 @@ export function SpecialOrderForm() {
   const t = useTranslations("SpecialOrder");
   const tErrors = useTranslations("ApiErrors");
   const fileInputId = useId();
+  const [productName, setProductName] = useState("");
   const [productLink, setProductLink] = useState("");
+  const [vehicleBrand, setVehicleBrand] = useState("");
+  const [vehicleModel, setVehicleModel] = useState("");
+  const [vehicleYear, setVehicleYear] = useState("");
   const [description, setDescription] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -40,18 +44,27 @@ export function SpecialOrderForm() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!productLink.trim() && !description.trim()) {
+    if (name.trim().length < 2 || phone.trim().length < 9) {
+      toast.error(t("validationContact"));
+      return;
+    }
+    // A link isn't required — a name or a description (with a photo) will do.
+    if (!productName.trim() && !productLink.trim() && !description.trim()) {
       toast.error(t("validationWhat"));
       return;
     }
-    if (name.trim().length < 2 || phone.trim().length < 9) {
-      toast.error(t("validationContact"));
+    if (vehicleYear.trim() && !/^\d{4}$/.test(vehicleYear.trim())) {
+      toast.error(t("validationYear"));
       return;
     }
     setSending(true);
     try {
       await createSpecialOrderRequest({
+        productName: productName.trim() || undefined,
         productLink: productLink.trim() || undefined,
+        vehicleBrand: vehicleBrand.trim() || undefined,
+        vehicleModel: vehicleModel.trim() || undefined,
+        vehicleYear: vehicleYear.trim() || undefined,
         description: description.trim() || undefined,
         name: name.trim(),
         phone: phone.trim(),
@@ -74,7 +87,11 @@ export function SpecialOrderForm() {
           type="button"
           onClick={() => {
             setSent(false);
+            setProductName("");
             setProductLink("");
+            setVehicleBrand("");
+            setVehicleModel("");
+            setVehicleYear("");
             setDescription("");
             setImages([]);
           }}
@@ -88,6 +105,34 @@ export function SpecialOrderForm() {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder={t("namePlaceholder")}
+          aria-label={t("namePlaceholder")}
+          autoComplete="name"
+          maxLength={100}
+          className={inputClassName}
+        />
+        <input
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
+          placeholder={t("phonePlaceholder")}
+          aria-label={t("phonePlaceholder")}
+          type="tel"
+          autoComplete="tel"
+          className={inputClassName}
+        />
+      </div>
+      <input
+        value={productName}
+        onChange={(event) => setProductName(event.target.value)}
+        placeholder={t("productNamePlaceholder")}
+        aria-label={t("productNamePlaceholder")}
+        maxLength={200}
+        className={inputClassName}
+      />
       <input
         value={productLink}
         onChange={(event) => setProductLink(event.target.value)}
@@ -96,15 +141,36 @@ export function SpecialOrderForm() {
         maxLength={500}
         className={inputClassName}
       />
-      <textarea
-        value={description}
-        onChange={(event) => setDescription(event.target.value)}
-        placeholder={t("descriptionPlaceholder")}
-        aria-label={t("descriptionPlaceholder")}
-        rows={3}
-        maxLength={2000}
-        className={inputClassName}
-      />
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-sm font-medium text-muted-foreground">{t("vehicleLabel")}</legend>
+        <div className="grid grid-cols-[1fr_1fr_5.5rem] gap-2 sm:gap-3">
+          <input
+            value={vehicleBrand}
+            onChange={(event) => setVehicleBrand(event.target.value)}
+            placeholder={t("vehicleBrandPlaceholder")}
+            aria-label={t("vehicleBrandPlaceholder")}
+            maxLength={60}
+            className={inputClassName}
+          />
+          <input
+            value={vehicleModel}
+            onChange={(event) => setVehicleModel(event.target.value)}
+            placeholder={t("vehicleModelPlaceholder")}
+            aria-label={t("vehicleModelPlaceholder")}
+            maxLength={60}
+            className={inputClassName}
+          />
+          <input
+            value={vehicleYear}
+            onChange={(event) => setVehicleYear(event.target.value.replace(/\D/g, "").slice(0, 4))}
+            placeholder={t("vehicleYearPlaceholder")}
+            aria-label={t("vehicleYearPlaceholder")}
+            inputMode="numeric"
+            className={inputClassName}
+          />
+        </div>
+      </fieldset>
 
       <div className="flex flex-col gap-2">
         <label
@@ -153,24 +219,16 @@ export function SpecialOrderForm() {
         )}
       </div>
 
-      <input
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        placeholder={t("namePlaceholder")}
-        aria-label={t("namePlaceholder")}
-        autoComplete="name"
-        maxLength={100}
+      <textarea
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        placeholder={t("descriptionPlaceholder")}
+        aria-label={t("descriptionPlaceholder")}
+        rows={3}
+        maxLength={2000}
         className={inputClassName}
       />
-      <input
-        value={phone}
-        onChange={(event) => setPhone(event.target.value)}
-        placeholder={t("phonePlaceholder")}
-        aria-label={t("phonePlaceholder")}
-        type="tel"
-        autoComplete="tel"
-        className={inputClassName}
-      />
+      <p className="text-xs text-muted-foreground">{t("formHint")}</p>
 
       <button
         type="submit"

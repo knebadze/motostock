@@ -1,5 +1,6 @@
 import "server-only";
 import type { DriveMenuItem } from "../drive-menu";
+import type { SpecialOrderItem } from "../special-order-items";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { PUBLIC_STATIC_CACHE_SECONDS, fetchFromServer, fetchPublicCacheable, withPublicFallback, withUnavailableError } from "./core";
@@ -237,6 +238,22 @@ export const getDriveMenuFromServer = cache(async (): Promise<DriveMenuItem[]> =
     fallback: [],
     extract: (data) => data.items,
     requireAuth: true,
+  });
+});
+
+export const getSpecialOrderItemsFromServer = cache(async (): Promise<SpecialOrderItem[]> => {
+  return fetchFromServer<{ items: SpecialOrderItem[] }, SpecialOrderItem[]>("/special-order-items", {
+    fallback: [],
+    extract: (data) => data.items,
+    requireAuth: true,
+  });
+});
+
+// Public endpoint (the /special-order page) — no admin session needed.
+export const getPublicSpecialOrderItemsFromServer = cache(async (): Promise<SpecialOrderItem[]> => {
+  return fetchFromServer<{ items: SpecialOrderItem[] }, SpecialOrderItem[]>("/special-order-items/public", {
+    fallback: [],
+    extract: (data) => data.items,
   });
 });
 

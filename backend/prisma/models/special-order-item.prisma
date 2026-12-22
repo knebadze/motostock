@@ -1,0 +1,21 @@
+// What can be ordered in through the /special-order page ("პროდუქციის
+// ჩამონათვალი"): admin-managed product types with an optional short line
+// and a photo, in the admin's order — same shape as DriveMenuItem.
+model SpecialOrderItem {
+  id            Int      @id @default(autoincrement())
+  nameKa        String
+  nameEn        String
+  nameRu        String
+  // All three set or all null.
+  descriptionKa String?
+  descriptionEn String?
+  descriptionRu String?
+  imageUrl      String?
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@schema("dbo")
+}

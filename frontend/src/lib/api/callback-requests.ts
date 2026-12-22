@@ -19,15 +19,22 @@ export async function createCallbackRequest(input: {
 
 // The /special-order page's form (multipart — it carries up to 3 photos).
 export async function createSpecialOrderRequest(input: {
+  productName?: string;
   productLink?: string;
+  vehicleBrand?: string;
+  vehicleModel?: string;
+  vehicleYear?: string;
   description?: string;
   name: string;
   phone: string;
   images: File[];
 }): Promise<void> {
   const form = new FormData();
-  if (input.productLink) form.append("productLink", input.productLink);
-  if (input.description) form.append("description", input.description);
+  const optional = ["productName", "productLink", "vehicleBrand", "vehicleModel", "vehicleYear", "description"] as const;
+  for (const key of optional) {
+    const value = input[key];
+    if (value) form.append(key, value);
+  }
   form.append("name", input.name);
   form.append("phone", input.phone);
   for (const image of input.images) form.append("images", image);

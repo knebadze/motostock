@@ -121,15 +121,24 @@ export async function createSpecialOrderRequest(
   const imageUrls: string[] = [];
   try {
     for (const file of files) imageUrls.push(await saveUploadedImage("special-orders", file));
-    const subject = input.productLink || input.description || "";
+    const subject = input.productName || input.productLink || input.description || "";
     const itemTitle = `გამოწერა — ${subject.length > 80 ? `${subject.slice(0, 80)}…` : subject}`;
+    const vehicle = [input.vehicleBrand, input.vehicleModel, input.vehicleYear].filter(Boolean).join(" ");
+    const note =
+      [
+        input.productName ? `პროდუქტი: ${input.productName}` : null,
+        vehicle ? `ტრანსპორტი: ${vehicle}` : null,
+        input.description ? `კომენტარი: ${input.description}` : null,
+      ]
+        .filter(Boolean)
+        .join("\n") || null;
     const request = await callbackRequestsRepository.create({
       vehicleListingId: null,
       itemTitle,
       name: input.name,
       phone: input.phone,
       preferredTime: null,
-      note: input.description || null,
+      note,
       productLink: input.productLink || null,
       imageUrls,
     });
@@ -138,7 +147,7 @@ export async function createSpecialOrderRequest(
       phone: input.phone,
       itemTitle,
       preferredTime: "—",
-      note: [input.productLink, input.description, imageUrls.length > 0 ? `ფოტო: ${imageUrls.length}` : null]
+      note: [input.productLink, note, imageUrls.length > 0 ? `ფოტო: ${imageUrls.length}` : null]
         .filter(Boolean)
         .join("\n"),
     });

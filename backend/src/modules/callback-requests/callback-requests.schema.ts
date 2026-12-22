@@ -26,16 +26,22 @@ export const createCallbackRequestSchema = registry.register(
 export type CreateCallbackRequestInput = z.infer<typeof createCallbackRequestSchema>;
 
 // The /special-order form — multipart (it carries photos), so every field
-// arrives as a string. A link/code or a description is needed: one of the two.
+// arrives as a string. A product name, a link/code or a comment is needed
+// (a photo plus a description is enough — no link required). The vehicle
+// fields are optional.
 export const createSpecialOrderRequestSchema = z
   .object({
+    productName: z.string().trim().max(200).optional(),
     productLink: z.string().trim().max(500).optional(),
+    vehicleBrand: z.string().trim().max(60).optional(),
+    vehicleModel: z.string().trim().max(60).optional(),
+    vehicleYear: z.string().trim().regex(/^(\d{4})?$/, "წელი უნდა იყოს 4 ციფრი").optional(),
     description: z.string().trim().max(2000).optional(),
     name: z.string().trim().min(2).max(100),
     phone: phoneField,
   })
-  .refine((input) => Boolean(input.productLink) || Boolean(input.description), {
-    message: "მიუთითეთ პროდუქტის ბმული/კოდი ან აღწერა",
+  .refine((input) => Boolean(input.productName) || Boolean(input.productLink) || Boolean(input.description), {
+    message: "მიუთითეთ პროდუქტის დასახელება, ბმული/კოდი ან აღწერა",
   });
 export type CreateSpecialOrderRequestInput = z.infer<typeof createSpecialOrderRequestSchema>;
 
