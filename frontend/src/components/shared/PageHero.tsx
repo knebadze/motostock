@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 
-// A content page's banner, in the same look as the shop's category banner
-// (components/shop/ShopHero.tsx): a full-width photo under a flat dark
-// scrim (uniform text contrast whatever the photo), the page's <h1>, an
-// optional subtitle and its breadcrumb. Without a photo it falls back to the
-// same muted background ShopHero uses.
+// A page banner (content pages and, via components/shop/ShopHero.tsx, the
+// shop's category pages): a full-width photo under a dark scrim, the page's
+// <h1>, an optional subtitle and its breadcrumb. Without a photo it falls
+// back to a muted background.
 export function PageHero({
   title,
   subtitle,
