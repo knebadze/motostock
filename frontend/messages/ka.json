@@ -518,7 +518,7 @@
     "newsletterText": "ახალი კოლექციები, სპეციალური შეთავაზებები და სეზონური აქციები — პირდაპირ თქვენს ელფოსტაზე.",
     "newsletterConsent": "გამოწერით ეთანხმებით სიახლეებისა და შეთავაზებების წერილების მიღებას.",
     "fullCatalog": "სრული კატალოგი",
-    "servicesTitle": "მომსახურება",
+    "servicesTitle": "მომსახურებები",
     "customersTitle": "მომხმარებლისთვის",
     "viewOnMap": "რუკაზე ნახვა",
     "hoursTitle": "სამუშაო საათები",
@@ -549,7 +549,11 @@
     "openNow": "ახლა ღიაა",
     "closedNow": "ახლა დაკეტილია",
     "legalNavLabel": "ინფორმაცია და წესები",
-    "locationLabel": "ჩვენი მდებარეობა რუკაზე"
+    "locationLabel": "ჩვენი მდებარეობა რუკაზე",
+    "bookServiceTitle": "სერვისზე ჩაწერა",
+    "specialOrderTitle": "გამოწერის სერვისი",
+    "towTruckTitle": "ევაკუატორი",
+    "driveTitle": "Drive"
   },
   "Catalog": {
     "title": "კატალოგი",

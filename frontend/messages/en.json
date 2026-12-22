@@ -549,7 +549,11 @@
     "openNow": "Open now",
     "closedNow": "Closed now",
     "legalNavLabel": "Information and policies",
-    "locationLabel": "Our location on the map"
+    "locationLabel": "Our location on the map",
+    "bookServiceTitle": "Book a service",
+    "specialOrderTitle": "Special orders",
+    "towTruckTitle": "Tow truck",
+    "driveTitle": "Drive"
   },
   "Catalog": {
     "title": "Catalog",

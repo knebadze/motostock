@@ -6,7 +6,6 @@ import { NewsletterSignupForm } from "@/components/shared/NewsletterSignupForm";
 import {
   getCategoriesFromServer,
   getCompanyInfoFromServer,
-  getPublicServiceTypesFromServer,
   getVacancyListFromServer,
 } from "@/lib/api/server";
 import { facebookIcon, instagramIcon, locationIcon, tiktokIcon, youtubeIcon } from "@/components/shared/social-icons";
@@ -15,7 +14,6 @@ import { localizedLookupName } from "@/lib/api/lookups";
 import { telHref } from "@/lib/format";
 import type { CompanyInfo, WeekDay } from "@/lib/api/company-info";
 import type { Category } from "@/lib/api/categories";
-import type { PublicServiceType } from "@/lib/api/service-types";
 
 type Locale = "ka" | "en" | "ru";
 
@@ -29,9 +27,15 @@ const WEEK_DAY_SHORT_KEYS: Record<WeekDay, string> = {
   SUNDAY: "sundayShort",
 };
 
-// How many service types the "services" column lists under the workshop
-// link (the rest are on the workshop page).
-const FOOTER_SERVICE_TYPES = 4;
+// The "services" column: the shop's service pages (the header's
+// "სერვისზე ჩაწერა" opens the workshop page's booking form).
+const SERVICE_LINKS = [
+  { href: "/service", key: "serviceTitle" },
+  { href: "/service#booking", key: "bookServiceTitle" },
+  { href: "/special-order", key: "specialOrderTitle" },
+  { href: "/tow-truck", key: "towTruckTitle" },
+  { href: "/drive", key: "driveTitle" },
+] as const;
 
 const headingClass = "text-base font-bold text-foreground";
 const linkClass = "w-fit text-sm text-muted-foreground transition-colors hover:text-primary-text";
@@ -100,10 +104,9 @@ const paymentBadges = (
 );
 
 export async function Footer() {
-  const [companyInfo, categories, serviceTypes, vacancies] = await Promise.all([
+  const [companyInfo, categories, vacancies] = await Promise.all([
     getCompanyInfoFromServer(),
     getCategoriesFromServer(),
-    getPublicServiceTypesFromServer(),
     getVacancyListFromServer(),
   ]);
   const topLevelCategories = categories
@@ -113,7 +116,6 @@ export async function Footer() {
     <FooterView
       companyInfo={companyInfo}
       categories={topLevelCategories}
-      serviceTypes={serviceTypes.slice(0, FOOTER_SERVICE_TYPES)}
       vacancyCount={vacancies.length}
     />
   );
@@ -131,12 +133,10 @@ export async function Footer() {
 function FooterView({
   companyInfo,
   categories,
-  serviceTypes,
   vacancyCount,
 }: {
   companyInfo: CompanyInfo;
   categories: Category[];
-  serviceTypes: PublicServiceType[];
   vacancyCount: number;
 }) {
   const locale = useLocale() as Locale;
@@ -254,12 +254,9 @@ function FooterView({
           {/* Services */}
           <nav aria-label={t("servicesTitle")} className="flex flex-col gap-3">
             <h3 className={headingClass}>{t("servicesTitle")}</h3>
-            <Link href="/service" className={linkClass}>
-              {t("serviceTitle")}
-            </Link>
-            {serviceTypes.map((serviceType) => (
-              <Link key={serviceType.id} href="/service" className={linkClass}>
-                {serviceType.name[locale]}
+            {SERVICE_LINKS.map((item) => (
+              <Link key={item.href} href={item.href} className={linkClass}>
+                {t(item.key)}
               </Link>
             ))}
           </nav>

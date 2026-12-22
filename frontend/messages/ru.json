@@ -549,7 +549,11 @@
     "openNow": "Сейчас открыто",
     "closedNow": "Сейчас закрыто",
     "legalNavLabel": "Информация и правила",
-    "locationLabel": "Мы на карте"
+    "locationLabel": "Мы на карте",
+    "bookServiceTitle": "Запись на сервис",
+    "specialOrderTitle": "Заказ под запрос",
+    "towTruckTitle": "Эвакуатор",
+    "driveTitle": "Drive"
   },
   "Catalog": {
     "title": "Каталог",
