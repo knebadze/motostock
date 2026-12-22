@@ -7,12 +7,16 @@ import { resolveMediaUrl } from "@/lib/api/client";
 import { buildCanonicalUrl, getAlternateLanguages } from "@/lib/seo";
 import { siteConfig } from "@/config/site";
 import { buildSocialMetadata } from "@/lib/share-metadata";
+import { PageHero } from "@/components/shared/PageHero";
+import { Breadcrumb } from "@/components/shop/Breadcrumb";
 
 // Static, hand-authored page (not admin/DB-driven) — heavy on images/text/
 // a slider, unlike the single admin-edited rich-text block Terms uses.
 // Swap these in once the real photos are dropped into public/about/ — each
 // slot renders a placeholder box until then (see ImageCarousel.tsx).
 const INTRO_IMAGE_SRC = "";
+// The banner photo, e.g. "/about/hero.jpg" (wide, ~1920×700). Empty = no photo yet.
+const ABOUT_HERO_IMAGE = "";
 const GALLERY_IMAGE_COUNT = 4;
 
 const whyUsIcons = {
@@ -86,10 +90,18 @@ export default async function AboutPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-site px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("title")}</h1>
-
-      <div className="mt-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
+    <>
+      <PageHero
+        title={t("title")}
+        subtitle={t("heroSubtitle")}
+        imageUrl={ABOUT_HERO_IMAGE}
+        align="start"
+        breadcrumb={
+          <Breadcrumb chain={[]} currentLabel={t("title")} variant={ABOUT_HERO_IMAGE ? "dark" : "light"} align="start" />
+        }
+      />
+    <div className="mx-auto max-w-site px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <h2 className="text-xl font-bold tracking-tight">{t("introHeading")}</h2>
           <p className="text-base leading-7 text-muted-foreground">{t("introParagraph1")}</p>
@@ -155,5 +167,6 @@ export default async function AboutPage() {
         </div>
       )}
     </div>
+    </>
   );
 }

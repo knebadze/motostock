@@ -590,7 +590,11 @@
     "title": "Vacancies",
     "empty": "There are no open vacancies at the moment.",
     "viewDetails": "View details",
-    "backToList": "All vacancies"
+    "backToList": "All vacancies",
+    "heroSubtitle": "Join our team",
+    "applyHeading": "No suitable vacancy?",
+    "applyText": "Send us your CV and we'll get in touch as soon as a matching position opens.",
+    "applyButton": "Contact us"
   },
   "About": {
     "title": "About Us",
@@ -608,7 +612,8 @@
     "whyUs3Description": "Years of experience in motorcycle gear and accessories.",
     "whyUs4Title": "Support",
     "whyUs4Description": "Always available for questions and advice.",
-    "teamHeading": "Our Team"
+    "teamHeading": "Our Team",
+    "heroSubtitle": "A motorcycle shop, a workshop and everything a rider needs — all in one place"
   },
   "CookieNotice": {
     "message": "This site only uses strictly necessary cookies (sign-in, cart, wishlist) to work properly.",
@@ -651,7 +656,8 @@
     "thursday": "Thursday",
     "friday": "Friday",
     "saturday": "Saturday",
-    "sunday": "Sunday"
+    "sunday": "Sunday",
+    "heroSubtitle": "Visit, call or write to us — we're happy to help"
   },
   "Account": {
     "title": "My Account",

@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { getCompanyInfoFromServer } from "@/lib/api/server";
 import { facebookIcon, instagramIcon, tiktokIcon, youtubeIcon } from "@/components/shared/social-icons";
-import { resolveMediaUrl } from "@/lib/api/client";
 import { buildCanonicalUrl, getAlternateLanguages } from "@/lib/seo";
 import { siteConfig } from "@/config/site";
 import { localizedLookupName } from "@/lib/api/lookups";
 import type { CompanyInfo, WeekDay } from "@/lib/api/company-info";
 import { buildSocialMetadata } from "@/lib/share-metadata";
 import { telHref } from "@/lib/format";
+import { PageHero } from "@/components/shared/PageHero";
+import { Breadcrumb } from "@/components/shop/Breadcrumb";
 
 export async function generateMetadata({
   params,
@@ -91,10 +91,12 @@ function InfoCard({ icon, label, children }: { icon: ReactNode; label: string; c
   );
 }
 
+// The banner photo, e.g. "/contact/hero.jpg" (wide, ~1920×700). Empty = no photo yet.
+const CONTACT_HERO_IMAGE = "";
+
 function ContactPageView({ companyInfo }: { companyInfo: CompanyInfo }) {
   const locale = useLocale();
   const t = useTranslations("Contact");
-  const logoUrl = resolveMediaUrl(companyInfo.logoUrl);
   const cityName = companyInfo.city ? localizedLookupName(companyInfo.city, locale) : null;
   const address = [cityName, companyInfo.street].filter(Boolean).join(", ");
   const socialLinks = [
@@ -108,24 +110,18 @@ function ContactPageView({ companyInfo }: { companyInfo: CompanyInfo }) {
   const hasMap = companyInfo.latitude != null && companyInfo.longitude != null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex items-center gap-4">
-        {logoUrl && (
-          <Image
-            src={logoUrl}
-            alt={companyInfo.name}
-            width={160}
-            height={56}
-            className="h-14 w-auto object-contain"
-          />
-        )}
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("title")}</h1>
-          {companyInfo.name && <p className="mt-1 text-muted-foreground">{companyInfo.name}</p>}
-        </div>
-      </div>
-
-      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <>
+      <PageHero
+        title={t("title")}
+        subtitle={t("heroSubtitle")}
+        imageUrl={CONTACT_HERO_IMAGE}
+        align="start"
+        breadcrumb={
+          <Breadcrumb chain={[]} currentLabel={t("title")} variant={CONTACT_HERO_IMAGE ? "dark" : "light"} align="start" />
+        }
+      />
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="flex flex-col gap-4">
           {address && (
             <InfoCard icon={pinIcon} label={t("addressLabel")}>
@@ -211,5 +207,6 @@ function ContactPageView({ companyInfo }: { companyInfo: CompanyInfo }) {
         </div>
       )}
     </div>
+    </>
   );
 }
