@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { GarageVehicle } from "@/lib/api/vehicle-catalog";
 import { formatGarageVehicleLabel } from "@/lib/format";
-import { VehiclePicker } from "./VehiclePicker";
+import { VehicleSearchOrAdd, type VehiclePickMode } from "./VehicleSearchOrAdd";
 import { useGarageActions } from "./useGarageActions";
 
 export type HeaderGarage = {
@@ -42,7 +42,8 @@ export function GarageHeaderPanel({ garage }: { garage: HeaderGarage }) {
   const t = useTranslations("GarageHub");
   const actions = useGarageActions(garage.isGuest);
   const [open, setOpen] = useState(false);
-  const [adding, setAdding] = useState(false);
+  // Picker tab (null = closed); opens on one-time search for an empty garage.
+  const [pickerMode, setPickerMode] = useState<VehiclePickMode | null>(null);
   const [busy, setBusy] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -79,7 +80,7 @@ export function GarageHeaderPanel({ garage }: { garage: HeaderGarage }) {
         type="button"
         onClick={() => {
           setOpen((current) => !current);
-          setAdding(garage.vehicles.length === 0);
+          setPickerMode(garage.vehicles.length === 0 ? "search" : null);
         }}
         aria-expanded={open}
         aria-controls="garage-panel"
@@ -116,13 +117,6 @@ export function GarageHeaderPanel({ garage }: { garage: HeaderGarage }) {
                 )}
               </p>
               <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                <Link
-                  href="/vehicle-search"
-                  onClick={() => setOpen(false)}
-                  className="rounded-full border border-border px-3.5 py-1.5 transition-colors hover:border-primary hover:text-primary-text"
-                >
-                  {t("oneTimeSearch")}
-                </Link>
                 <Link
                   href={garageHref}
                   onClick={() => setOpen(false)}
@@ -169,30 +163,41 @@ export function GarageHeaderPanel({ garage }: { garage: HeaderGarage }) {
               <p className="text-sm text-muted-foreground">{t("empty")}</p>
             )}
 
-            {adding ? (
+            {pickerMode ? (
               <div className="rounded-2xl border border-border bg-muted/50 p-4">
-                <VehiclePicker
-                  submitLabel={t("add")}
+                <VehicleSearchOrAdd
+                  key={pickerMode}
+                  initialMode={pickerMode}
                   busy={busy}
-                  onPick={async (entry, year) => {
+                  onSearch={() => setOpen(false)}
+                  onAdd={async (vehicleCatalogId, year) => {
                     setBusy(true);
-                    const ok = await actions.add(entry.id, year);
+                    const ok = await actions.add(vehicleCatalogId, year);
                     setBusy(false);
                     if (ok) {
-                      setAdding(false);
+                      setPickerMode(null);
                       setOpen(false);
                     }
                   }}
                 />
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => setAdding(true)}
-                className="inline-flex w-fit items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
-              >
-                + {t("addVehicle")}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPickerMode("search")}
+                  className="inline-flex w-fit items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
+                >
+                  {t("oneTimeSearch")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerMode("add")}
+                  className="inline-flex w-fit items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-bold transition-colors hover:border-primary hover:text-primary-text"
+                >
+                  + {t("addVehicle")}
+                </button>
+              </div>
             )}
 
             {garage.isGuest && (

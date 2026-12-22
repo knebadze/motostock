@@ -308,7 +308,11 @@ export function HeroSlider({
               )}
 
               {slide.type === "VEHICLE_SEARCH" && (
-                <VehicleSearchForm vehicleCatalog={vehicleSearchOptions} garageVehicles={garageVehicles} />
+                <VehicleSearchForm
+                  vehicleCatalog={vehicleSearchOptions}
+                  vehicleTypes={vehicleCatalog.categories}
+                  garageVehicles={garageVehicles}
+                />
               )}
               {slide.type === "CATEGORY_FILTER" && <CategorySearchForm categories={categories} />}
             </div>

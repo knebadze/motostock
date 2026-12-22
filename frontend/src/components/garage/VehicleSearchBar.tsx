@@ -5,7 +5,7 @@ import { useRouter } from "@/i18n/navigation";
 import { buildVehicleCatalogSlug } from "@/lib/api/vehicle-catalog";
 import { VehiclePicker } from "./VehiclePicker";
 
-const searchIcon = (
+export const searchIcon = (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"

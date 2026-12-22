@@ -160,7 +160,7 @@ const getCachedVehicleSearchOptions = unstable_cache(
       fallback: EMPTY_VEHICLE_SEARCH_DATA,
       extract: (data) => compactVehicleSearchOptions(data.items),
     }),
-  ["vehicle-search-options"],
+  ["vehicle-search-options-v2"],
   { revalidate: PUBLIC_STATIC_CACHE_SECONDS, tags: ["vehicle-catalog"] },
 );
 export const getVehicleSearchOptionsFromServer = cache(withPublicFallback(getCachedVehicleSearchOptions));

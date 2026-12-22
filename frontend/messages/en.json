@@ -123,12 +123,13 @@
     "saveToGarage": "Save to my garage",
     "inGarage": "In your garage",
     "chooseYear": "Year",
-    "emptyBannerTitle": "Add your vehicle",
-    "emptyBannerText": "and see only the parts that fit it — no sign-up needed.",
+    "emptyBannerTitle": "Find parts for your vehicle",
+    "emptyBannerText": "With a one-time search or by adding it to your garage — no sign-up needed.",
     "count": "{count, plural, one {# vehicle} other {# vehicles}}",
     "guestBadge": "Temporary",
     "noParts": "No compatible parts found for this vehicle yet.",
-    "close": "Close"
+    "close": "Close",
+    "addNotice": "The vehicle is saved to your garage and the site remembers it."
   },
   "Collections": {
     "productsHeading": "Products in this collection",

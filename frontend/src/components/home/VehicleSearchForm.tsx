@@ -2,31 +2,40 @@
 
 import { useId, useMemo, useState } from "react";
 import { buildVehicleCatalogSlug } from "@/lib/api/vehicle-catalog";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Select } from "@/components/shared/Select";
-import type { GarageVehicle, VehicleSearchOption } from "@/lib/api/vehicle-catalog";
+import type { GarageVehicle, VehicleSearchOption, VehicleTypeRef } from "@/lib/api/vehicle-catalog";
 import { formatVehicleCatalogLabel } from "@/lib/format";
 import { ManualVehicleSelect } from "./ManualVehicleSelect";
 import { catalogEntryCoversYear } from "@/lib/vehicle-years";
 
 // Orchestrates the two ways a visitor can identify their vehicle: pick it
-// straight from their own garage (logged-in customers with saved vehicles
-// only), or fill in brand/model/year by hand (ManualVehicleSelect) — the two
-// are mutually exclusive, picking one clears/disables the other.
+// straight from their own garage (visitors with saved vehicles only), or
+// fill it in by hand — vehicle type first, then brand/model/year
+// (ManualVehicleSelect), each list narrowed by the choice before it. The two
+// are mutually exclusive, picking one clears/disables the other. Either way
+// it's a one-time search: it opens the compatible-products page and never
+// changes the garage.
 export function VehicleSearchForm({
   vehicleCatalog,
+  vehicleTypes,
   garageVehicles,
 }: {
   vehicleCatalog: VehicleSearchOption[];
+  vehicleTypes: VehicleTypeRef[];
   garageVehicles: GarageVehicle[];
 }) {
   const t = useTranslations("Home");
+  const tGarage = useTranslations("Account.garage");
   const tSelect = useTranslations("Common.select");
+  const locale = useLocale() as "ka" | "en" | "ru";
   const router = useRouter();
   const garageSelectId = useId();
+  const typeSelectId = useId();
 
   const [garageVehicleId, setGarageVehicleId] = useState("");
+  const [typeId, setTypeId] = useState("");
   const [brandId, setBrandId] = useState("");
   const [modelId, setModelId] = useState("");
   const [year, setYear] = useState("");
@@ -36,11 +45,39 @@ export function VehicleSearchForm({
   function handleGarageChange(value: string) {
     setGarageVehicleId(value);
     if (value) {
+      setTypeId("");
       setBrandId("");
       setModelId("");
       setYear("");
     }
   }
+
+  function handleTypeChange(value: string) {
+    setGarageVehicleId("");
+    setTypeId(value);
+    setBrandId("");
+    setModelId("");
+    setYear("");
+  }
+
+  // Types that actually have catalog entries, most entries first
+  // (motorcycles) — same order as the garage's VehiclePicker.
+  const typeOptions = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const entry of vehicleCatalog) {
+      if (entry.categoryId != null) counts.set(entry.categoryId, (counts.get(entry.categoryId) ?? 0) + 1);
+    }
+    return vehicleTypes
+      .filter((type) => counts.has(type.id))
+      .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
+      .map((type) => ({ value: String(type.id), label: type.name[locale] }));
+  }, [vehicleCatalog, vehicleTypes, locale]);
+
+  // Brand/model/year lists only offer what exists for the chosen type.
+  const typedCatalog = useMemo(
+    () => vehicleCatalog.filter((entry) => String(entry.categoryId) === typeId),
+    [vehicleCatalog, typeId],
+  );
 
   function handleBrandChange(value: string) {
     setGarageVehicleId("");
@@ -62,15 +99,20 @@ export function VehicleSearchForm({
 
   const matchingEntries = useMemo(
     () =>
-      vehicleCatalog.filter(
+      typedCatalog.filter(
         (entry) => String(entry.brand.id) === brandId && String(entry.model.id) === modelId,
       ),
-    [vehicleCatalog, brandId, modelId],
+    [typedCatalog, brandId, modelId],
   );
 
   function handleSearch() {
+    // ?year= so the results page's "save to my garage" knows the year.
     if (garageVehicleId) {
-      router.push(`/compatible-products/${garageVehicleId}`);
+      const garageVehicle = garageVehicles.find((vehicle) => String(vehicle.vehicleCatalog.id) === garageVehicleId);
+      router.push({
+        pathname: `/compatible-products/${garageVehicle ? buildVehicleCatalogSlug(garageVehicle.vehicleCatalog) : garageVehicleId}`,
+        query: garageVehicle ? { year: String(garageVehicle.year) } : {},
+      });
       return;
     }
 
@@ -84,10 +126,10 @@ export function VehicleSearchForm({
         catalogEntryCoversYear(entry, yearNum),
     );
     if (!resolved) return;
-    router.push(`/compatible-products/${buildVehicleCatalogSlug(resolved)}`);
+    router.push({ pathname: `/compatible-products/${buildVehicleCatalogSlug(resolved)}`, query: { year } });
   }
 
-  const canSearch = Boolean(garageVehicleId) || Boolean(brandId && modelId && year);
+  const canSearch = Boolean(garageVehicleId) || Boolean(typeId && brandId && modelId && year);
 
   const garageOptions = [
     { value: "", label: t("searchGaragePlaceholder") },
@@ -128,16 +170,32 @@ export function VehicleSearchForm({
         </>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end md:flex-nowrap">
+        <div className="flex-1">
+          <label
+            htmlFor={typeSelectId}
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          >
+            {tGarage("categoryLabel")}
+          </label>
+          <Select
+            id={typeSelectId}
+            options={typeOptions}
+            value={typeId}
+            onChange={handleTypeChange}
+            disabled={Boolean(garageVehicleId)}
+            placeholder={tGarage("categoryPlaceholder")}
+          />
+        </div>
         <ManualVehicleSelect
-          vehicleCatalog={vehicleCatalog}
+          vehicleCatalog={typedCatalog}
           brandId={brandId}
           modelId={modelId}
           year={year}
           onBrandChange={handleBrandChange}
           onModelChange={handleModelChange}
           onYearChange={handleYearChange}
-          disabled={Boolean(garageVehicleId)}
+          disabled={Boolean(garageVehicleId) || !typeId}
         />
         <button
           type="button"

@@ -33,42 +33,52 @@ export type VehicleCatalogInput = Schemas["CreateVehicleCatalogInput"];
 // checkout compatibility check) actually read — the option without its
 // category, whose name repeated in all three languages on every row was
 // roughly half of each row's weight in the page payload.
-export type VehicleSearchOption = Omit<VehicleCatalogOption, "category">;
+// categoryId (the vehicle type — motorcycle/ATV/…) is kept as a bare id so
+// the hero search can start with "type"; the type names travel once, in
+// VehicleSearchData.categories.
+export type VehicleSearchOption = Omit<VehicleCatalogOption, "category"> & { categoryId?: number };
+export type VehicleTypeRef = VehicleCatalogOption["category"];
 
 // VehicleSearchOption[] in a compact, serializable form for pages that
 // embed the whole catalog (home hero search, checkout compatibility check):
-// each brand and model is written once and entries carry only ids, instead
-// of repeating brand/model objects on ~3,500 rows. Expanded back on the
-// client with expandVehicleSearchOptions.
+// each type, brand and model is written once and entries carry only ids,
+// instead of repeating objects on ~3,500 rows. Expanded back on the client
+// with expandVehicleSearchOptions.
 export type VehicleSearchData = {
+  // Vehicle types (the catalog entries' categories) — a handful.
+  categories: VehicleTypeRef[];
   brands: BrandModelRef[];
   models: (BrandModelRef & { brandId: number })[];
-  // [catalog id, model id, variant, yearFrom, yearTo]
-  entries: [number, number, string, number | null, number | null][];
+  // [catalog id, model id, variant, yearFrom, yearTo, type (category) id]
+  entries: [number, number, string, number | null, number | null, number][];
 };
 
-export const EMPTY_VEHICLE_SEARCH_DATA: VehicleSearchData = { brands: [], models: [], entries: [] };
+export const EMPTY_VEHICLE_SEARCH_DATA: VehicleSearchData = { categories: [], brands: [], models: [], entries: [] };
 
-export function compactVehicleSearchOptions(options: VehicleSearchOption[]): VehicleSearchData {
+export function compactVehicleSearchOptions(options: VehicleCatalogOption[]): VehicleSearchData {
+  const categories = new Map<number, VehicleTypeRef>();
   const brands = new Map<number, BrandModelRef>();
   const models = new Map<number, BrandModelRef & { brandId: number }>();
   const entries: VehicleSearchData["entries"] = [];
   for (const option of options) {
+    categories.set(option.category.id, option.category);
     brands.set(option.brand.id, option.brand);
     models.set(option.model.id, { ...option.model, brandId: option.brand.id });
-    entries.push([option.id, option.model.id, option.variant, option.yearFrom, option.yearTo]);
+    entries.push([option.id, option.model.id, option.variant, option.yearFrom, option.yearTo, option.category.id]);
   }
-  return { brands: [...brands.values()], models: [...models.values()], entries };
+  return { categories: [...categories.values()], brands: [...brands.values()], models: [...models.values()], entries };
 }
 
 export function expandVehicleSearchOptions(data: VehicleSearchData): VehicleSearchOption[] {
   const brandById = new Map(data.brands.map((brand) => [brand.id, brand]));
   const modelById = new Map(data.models.map((model) => [model.id, model]));
-  return data.entries.flatMap(([id, modelId, variant, yearFrom, yearTo]) => {
+  return data.entries.flatMap(([id, modelId, variant, yearFrom, yearTo, categoryId]) => {
     const model = modelById.get(modelId);
     const brand = model ? brandById.get(model.brandId) : undefined;
     if (!model || !brand) return [];
-    return [{ id, brand, model: { id: model.id, name: model.name, slug: model.slug }, variant, yearFrom, yearTo }];
+    return [
+      { id, brand, model: { id: model.id, name: model.name, slug: model.slug }, variant, yearFrom, yearTo, categoryId },
+    ];
   });
 }
 

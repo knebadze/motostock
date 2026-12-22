@@ -9,7 +9,7 @@ import type { GarageVehicle } from "@/lib/api/vehicle-catalog";
 import { formatGarageVehicleLabel } from "@/lib/format";
 import { GUEST_GARAGE_MAX } from "@/lib/guest-garage";
 import { garageIcon } from "./GarageHeaderPanel";
-import { VehiclePicker } from "./VehiclePicker";
+import { VehicleSearchOrAdd, type VehiclePickMode } from "./VehicleSearchOrAdd";
 import { useGarageActions } from "./useGarageActions";
 
 // A guest's garage page (/garage): the cookie garage as cards (catalog
@@ -25,7 +25,8 @@ export function GuestGaragePage({
 }) {
   const t = useTranslations("GarageHub");
   const actions = useGarageActions(true);
-  const [adding, setAdding] = useState(vehicles.length === 0);
+  // Picker tab (null = closed); an empty garage opens on one-time search.
+  const [pickerMode, setPickerMode] = useState<VehiclePickMode | null>(vehicles.length === 0 ? "search" : null);
   const [busy, setBusy] = useState(false);
 
   return (
@@ -43,18 +44,19 @@ export function GuestGaragePage({
           {vehicles.length < GUEST_GARAGE_MAX && (
             <button
               type="button"
-              onClick={() => setAdding(true)}
+              onClick={() => setPickerMode("add")}
               className="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
             >
               + {t("addVehicle")}
             </button>
           )}
-          <Link
-            href="/vehicle-search"
+          <button
+            type="button"
+            onClick={() => setPickerMode("search")}
             className="rounded-xl border border-border px-5 py-2.5 text-sm font-bold transition-colors hover:border-primary hover:text-primary-text"
           >
             {t("oneTimeSearch")}
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -73,16 +75,17 @@ export function GuestGaragePage({
         </div>
       </div>
 
-      {adding && (
+      {pickerMode && (
         <div className="rounded-2xl border border-border bg-card p-5">
-          <VehiclePicker
-            submitLabel={t("add")}
+          <VehicleSearchOrAdd
+            key={pickerMode}
+            initialMode={pickerMode}
             busy={busy}
-            onPick={async (entry, year) => {
+            onAdd={async (vehicleCatalogId, year) => {
               setBusy(true);
-              const ok = await actions.add(entry.id, year);
+              const ok = await actions.add(vehicleCatalogId, year);
               setBusy(false);
-              if (ok) setAdding(false);
+              if (ok) setPickerMode(null);
             }}
           />
         </div>

@@ -9,13 +9,14 @@ import { buildVehicleCatalogSlug, type GarageVehicle } from "@/lib/api/vehicle-c
 import type { ProductListItem } from "@/lib/api/products";
 import { formatGarageVehicleLabel } from "@/lib/format";
 import { garageIcon } from "./GarageHeaderPanel";
-import { VehiclePicker } from "./VehiclePicker";
+import { VehicleSearchOrAdd, type VehiclePickMode } from "./VehicleSearchOrAdd";
 import { useGarageActions } from "./useGarageActions";
 
 // "ჩემი გარაჟი" strip: a navy bar (the active vehicle — switchable when
 // there are several — "+ add" and "view all") over the parts that fit it.
-// An empty garage gets an "add your vehicle" banner with the picker right
-// in it, so a guest can start without leaving the page. Homepage section
+// An empty garage gets a banner with the picker right in it — one-time
+// search (garage untouched) or add to garage — so a guest can start without
+// leaving the page. Homepage section
 // (POPULAR_FOR_VEHICLE) and the garage pages' "parts for …" block.
 export function GarageSection({
   isGuest,
@@ -34,22 +35,25 @@ export function GarageSection({
 }) {
   const t = useTranslations("GarageHub");
   const actions = useGarageActions(isGuest);
-  const [adding, setAdding] = useState(false);
+  // Which tab the picker opens on (null = closed, only when a vehicle exists).
+  const [pickerMode, setPickerMode] = useState<VehiclePickMode | null>(null);
   const [busy, setBusy] = useState(false);
 
   const picker = (
-    <VehiclePicker
+    <VehicleSearchOrAdd
+      key={pickerMode ?? "search"}
       tone="dark"
-      submitLabel={t("add")}
+      initialMode={pickerMode ?? "search"}
       busy={busy}
-      onPick={async (entry, year) => {
+      onAdd={async (vehicleCatalogId, year) => {
         setBusy(true);
-        const ok = await actions.add(entry.id, year);
+        const ok = await actions.add(vehicleCatalogId, year);
         setBusy(false);
-        if (ok) setAdding(false);
+        if (ok) setPickerMode(null);
       }}
     />
   );
+  const togglePicker = (mode: VehiclePickMode) => setPickerMode((current) => (current === mode ? null : mode));
 
   if (!activeVehicle) {
     if (variant === "page") return null;
@@ -100,16 +104,21 @@ export function GarageSection({
           ))}
         <div className="ml-auto flex flex-wrap items-center gap-4 text-sm font-semibold">
           {variant === "home" && (
-            <button type="button" onClick={() => setAdding((current) => !current)} className="hover:text-primary">
-              + {t("addVehicle")}
-            </button>
+            <>
+              <button type="button" onClick={() => togglePicker("search")} className="hover:text-primary">
+                {t("oneTimeSearch")}
+              </button>
+              <button type="button" onClick={() => togglePicker("add")} className="hover:text-primary">
+                + {t("addVehicle")}
+              </button>
+            </>
           )}
           <Link href={compatibleHref} className="hover:text-primary">
             {t("viewAll")} →
           </Link>
         </div>
       </div>
-      {adding && picker}
+      {pickerMode && picker}
       {isGuest && variant === "home" && <p className="text-xs text-white/70">{t("guestNotice")}</p>}
     </div>
   );
