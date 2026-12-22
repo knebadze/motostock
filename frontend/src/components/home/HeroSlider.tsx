@@ -196,8 +196,10 @@ export function HeroSlider({
       onFocusCapture={() => setFocusHoldIndex(index)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className={`relative w-full overflow-hidden border-b border-border sm:aspect-video sm:min-h-0 lg:aspect-21/9 lg:max-h-120 ${
-        hasFormSlide ? "min-h-[34rem]" : "aspect-4/3"
+      // A form slide (vehicle search: type/brand/model/year) grows with its
+      // content until md — at sm a fixed 16:9 box (~360px) clipped the form.
+      className={`relative w-full overflow-hidden border-b border-border lg:aspect-21/9 lg:max-h-120 ${
+        hasFormSlide ? "min-h-[34rem] md:aspect-video md:min-h-0" : "aspect-4/3 sm:aspect-video"
       }`}
     >
       {mobileImageUrl ? (
@@ -233,7 +235,7 @@ export function HeroSlider({
           />
 
           <div
-            className={`${isFormSlide ? "relative min-h-[34rem] sm:absolute sm:min-h-0" : "absolute"} inset-0 flex flex-col px-4 py-8 sm:px-8 sm:py-12 lg:px-16 ${VERTICAL_POSITION_CLASSES[slide.verticalPosition]}`}
+            className={`${isFormSlide ? "relative min-h-[34rem] md:absolute md:min-h-0" : "absolute"} inset-0 flex flex-col px-4 py-8 sm:px-8 sm:py-12 lg:px-16 ${VERTICAL_POSITION_CLASSES[slide.verticalPosition]}`}
           >
             <div
               className={`mx-auto flex w-full max-w-site flex-col gap-4 ${TEXT_POSITION_CLASSES[slide.textPosition]}`}

@@ -90,8 +90,16 @@ export function ImageCarousel({
       role="region"
       aria-roledescription="carousel"
       aria-label={t("regionLabel")}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      // Hover-pause for a real mouse only: on phones a tap fires emulated
+      // mouseenter (after touchend) with no mouseleave ever following, which
+      // stopped autoplay for good after the first touch (same fix as
+      // HeroSlider.tsx).
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setPaused(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") setPaused(false);
+      }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       className={`relative w-full overflow-hidden bg-muted ${bordered ? "rounded-2xl border border-border" : ""} ${aspectClassName}`}

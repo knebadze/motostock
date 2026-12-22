@@ -170,7 +170,8 @@ export function VehicleSearchForm({
         </>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end md:flex-nowrap">
+      {/* 1 column on phones, 2×2 + full-width button on sm, one row from md. */}
+      <div className="grid gap-3 sm:grid-cols-2 sm:items-end md:flex">
         <div className="flex-1">
           <label
             htmlFor={typeSelectId}
@@ -201,7 +202,7 @@ export function VehicleSearchForm({
           type="button"
           onClick={handleSearch}
           disabled={!canSearch}
-          className="rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
+          className="rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50 sm:col-span-2 md:shrink-0"
         >
           {t("searchButton")}
         </button>

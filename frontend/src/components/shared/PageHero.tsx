@@ -51,7 +51,12 @@ export function PageHero({
           )}
           <div
             className={`absolute inset-0 ${
-              start ? "bg-linear-to-r from-black/80 via-black/55 to-black/10" : "bg-black/50"
+              // Left-aligned text gets a left-to-right fade from sm up; on
+              // phones the text spans the full width, so it gets an even
+              // dim there (the fade left its right half over bright photo).
+              start
+                ? "bg-black/60 sm:bg-transparent sm:bg-linear-to-r sm:from-black/80 sm:via-black/55 sm:to-black/10"
+                : "bg-black/50"
             }`}
           />
         </>

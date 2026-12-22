@@ -146,9 +146,11 @@ export function HomeInfoCardsSection() {
               </h3>
               <Link
                 href={card.href}
-                className="flex min-h-11 items-center justify-between gap-2 rounded-full bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-hover sm:text-sm"
+                className="flex min-h-11 items-center justify-between gap-1.5 rounded-full bg-primary px-3 py-2 text-xs leading-tight font-bold text-primary-foreground transition-colors hover:bg-primary-hover sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm"
               >
-                <span className="truncate">{t(`${card.key}Button`)}</span>
+                {/* Two cards per row even on a 320px phone (~140px each): the
+                    label wraps there instead of truncating to "გამოძა…". */}
+                <span className="min-w-0 sm:truncate">{t(`${card.key}Button`)}</span>
                 <ArrowIcon />
               </Link>
             </div>

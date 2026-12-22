@@ -130,7 +130,9 @@ export function SpecialOrderForm() {
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium text-muted-foreground">{t("vehicleLabel")}</legend>
-        <div className="grid grid-cols-[1fr_1fr_5.5rem] gap-2 sm:gap-3">
+        {/* Phones: brand | model, year on its own row (one row left brand
+            and model ~70px each on a 320px screen); sm+: one row. */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_5.5rem] sm:gap-3">
           <input
             value={vehicleBrand}
             onChange={(event) => setVehicleBrand(event.target.value)}
@@ -153,7 +155,7 @@ export function SpecialOrderForm() {
             placeholder={t("vehicleYearPlaceholder")}
             aria-label={t("vehicleYearPlaceholder")}
             inputMode="numeric"
-            className={inputClassName}
+            className={`${inputClassName} col-span-2 sm:col-span-1`}
           />
         </div>
       </fieldset>

@@ -448,7 +448,8 @@ export function Header({
                 <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                   {user.name.charAt(0).toUpperCase()}
                 </span>
-                <span>{formatShortName(user.name)}</span>
+                {/* Capped: at lg the row also holds search + the booking button. */}
+                <span className="max-w-32 truncate">{formatShortName(user.name)}</span>
               </button>
 
               {accountMenuOpen && (
