@@ -33,8 +33,10 @@
 		# site in the Referer header — other origins only see the origin.
 		Referrer-Policy "strict-origin-when-cross-origin"
 		# The site uses none of these browser features — deny them outright,
-		# including to any embedded third-party frame (the contact map).
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		# including to any embedded third-party frame (the contact map). Only
+		# geolocation is allowed, for this site itself: the tow-truck form's
+		# "share my location" button.
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()"
 		-Server
 	}
 

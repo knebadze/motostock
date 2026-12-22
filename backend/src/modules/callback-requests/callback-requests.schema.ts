@@ -56,6 +56,10 @@ export const createTowTruckRequestSchema = registry.register(
     vehicleCategoryId: z.int().positive(),
     name: z.string().trim().min(2).max(100),
     phone: phoneField,
+    // The customer's current position, shared from the browser — staff get
+    // a map link.
+    location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).optional(),
+    note: z.string().trim().max(1000).optional(),
   }),
 );
 export type CreateTowTruckRequestInput = z.infer<typeof createTowTruckRequestSchema>;

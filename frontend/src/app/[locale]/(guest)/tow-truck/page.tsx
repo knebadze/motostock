@@ -4,17 +4,30 @@ import { buildCanonicalUrl, getAlternateLanguages } from "@/lib/seo";
 import { siteConfig } from "@/config/site";
 import { buildSocialMetadata } from "@/lib/share-metadata";
 import { getCategoriesFromServer, getCompanyInfoFromServer } from "@/lib/api/server";
+import type { WeekDay } from "@/lib/api/company-info";
 import { VEHICLE_ROOT_CATEGORY_SLUG } from "@/lib/categories-tree";
-import { telHref } from "@/lib/format";
+import { groupWorkingHours } from "@/lib/working-hours";
 import { PageHero } from "@/components/shared/PageHero";
 import { Breadcrumb } from "@/components/shop/Breadcrumb";
 import { TowTruckForm } from "@/components/tow-truck/TowTruckForm";
+import { TowTruckCallButton } from "@/components/tow-truck/TowTruckCallButton";
 
 type Locale = "ka" | "en" | "ru";
 
 // The banner photo: put it in public/tow-truck/ and set the path here,
 // e.g. "/tow-truck/hero.jpg" (wide, ~1920×700). Empty = no photo yet.
 const TOW_TRUCK_HERO_IMAGE = "";
+
+// Footer namespace's short day names (shared with the footer's hours list).
+const WEEK_DAY_SHORT_KEYS: Record<WeekDay, string> = {
+  MONDAY: "mondayShort",
+  TUESDAY: "tuesdayShort",
+  WEDNESDAY: "wednesdayShort",
+  THURSDAY: "thursdayShort",
+  FRIDAY: "fridayShort",
+  SATURDAY: "saturdayShort",
+  SUNDAY: "sundayShort",
+};
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -30,72 +43,70 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   };
 }
 
-const iconClassName = "size-10 shrink-0 text-foreground";
-const conditionIcons = [
-  // 1. route
-  <svg key="map" aria-hidden="true" viewBox="0 0 24 24" className={iconClassName} fill="none" stroke="currentColor" strokeWidth={1.6}>
-    <path d="m3 7 5-2 8 3 5-2v12l-5 2-8-3-5 2V7Z" strokeLinejoin="round" />
-    <path d="M8 5v13M16 8v13" />
-  </svg>,
-  // 2. vehicle type
-  <svg key="bike" aria-hidden="true" viewBox="0 0 24 24" className={iconClassName} fill="none" stroke="currentColor" strokeWidth={1.6}>
-    <circle cx="5.5" cy="16.5" r="3.5" />
-    <circle cx="18.5" cy="16.5" r="3.5" />
-    <path d="M5.5 16.5 9 10h5l4.5 6.5M14 10l-1.5-3H10M15 7h2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>,
-  // 3. price & time by phone
-  <svg key="clock" aria-hidden="true" viewBox="0 0 24 24" className={iconClassName} fill="none" stroke="currentColor" strokeWidth={1.6}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" strokeLinecap="round" />
-  </svg>,
-];
+const iconProps = {
+  "aria-hidden": true,
+  viewBox: "0 0 24 24",
+  className: "size-8 shrink-0 text-foreground",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.7,
+} as const;
 
-// "ევაკუატორი": a call button (the company's phone, from the admin's company
-// info), how a call-out works, and the route form (lands in the admin's
-// requests inbox).
+const icons = {
+  area: (
+    <svg {...iconProps}>
+      <path d="m3 7 5-2 8 3 5-2v12l-5 2-8-3-5 2V7Z" strokeLinejoin="round" />
+      <path d="M8 5v13M16 8v13" />
+    </svg>
+  ),
+  hours: (
+    <svg {...iconProps}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" strokeLinecap="round" />
+    </svg>
+  ),
+  price: (
+    <svg {...iconProps}>
+      <path d="M3.5 12.5 11.5 4.5H19.5V12.5L11.5 20.5Z" strokeLinejoin="round" />
+      <circle cx="15.5" cy="8.5" r="1.3" />
+    </svg>
+  ),
+};
+
+// "ევაკუატორი" — built for getting help fast: a big call button in the
+// banner (the company phone from the admin's company info) that also stays
+// on screen on phones as a sticky bottom bar, the request form right next to
+// the description, then what we carry (the transport root's subcategories),
+// area, hours (company working hours) and how the price is set. Requests land
+// in the admin's requests inbox.
 export default async function TowTruckPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const [t, companyInfo, categories] = await Promise.all([
+  const [t, tFooter, companyInfo, categories] = await Promise.all([
     getTranslations({ locale, namespace: "TowTruck" }),
+    getTranslations({ locale, namespace: "Footer" }),
     getCompanyInfoFromServer(),
     getCategoriesFromServer(),
   ]);
-  const conditions = [t("condition1"), t("condition2"), t("condition3")];
 
-  // Vehicle types for the form: the transport root's own subcategories.
+  // Vehicle types: the transport root's own subcategories.
   const transportRoot = categories.find((category) => category.slug === VEHICLE_ROOT_CATEGORY_SLUG);
   const vehicleTypes = transportRoot
     ? categories
         .filter((category) => category.parentId === transportRoot.id)
-        .map((category) => ({ id: category.id, name: category.name[locale as Locale] }))
+        .map((category) => ({ id: category.id, name: category.name[locale as Locale] || category.name.ka }))
     : [];
 
   const phone = companyInfo.phone;
+  const hoursGroups = groupWorkingHours(companyInfo.workingHours);
 
   return (
     <>
       <PageHero
         title={t("heroTitle")}
+        subtitle={t("heroSubtitle")}
         imageUrl={TOW_TRUCK_HERO_IMAGE}
         align="start"
-        actions={
-          phone ? (
-            <a
-              href={telHref(phone)}
-              className="inline-flex min-h-12 items-center gap-3 rounded-full bg-primary px-6 py-3 text-base font-bold text-primary-foreground transition-colors hover:bg-primary-hover sm:text-xl"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2}>
-                <path
-                  d="M5 4h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L20 15.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1Z"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span>
-                {t("call")} <span className="whitespace-nowrap">{phone}</span>
-              </span>
-            </a>
-          ) : undefined
-        }
+        actions={phone ? <TowTruckCallButton phone={phone} label={t("call")} /> : undefined}
         breadcrumb={
           <Breadcrumb
             chain={[]}
@@ -106,23 +117,79 @@ export default async function TowTruckPage({ params }: { params: Promise<{ local
         }
       />
 
-      <div className="mx-auto grid max-w-site grid-cols-1 gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2 lg:gap-16 lg:px-8">
-        <section>
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("conditionsHeading")}</h2>
-          <ul className="mt-8 flex flex-col gap-8">
-            {conditions.map((condition, index) => (
-              <li key={index} className="flex items-center gap-5">
-                {conditionIcons[index]}
-                <p className="text-base font-semibold sm:text-lg">{condition}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <div className="mx-auto flex max-w-site flex-col gap-12 px-4 py-10 sm:gap-16 sm:px-6 sm:py-14 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+          <div className="flex flex-col gap-10">
+            {/* About */}
+            <section className="flex flex-col gap-4">
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("aboutHeading")}</h2>
+              <p className="text-base leading-7 text-muted-foreground">{t("about1")}</p>
+              <p className="text-base leading-7 text-muted-foreground">{t("about2")}</p>
+            </section>
 
-        <section className="rounded-2xl border border-border bg-muted/50 p-5 sm:p-8">
-          <h2 className="mb-5 text-xl font-bold tracking-tight sm:text-2xl">{t("formHeading")}</h2>
-          <TowTruckForm vehicleTypes={vehicleTypes} />
-        </section>
+            {/* What we carry */}
+            {vehicleTypes.length > 0 && (
+              <section>
+                <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{t("typesHeading")}</h2>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {vehicleTypes.map((type) => (
+                    <li
+                      key={type.id}
+                      className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold"
+                    >
+                      {type.name}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+
+          {/* Request form */}
+          <section className="rounded-2xl border border-border bg-muted/50 p-5 sm:p-8">
+            <h2 className="mb-5 text-xl font-bold tracking-tight sm:text-2xl">{t("formHeading")}</h2>
+            <TowTruckForm vehicleTypes={vehicleTypes} />
+          </section>
+        </div>
+
+        {/* Area, hours, price */}
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="flex gap-4 rounded-2xl border border-border p-5">
+            {icons.area}
+            <div className="flex flex-col gap-1.5">
+              <h2 className="font-semibold">{t("areaTitle")}</h2>
+              <p className="text-sm leading-6 text-muted-foreground">{t("areaText")}</p>
+            </div>
+          </div>
+          {hoursGroups.length > 0 && (
+            <div className="flex gap-4 rounded-2xl border border-border p-5">
+              {icons.hours}
+              <div className="flex flex-1 flex-col gap-1.5">
+                <h2 className="font-semibold">{t("hoursTitle")}</h2>
+                <dl className="flex flex-col gap-1 text-sm">
+                  {hoursGroups.map((group) => (
+                    <div key={`${group.firstDay}-${group.lastDay}`} className="flex justify-between gap-4">
+                      <dt className="text-foreground">
+                        {tFooter(WEEK_DAY_SHORT_KEYS[group.firstDay])}
+                        {group.firstDay !== group.lastDay && `–${tFooter(WEEK_DAY_SHORT_KEYS[group.lastDay])}`}
+                      </dt>
+                      <dd className="text-muted-foreground">
+                        {group.isClosed ? t("hoursClosed") : `${group.openTime}–${group.closeTime}`}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
+          )}
+          <div className="flex gap-4 rounded-2xl border border-border p-5">
+            {icons.price}
+            <div className="flex flex-col gap-1.5">
+              <h2 className="font-semibold">{t("priceTitle")}</h2>
+              <p className="text-sm leading-6 text-muted-foreground">{t("priceText")}</p>
+            </div>
+          </div>
+        </div>
       </div>
     </>
   );

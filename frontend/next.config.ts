@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
           // Mirrors the Caddyfile (production) so dev behaves the same.
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+            value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()",
           },
         ],
       },

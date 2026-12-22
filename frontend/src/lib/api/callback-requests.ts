@@ -50,6 +50,8 @@ export async function createTowTruckRequest(input: {
   vehicleCategoryId: number;
   name: string;
   phone: string;
+  location?: { lat: number; lng: number };
+  note?: string;
 }): Promise<void> {
   await apiClient.post("/callback-requests/tow-truck", input);
 }

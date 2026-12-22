@@ -9,6 +9,7 @@ import { resolveApiErrorMessage } from "@/lib/api-errors";
 
 const inputClassName =
   "w-full rounded-lg border border-border bg-background py-3 pr-4 pl-11 text-sm outline-none transition-colors focus:border-primary";
+const plainInputClassName = inputClassName.replace("pl-11", "pl-4");
 
 function PinIcon() {
   return (
@@ -30,33 +31,60 @@ function PhoneIcon() {
   );
 }
 
-// The /tow-truck "route" form: from, to, vehicle type, contact. Lands in the
-// admin's requests inbox ("ევაკუატორი — from → to"); staff call back.
+type Coordinates = { lat: number; lng: number };
+
+// The /tow-truck call-out form: contact, vehicle type, route (the start can
+// be the customer's shared current location), comment. Lands in the admin's
+// requests inbox ("ევაკუატორი — from → to", with a map link when the
+// location was shared); staff call back.
 export function TowTruckForm({ vehicleTypes }: { vehicleTypes: { id: number; name: string }[] }) {
   const t = useTranslations("TowTruck");
   const tSelect = useTranslations("Common.select");
   const tErrors = useTranslations("ApiErrors");
   const typeSelectId = useId();
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [vehicleCategoryId, setVehicleCategoryId] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [vehicleCategoryId, setVehicleCategoryId] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [note, setNote] = useState("");
+  const [location, setLocation] = useState<Coordinates | null>(null);
+  const [locating, setLocating] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
 
+  function shareLocation() {
+    if (!("geolocation" in navigator)) {
+      toast.error(t("locationUnsupported"));
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
+        if (!from.trim()) setFrom(t("myLocation"));
+        setLocating(false);
+      },
+      () => {
+        toast.error(t("locationDenied"));
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (from.trim().length < 2 || to.trim().length < 2) {
-      toast.error(t("validationRoute"));
+    if (name.trim().length < 2 || phone.trim().length < 9) {
+      toast.error(t("validationContact"));
       return;
     }
     if (!vehicleCategoryId) {
       toast.error(t("validationType"));
       return;
     }
-    if (name.trim().length < 2 || phone.trim().length < 9) {
-      toast.error(t("validationContact"));
+    if (from.trim().length < 2 || to.trim().length < 2) {
+      toast.error(t("validationRoute"));
       return;
     }
     setSending(true);
@@ -67,6 +95,8 @@ export function TowTruckForm({ vehicleTypes }: { vehicleTypes: { id: number; nam
         vehicleCategoryId: Number(vehicleCategoryId),
         name: name.trim(),
         phone: phone.trim(),
+        location: location ?? undefined,
+        note: note.trim() || undefined,
       });
       setSent(true);
     } catch (error) {
@@ -87,6 +117,8 @@ export function TowTruckForm({ vehicleTypes }: { vehicleTypes: { id: number; nam
             setSent(false);
             setFrom("");
             setTo("");
+            setNote("");
+            setLocation(null);
           }}
           className="rounded-full border border-border px-5 py-2 text-sm font-semibold transition-colors hover:border-primary"
         >
@@ -98,6 +130,38 @@ export function TowTruckForm({ vehicleTypes }: { vehicleTypes: { id: number; nam
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder={t("namePlaceholder")}
+          aria-label={t("namePlaceholder")}
+          autoComplete="name"
+          maxLength={100}
+          className={plainInputClassName}
+        />
+        <div className="relative">
+          <PhoneIcon />
+          <input
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            placeholder={t("phonePlaceholder")}
+            aria-label={t("phonePlaceholder")}
+            type="tel"
+            autoComplete="tel"
+            className={inputClassName}
+          />
+        </div>
+      </div>
+      <Select
+        id={typeSelectId}
+        ariaLabel={t("typePlaceholder")}
+        options={vehicleTypes.map((type) => ({ value: String(type.id), label: type.name }))}
+        value={vehicleCategoryId}
+        onChange={setVehicleCategoryId}
+        placeholder={t("typePlaceholder")}
+        emptyLabel={tSelect("empty")}
+      />
       <div className="relative">
         <PinIcon />
         <input
@@ -108,6 +172,41 @@ export function TowTruckForm({ vehicleTypes }: { vehicleTypes: { id: number; nam
           maxLength={300}
           className={inputClassName}
         />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button
+          type="button"
+          onClick={shareLocation}
+          disabled={locating}
+          className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition-colors hover:border-primary disabled:opacity-60"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2}>
+            <circle cx="12" cy="12" r="3.5" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" strokeLinecap="round" />
+          </svg>
+          {locating ? t("locating") : location ? t("locationUpdate") : t("shareLocation")}
+        </button>
+        {location && (
+          <span className="inline-flex items-center gap-2 text-sm text-success" role="status">
+            {t("locationShared")}
+            <a
+              href={`https://www.google.com/maps?q=${location.lat},${location.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary-text underline"
+            >
+              {t("viewOnMap")}
+            </a>
+            <button
+              type="button"
+              onClick={() => setLocation(null)}
+              aria-label={t("locationRemove")}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              ×
+            </button>
+          </span>
+        )}
       </div>
       <div className="relative">
         <PinIcon />
@@ -120,36 +219,15 @@ export function TowTruckForm({ vehicleTypes }: { vehicleTypes: { id: number; nam
           className={inputClassName}
         />
       </div>
-      <Select
-        id={typeSelectId}
-        ariaLabel={t("typePlaceholder")}
-        options={vehicleTypes.map((type) => ({ value: String(type.id), label: type.name }))}
-        value={vehicleCategoryId}
-        onChange={setVehicleCategoryId}
-        placeholder={t("typePlaceholder")}
-        emptyLabel={tSelect("empty")}
+      <textarea
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        placeholder={t("notePlaceholder")}
+        aria-label={t("notePlaceholder")}
+        rows={3}
+        maxLength={1000}
+        className={plainInputClassName}
       />
-      <input
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        placeholder={t("namePlaceholder")}
-        aria-label={t("namePlaceholder")}
-        autoComplete="name"
-        maxLength={100}
-        className={inputClassName.replace("pl-11", "pl-4")}
-      />
-      <div className="relative">
-        <PhoneIcon />
-        <input
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          placeholder={t("phonePlaceholder")}
-          aria-label={t("phonePlaceholder")}
-          type="tel"
-          autoComplete="tel"
-          className={inputClassName}
-        />
-      </div>
 
       <button
         type="submit"

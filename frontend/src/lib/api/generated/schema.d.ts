@@ -21063,6 +21063,11 @@ export interface components {
             name: string;
             /** @example +995555123456 */
             phone: string;
+            location?: {
+                lat: number;
+                lng: number;
+            };
+            note?: string;
         };
         ResolveCallbackRequestInput: {
             adminNote?: string;

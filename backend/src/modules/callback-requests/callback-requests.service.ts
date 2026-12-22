@@ -97,7 +97,17 @@ export async function createTowTruckRequest(input: CreateTowTruckRequestInput) {
 
   const route = `${input.from} → ${input.to}`;
   const itemTitle = `ევაკუატორი — ${route.length > 120 ? `${route.slice(0, 120)}…` : route}`;
-  const note = [`საიდან: ${input.from}`, `სად: ${input.to}`, `ტრანსპორტი: ${category.nameKa}`].join("\n");
+  const note = [
+    `საიდან: ${input.from}`,
+    input.location
+      ? `მდებარეობა: https://www.google.com/maps?q=${input.location.lat.toFixed(6)},${input.location.lng.toFixed(6)}`
+      : null,
+    `სად: ${input.to}`,
+    `ტრანსპორტი: ${category.nameKa}`,
+    input.note ? `კომენტარი: ${input.note}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
   const request = await callbackRequestsRepository.create({
     vehicleListingId: null,
     itemTitle,
