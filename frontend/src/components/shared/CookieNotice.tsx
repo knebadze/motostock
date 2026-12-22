@@ -42,6 +42,12 @@ export function CookieNotice() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!window.localStorage.getItem(COOKIE_NOTICE_STORAGE_KEY)) setVisible(true);
+    // A choice saved on the /cookies page answers the banner too.
+    function handleDismissed() {
+      setVisible(false);
+    }
+    window.addEventListener(COOKIE_NOTICE_DISMISSED_EVENT, handleDismissed);
+    return () => window.removeEventListener(COOKIE_NOTICE_DISMISSED_EVENT, handleDismissed);
   }, []);
 
   useEffect(() => {
@@ -88,7 +94,7 @@ export function CookieNotice() {
         <p className="text-sm text-muted-foreground">
           {GA_ENABLED ? t("analyticsMessage") : t("message")}{" "}
           <Link
-            href={GA_ENABLED ? "/privacy" : "/terms"}
+            href="/cookies"
             className="font-medium text-primary-text hover:underline"
           >
             {t("linkLabel")}

@@ -27,7 +27,9 @@
     "serviceDescription": "Motorcycle service at {siteName}: {services}. Working hours, address and booking.",
     "serviceDescriptionGeneric": "Motorcycle service and repair at {siteName} — working hours, address and booking.",
     "shippingTitle": "Delivery & Returns — {siteName}",
-    "shippingDescription": "{siteName}: delivery prices and times, in-store pickup and return conditions."
+    "shippingDescription": "{siteName}: delivery prices and times, in-store pickup and return conditions.",
+    "cookiesTitle": "Cookie settings — {siteName}",
+    "cookiesDescription": "Which cookies {siteName} uses and how to change your analytics consent."
   },
   "Nav": {
     "home": "Home",
@@ -553,7 +555,8 @@
     "bookServiceTitle": "Book a service",
     "specialOrderTitle": "Special orders",
     "towTruckTitle": "Tow truck",
-    "driveTitle": "Drive"
+    "driveTitle": "Drive",
+    "cookieSettings": "Cookie settings"
   },
   "Catalog": {
     "title": "Catalog",
@@ -1223,5 +1226,30 @@
     "menuEmpty": "The menu is coming soon.",
     "spaceHeading": "Our space",
     "galleryImageAlt": "Drive lounge {number}"
+  },
+  "CookiePolicy": {
+    "title": "Cookie settings",
+    "intro": "Cookies are small files a website stores in your browser. Some are required for the site to work; analytics cookies are used only with your consent. You can change your choice here at any time.",
+    "settingsHeading": "Your preferences",
+    "necessaryTitle": "Necessary cookies",
+    "necessaryText": "Needed for sign-in, cart, wishlist and security. The site can't work properly without them.",
+    "alwaysOn": "Always on",
+    "analyticsTitle": "Analytics cookies",
+    "analyticsText": "Google Analytics helps us understand how the site is used so we can improve it. Data is aggregated and not used for advertising.",
+    "analyticsDisabledText": "The site currently uses no analytics cookies.",
+    "saveButton": "Save",
+    "savedMessage": "Preferences saved.",
+    "colName": "Name",
+    "colPurpose": "Purpose",
+    "cookies": {
+      "session": "Signed-in session (keeps you logged in)",
+      "guest": "Guest cart, wishlist and compare without an account",
+      "oauth": "Google/Facebook sign-in security (short-lived)",
+      "vehicle": "Selected vehicle and guest garage for showing compatible parts",
+      "locale": "Chosen language",
+      "ga": "Google Analytics — visit statistics (only with consent)"
+    },
+    "browserNote": "You can also delete or block cookies in your browser settings. For details on personal data, see the",
+    "privacyLink": "privacy policy"
   }
 }

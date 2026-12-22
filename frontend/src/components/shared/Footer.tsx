@@ -164,6 +164,7 @@ function FooterView({
   const legalLinks = [
     { href: "/terms", label: t("termsTitle") },
     { href: "/privacy", label: t("privacyTitle") },
+    { href: "/cookies", label: t("cookieSettings") },
   ];
 
   return (
