@@ -58,7 +58,8 @@
     "megaMenuHint": "Нажмите стрелку вниз, чтобы открыть подкатегории",
     "groupViewAll": "Все товары группы",
     "garageCardTitle": "Мой гараж",
-    "garageCardText": "Выберите транспорт, чтобы увидеть совместимые запчасти."
+    "garageCardText": "Выберите транспорт, чтобы увидеть совместимые запчасти.",
+    "bookService": "Запись на сервис"
   },
   "SpecialOffers": {
     "limitedBadge": "Ограниченное время"
@@ -1043,7 +1044,36 @@
     "partsText": "Добавьте мотоцикл в гараж и смотрите только подходящие к нему запчасти.",
     "partsLink": "Открыть гараж",
     "heroTitle": "Мастерская",
-    "heroSubtitle": "Мотоциклы, мопеды, скутеры, квадроциклы и электротрициклы"
+    "heroSubtitle": "Обслуживание и ремонт мотоциклов, мопедов, скутеров, квадроциклов и электротрициклов",
+    "bookButton": "Записаться на сервис",
+    "servicesHint": "Нажмите на услугу, чтобы увидеть подробности",
+    "typesHeading": "Какую технику обслуживаем",
+    "galleryHeading": "Наша мастерская",
+    "galleryImageAlt": "Фото мастерской {number}",
+    "watchVideo": "Смотреть видео",
+    "videoTitle": "Видео мастерской",
+    "bookingHeading": "Онлайн-запись",
+    "bookingIntro": "Заполните форму, и мы свяжемся с вами, чтобы подтвердить визит.",
+    "bookingName": "Имя и фамилия",
+    "bookingPhone": "Номер телефона",
+    "bookingVehicleType": "Тип техники",
+    "bookingVehicleModel": "Марка и модель",
+    "bookingServiceType": "Услуга",
+    "bookingDate": "Желаемая дата",
+    "bookingTime": "Желаемое время",
+    "bookingNote": "Дополнительный комментарий",
+    "bookingAddPhoto": "Загрузить фото ({count}/{max})",
+    "bookingRemovePhoto": "Удалить фото {number}",
+    "bookingImageTooLarge": "Размер фото не должен превышать 5 МБ",
+    "bookingSubmit": "Отправить запрос на запись",
+    "bookingSending": "Отправка...",
+    "bookingHint": "Дата и время — пожелание; точное время подтвердим по телефону.",
+    "bookingValidationContact": "Укажите имя и номер телефона",
+    "bookingValidationService": "Выберите услугу или опишите, что нужно технике",
+    "bookingSendError": "Не удалось отправить запрос",
+    "bookingSentTitle": "Запрос принят!",
+    "bookingSentText": "Наш представитель скоро свяжется с вами, чтобы подтвердить визит.",
+    "bookingSendAnother": "Ещё одна запись"
   },
   "Search": {
     "placeholder": "Поиск товаров, мототехники или категорий…",

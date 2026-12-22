@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getCompanyInfoFromServer, getPublicServiceTypesFromServer } from "@/lib/api/server";
+import { getCategoriesFromServer, getCompanyInfoFromServer, getPublicServiceTypesFromServer } from "@/lib/api/server";
 import { buildCanonicalUrl, getAlternateLanguages, getSiteUrl } from "@/lib/seo";
 import { siteConfig } from "@/config/site";
 import { localizedLookupName } from "@/lib/api/lookups";
@@ -9,13 +9,26 @@ import type { WeekDay } from "@/lib/api/company-info";
 import { JsonLd } from "@/components/shared/JsonLd";
 import { buildSocialMetadata } from "@/lib/share-metadata";
 import { telHref } from "@/lib/format";
+import { VEHICLE_ROOT_CATEGORY_SLUG } from "@/lib/categories-tree";
 import { PageHero } from "@/components/shared/PageHero";
 import { Breadcrumb } from "@/components/shop/Breadcrumb";
+import { ImageCarousel, type CarouselImage } from "@/components/shared/ImageCarousel";
+import { YouTubeVideoButton } from "@/components/shared/YouTubeVideoButton";
+import { WorkshopBookingForm } from "@/components/service/WorkshopBookingForm";
 
 // The banner photo: put it in public/service/ and set the path here, e.g.
 // "/service/hero.jpg" (wide, ~1920×700). Empty = the banner shows without a
 // photo, on the same muted background as a category without a banner.
 const SERVICE_HERO_IMAGE = "";
+// Optional banner video instead (muted loop), e.g. "/service/hero.mp4" —
+// keep it short and small (≤ ~5 MB); the photo above is its poster.
+const SERVICE_HERO_VIDEO = "";
+// "ჩვენი სახელოსნო" gallery: photos in public/service/, e.g.
+// "/service/workshop-1.jpg". Empty strings render as placeholders.
+const SERVICE_GALLERY: string[] = ["", "", ""];
+// Optional workshop video on YouTube — the id from its link
+// (youtube.com/watch?v=<id>). Empty = no video button.
+const SERVICE_YOUTUBE_VIDEO_ID = "";
 
 type Locale = "ka" | "en" | "ru";
 
@@ -76,20 +89,33 @@ const clockIcon = (
   </svg>
 );
 
-// The service center's own page — what the workshop does (the admin's
-// active "სერვისების ტიპები", in their order), working hours and how to book.
-// The shop's local-search pages were all retail until now; this is the page
-// a "motorcycle service" search can land on. Service JSON-LD describes the
-// same list for search engines.
+// The workshop's own page: banner (photo or video) with "book a service",
+// the services (the admin's active "სერვისების ტიპები" — each opens its
+// description), vehicle types (the transport root's subcategories), gallery,
+// hours and contact, and the online booking form (#booking — the header's
+// "სერვისზე ჩაწერა" opens it; requests land in the admin requests inbox).
+// Service JSON-LD describes the same list for search engines.
 export default async function ServicePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const localeKey = locale as Locale;
-  const [t, tContact, companyInfo, serviceTypes] = await Promise.all([
+  const [t, tContact, companyInfo, serviceTypes, categories] = await Promise.all([
     getTranslations({ locale, namespace: "Service" }),
     getTranslations({ locale, namespace: "Contact" }),
     getCompanyInfoFromServer(),
     getPublicServiceTypesFromServer(),
+    getCategoriesFromServer(),
   ]);
+
+  const transportRoot = categories.find((category) => category.slug === VEHICLE_ROOT_CATEGORY_SLUG);
+  const vehicleTypes = transportRoot
+    ? categories
+        .filter((category) => category.parentId === transportRoot.id)
+        .map((category) => ({ id: category.id, name: category.name[localeKey] || category.name.ka }))
+    : [];
+  const gallery: CarouselImage[] = SERVICE_GALLERY.map((src, index) => ({
+    src,
+    alt: t("galleryImageAlt", { number: index + 1 }),
+  }));
 
   const siteUrl = getSiteUrl();
   const businessName = companyInfo.name || siteConfig.name;
@@ -141,43 +167,176 @@ export default async function ServicePage({ params }: { params: Promise<{ locale
         title={t("heroTitle")}
         subtitle={t("heroSubtitle")}
         imageUrl={SERVICE_HERO_IMAGE}
+        videoUrl={SERVICE_HERO_VIDEO}
         align="start"
+        actions={
+          <>
+            <a
+              href="#booking"
+              className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 py-3 text-base font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
+            >
+              {t("bookButton")}
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.5}>
+                <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </a>
+            {companyInfo.phone && (
+              <a
+                href={telHref(companyInfo.phone)}
+                className={`inline-flex min-h-12 items-center rounded-full border px-6 py-3 text-base font-semibold transition-colors ${
+                  SERVICE_HERO_IMAGE || SERVICE_HERO_VIDEO
+                    ? "border-white/70 text-white hover:bg-white/10"
+                    : "border-border text-foreground hover:border-primary"
+                }`}
+              >
+                {t("callButton")} · <span className="ml-1 whitespace-nowrap">{companyInfo.phone}</span>
+              </a>
+            )}
+          </>
+        }
         breadcrumb={
           <Breadcrumb
             chain={[]}
             currentLabel={t("heroTitle")}
-            variant={SERVICE_HERO_IMAGE ? "dark" : "light"}
+            variant={SERVICE_HERO_IMAGE || SERVICE_HERO_VIDEO ? "dark" : "light"}
             align="start"
           />
         }
       />
 
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-        <p className="max-w-3xl text-muted-foreground">{t("intro")}</p>
+      <div className="mx-auto flex max-w-site flex-col gap-12 px-4 py-10 sm:gap-16 sm:px-6 sm:py-14 lg:px-8">
+        <p className="max-w-3xl text-base leading-7 text-muted-foreground">{t("intro")}</p>
 
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <section className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-text">
-                {wrenchIcon}
-              </span>
-              <h2 className="text-lg font-semibold">{t("servicesHeading")}</h2>
-            </div>
-            {serviceTypes.length > 0 ? (
-              <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {serviceTypes.map((serviceType) => (
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-12">
+          <div className="flex flex-col gap-10">
+            {/* Services — each opens its description */}
+            <section>
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-text">
+                  {wrenchIcon}
+                </span>
+                <h2 className="text-2xl font-bold tracking-tight">{t("servicesHeading")}</h2>
+              </div>
+              {serviceTypes.length > 0 ? (
+                <>
+                  <p className="mt-2 text-sm text-muted-foreground">{t("servicesHint")}</p>
+                  <div className="mt-4 flex flex-col gap-2">
+                    {serviceTypes.map((serviceType) =>
+                      serviceType.description ? (
+                        <details
+                          key={serviceType.id}
+                          className="group rounded-xl border border-border bg-card px-4 py-3 [&_summary::-webkit-details-marker]:hidden"
+                        >
+                          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-foreground">
+                            {serviceType.name[localeKey]}
+                            <svg
+                              aria-hidden="true"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                            >
+                              <path d="m6 9 6 6 6-6" />
+                            </svg>
+                          </summary>
+                          <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted-foreground">
+                            {serviceType.description[localeKey] || serviceType.description.ka}
+                          </p>
+                        </details>
+                      ) : (
+                        <div
+                          key={serviceType.id}
+                          className="rounded-xl border border-border bg-card px-4 py-3 font-semibold text-foreground"
+                        >
+                          {serviceType.name[localeKey]}
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="mt-4 text-sm text-muted-foreground">{t("noServices")}</p>
+              )}
+            </section>
+
+            {/* Vehicle types */}
+            {vehicleTypes.length > 0 && (
+              <section>
+                <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{t("typesHeading")}</h2>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {vehicleTypes.map((type) => (
+                    <li key={type.id} className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold">
+                      {type.name}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+
+          {/* Booking form */}
+          <section
+            id="booking"
+            className="scroll-mt-28 self-start rounded-2xl border border-border bg-muted/50 p-5 sm:p-8 lg:scroll-mt-44"
+          >
+            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{t("bookingHeading")}</h2>
+            <p className="mt-1 mb-5 text-sm text-muted-foreground">{t("bookingIntro")}</p>
+            <WorkshopBookingForm
+              vehicleTypes={vehicleTypes}
+              serviceTypes={serviceTypes.map((serviceType) => ({
+                id: serviceType.id,
+                name: serviceType.name[localeKey],
+              }))}
+            />
+          </section>
+        </div>
+
+        {/* Gallery */}
+        <section>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("galleryHeading")}</h2>
+            {SERVICE_YOUTUBE_VIDEO_ID && (
+              <YouTubeVideoButton
+                videoId={SERVICE_YOUTUBE_VIDEO_ID}
+                label={t("watchVideo")}
+                title={t("videoTitle")}
+                variant="dark"
+              />
+            )}
+          </div>
+          <div className="mt-6 overflow-hidden rounded-2xl">
+            <ImageCarousel images={gallery} aspectClassName="aspect-video" />
+          </div>
+        </section>
+
+        {/* Hours and contact */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {openHours.length > 0 && (
+            <section className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-text">
+                  {clockIcon}
+                </span>
+                <h2 className="text-lg font-semibold">{tContact("hoursLabel")}</h2>
+              </div>
+              <ul className="mt-4 flex flex-col gap-2 text-sm">
+                {openHours.map((hour) => (
                   <li
-                    key={serviceType.id}
-                    className="rounded-lg border border-border/60 px-3 py-2 text-sm font-medium text-foreground"
+                    key={hour.dayOfWeek}
+                    className="flex items-center justify-between gap-4 border-b border-border/60 pb-2 last:border-0 last:pb-0"
                   >
-                    {serviceType.name[localeKey]}
+                    <span className="text-foreground">{tContact(WEEK_DAY_KEYS[hour.dayOfWeek])}</span>
+                    <span className={hour.isClosed ? "text-muted-foreground" : "font-medium text-foreground"}>
+                      {hour.isClosed ? tContact("closed") : `${hour.openTime} – ${hour.closeTime}`}
+                    </span>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="mt-4 text-sm text-muted-foreground">{t("noServices")}</p>
-            )}
-          </section>
+            </section>
+          )}
 
           <div className="flex flex-col gap-6">
             <section className="rounded-2xl border border-border bg-card p-5">
@@ -201,30 +360,6 @@ export default async function ServicePage({ params }: { params: Promise<{ locale
                 </Link>
               </div>
             </section>
-
-            {openHours.length > 0 && (
-              <section className="rounded-2xl border border-border bg-card p-5">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-text">
-                    {clockIcon}
-                  </span>
-                  <h2 className="text-lg font-semibold">{tContact("hoursLabel")}</h2>
-                </div>
-                <ul className="mt-4 flex flex-col gap-2 text-sm">
-                  {openHours.map((hour) => (
-                    <li
-                      key={hour.dayOfWeek}
-                      className="flex items-center justify-between gap-4 border-b border-border/60 pb-2 last:border-0 last:pb-0"
-                    >
-                      <span className="text-foreground">{tContact(WEEK_DAY_KEYS[hour.dayOfWeek])}</span>
-                      <span className={hour.isClosed ? "text-muted-foreground" : "font-medium text-foreground"}>
-                        {hour.isClosed ? tContact("closed") : `${hour.openTime} – ${hour.closeTime}`}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
 
             <section className="rounded-2xl border border-border bg-card p-5">
               <h2 className="text-lg font-semibold">{t("partsHeading")}</h2>

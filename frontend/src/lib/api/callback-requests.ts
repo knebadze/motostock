@@ -43,6 +43,34 @@ export async function createSpecialOrderRequest(input: {
   });
 }
 
+// The workshop booking form (/service; the header's "სერვისზე ჩაწერა"
+// opens it) — multipart, up to 3 photos.
+export async function createWorkshopBooking(input: {
+  name: string;
+  phone: string;
+  vehicleCategoryId?: number;
+  vehicleModel?: string;
+  serviceTypeId?: number;
+  preferredDate?: string;
+  preferredTime?: string;
+  note?: string;
+  images: File[];
+}): Promise<void> {
+  const form = new FormData();
+  form.append("name", input.name);
+  form.append("phone", input.phone);
+  if (input.vehicleCategoryId) form.append("vehicleCategoryId", String(input.vehicleCategoryId));
+  if (input.vehicleModel) form.append("vehicleModel", input.vehicleModel);
+  if (input.serviceTypeId) form.append("serviceTypeId", String(input.serviceTypeId));
+  if (input.preferredDate) form.append("preferredDate", input.preferredDate);
+  if (input.preferredTime) form.append("preferredTime", input.preferredTime);
+  if (input.note) form.append("note", input.note);
+  for (const image of input.images) form.append("images", image);
+  await apiClient.post("/callback-requests/workshop-booking", form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
 // The /tow-truck page's form.
 export async function createTowTruckRequest(input: {
   from: string;

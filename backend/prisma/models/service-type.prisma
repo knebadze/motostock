@@ -16,6 +16,11 @@ model ServiceType {
   // logging a service — a starting point, not a lock: the admin can still
   // change it per-record (actual cost varies job to job).
   defaultPrice      Decimal?        @db.Decimal(10, 2)
+  // What the service includes — shown expandable on the public /service
+  // page. All three set or all null.
+  descriptionKa     String?
+  descriptionEn     String?
+  descriptionRu     String?
   isActive          Boolean         @default(true)
   sortOrder         Int             @default(0)
   createdAt         DateTime        @default(now())

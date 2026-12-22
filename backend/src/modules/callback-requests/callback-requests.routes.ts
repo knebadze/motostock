@@ -14,11 +14,13 @@ import {
   createCallbackRequestSchema,
   createSpecialOrderRequestSchema,
   createTowTruckRequestSchema,
+  createWorkshopBookingSchema,
   listCallbackRequestsQuerySchema,
   resolveCallbackRequestSchema,
   type CreateCallbackRequestInput,
   type CreateSpecialOrderRequestInput,
   type CreateTowTruckRequestInput,
+  type CreateWorkshopBookingInput,
   type ListCallbackRequestsQuery,
   type ResolveCallbackRequestInput,
 } from "./callback-requests.schema.js";
@@ -27,6 +29,7 @@ import {
   createCallbackRequest,
   createSpecialOrderRequest,
   createTowTruckRequest,
+  createWorkshopBooking,
   listCallbackRequests,
   resolveCallbackRequest,
 } from "./callback-requests.service.js";
@@ -55,6 +58,20 @@ callbackRequestsRouter.post(
   async (req: Request<unknown, unknown, CreateSpecialOrderRequestInput>, res: Response) => {
     const files = (req.files as Express.Multer.File[] | undefined) ?? [];
     const result = await createSpecialOrderRequest(req.body, files);
+    res.status(201).json(result);
+  },
+);
+
+// Public: the workshop booking form (/service) — multipart, up to 3 photos
+// (5 MB each, images only). Same tight limiter.
+callbackRequestsRouter.post(
+  "/workshop-booking",
+  callbackRequestRateLimit,
+  imageUpload().array("images", 3),
+  validate(createWorkshopBookingSchema),
+  async (req: Request<unknown, unknown, CreateWorkshopBookingInput>, res: Response) => {
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    const result = await createWorkshopBooking(req.body, files);
     res.status(201).json(result);
   },
 );

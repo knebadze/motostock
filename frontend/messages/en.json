@@ -58,7 +58,8 @@
     "megaMenuHint": "Press the down arrow to open its subcategories",
     "groupViewAll": "All products in this group",
     "garageCardTitle": "My garage",
-    "garageCardText": "Choose your vehicle to see compatible parts."
+    "garageCardText": "Choose your vehicle to see compatible parts.",
+    "bookService": "Book a service"
   },
   "SpecialOffers": {
     "limitedBadge": "Limited time"
@@ -1043,7 +1044,36 @@
     "partsText": "Add your motorcycle to the garage and see only the parts that fit it.",
     "partsLink": "Open garage",
     "heroTitle": "Workshop",
-    "heroSubtitle": "Motorcycles, mopeds, scooters, quad bikes and electric trikes"
+    "heroSubtitle": "Service and repair for motorcycles, mopeds, scooters, ATVs and electric trikes",
+    "bookButton": "Book a service",
+    "servicesHint": "Tap a service to see the details",
+    "typesHeading": "What we service",
+    "galleryHeading": "Our workshop",
+    "galleryImageAlt": "Workshop photo {number}",
+    "watchVideo": "Watch the video",
+    "videoTitle": "Workshop video",
+    "bookingHeading": "Book online",
+    "bookingIntro": "Fill in the form and we'll contact you to confirm your visit.",
+    "bookingName": "Full name",
+    "bookingPhone": "Phone number",
+    "bookingVehicleType": "Vehicle type",
+    "bookingVehicleModel": "Make and model",
+    "bookingServiceType": "Service",
+    "bookingDate": "Preferred date",
+    "bookingTime": "Preferred time",
+    "bookingNote": "Additional comment",
+    "bookingAddPhoto": "Upload a photo ({count}/{max})",
+    "bookingRemovePhoto": "Remove photo {number}",
+    "bookingImageTooLarge": "Photos must be 5 MB or smaller",
+    "bookingSubmit": "Send booking request",
+    "bookingSending": "Sending...",
+    "bookingHint": "Date and time are a preference — we'll confirm the exact time by phone.",
+    "bookingValidationContact": "Enter your name and phone number",
+    "bookingValidationService": "Choose a service or describe what the vehicle needs",
+    "bookingSendError": "Couldn't send the request",
+    "bookingSentTitle": "Request received!",
+    "bookingSentText": "Our representative will contact you shortly to confirm your visit.",
+    "bookingSendAnother": "Make another booking"
   },
   "Search": {
     "placeholder": "Search products, vehicles or categories…",

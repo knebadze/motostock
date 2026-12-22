@@ -45,6 +45,27 @@ export const createSpecialOrderRequestSchema = z
   });
 export type CreateSpecialOrderRequestInput = z.infer<typeof createSpecialOrderRequestSchema>;
 
+// The /service page's booking form (and the header's "სერვისზე ჩაწერა"
+// button, which opens it) — multipart (it carries photos), so every field
+// arrives as a string. A service type or a comment is needed.
+export const createWorkshopBookingSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    phone: phoneField,
+    // A vehicle type — a category under the transport root.
+    vehicleCategoryId: z.coerce.number().int().positive().optional(),
+    // Make and model, free text ("Yamaha MT-07").
+    vehicleModel: z.string().trim().max(120).optional(),
+    serviceTypeId: z.coerce.number().int().positive().optional(),
+    preferredDate: z.iso.date().optional(),
+    preferredTime: z.string().trim().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+    note: z.string().trim().max(1000).optional(),
+  })
+  .refine((input) => input.serviceTypeId != null || Boolean(input.note), {
+    message: "აირჩიეთ მომსახურება ან აღწერეთ, რა სჭირდება ტექნიკას",
+  });
+export type CreateWorkshopBookingInput = z.infer<typeof createWorkshopBookingSchema>;
+
 // The /tow-truck form: the route and what's being carried. Staff call back
 // to agree price and time.
 export const createTowTruckRequestSchema = registry.register(

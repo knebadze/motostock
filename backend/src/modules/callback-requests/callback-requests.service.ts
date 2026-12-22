@@ -10,6 +10,7 @@ import type {
   CreateCallbackRequestInput,
   CreateSpecialOrderRequestInput,
   CreateTowTruckRequestInput,
+  CreateWorkshopBookingInput,
   ListCallbackRequestsQuery,
 } from "./callback-requests.schema.js";
 
@@ -82,9 +83,11 @@ function notifyAdmin(
 // The /tow-truck page's form: pick-up and drop-off addresses and the vehicle
 // type. Lands in the same admin inbox, titled "ევაკუატორი — from → to";
 // staff call back to agree price and time.
-export async function createTowTruckRequest(input: CreateTowTruckRequestInput) {
+// A vehicle type picked on a public form must be a category under the
+// transport root.
+async function findTransportCategory(categoryId: number) {
   const category = await prisma.category.findUnique({
-    where: { id: input.vehicleCategoryId },
+    where: { id: categoryId },
     select: { id: true, nameKa: true },
   });
   const ancestorIds = category ? await resolveCategoryAndAncestorIds(category.id) : [];
@@ -94,6 +97,11 @@ export async function createTowTruckRequest(input: CreateTowTruckRequestInput) {
   if (!category || root?.slug !== "transport") {
     throw new ApiError(400, "მითითებული ტრანსპორტის ტიპი არ არსებობს");
   }
+  return category;
+}
+
+export async function createTowTruckRequest(input: CreateTowTruckRequestInput) {
+  const category = await findTransportCategory(input.vehicleCategoryId);
 
   const route = `${input.from} → ${input.to}`;
   const itemTitle = `ევაკუატორი — ${route.length > 120 ? `${route.slice(0, 120)}…` : route}`;
@@ -160,6 +168,58 @@ export async function createSpecialOrderRequest(
       note: [input.productLink, note, imageUrls.length > 0 ? `ფოტო: ${imageUrls.length}` : null]
         .filter(Boolean)
         .join("\n"),
+    });
+    return { id: request.id };
+  } catch (error) {
+    for (const url of imageUrls) void deleteUploadedImage(url);
+    throw error;
+  }
+}
+
+// The workshop booking form (/service, also opened from the header's
+// "სერვისზე ჩაწერა"): lands in the same admin inbox as the garage page's
+// "სახელოსნოში ჩაწერა", titled "სახელოსნო — …", with the wished date/time
+// and up to 3 photos. Staff call to confirm the visit.
+export async function createWorkshopBooking(input: CreateWorkshopBookingInput, files: Express.Multer.File[]) {
+  const category = input.vehicleCategoryId != null ? await findTransportCategory(input.vehicleCategoryId) : null;
+  const serviceType = input.serviceTypeId != null
+    ? await prisma.serviceType.findFirst({ where: { id: input.serviceTypeId, isActive: true }, select: { nameKa: true } })
+    : null;
+  if (input.serviceTypeId != null && !serviceType) {
+    throw new ApiError(400, "მითითებული მომსახურება არ არსებობს");
+  }
+
+  const subject = [serviceType?.nameKa ?? "ჩაწერა", input.vehicleModel].filter(Boolean).join(" — ");
+  const itemTitle = `სახელოსნო — ${subject.length > 120 ? `${subject.slice(0, 120)}…` : subject}`;
+  const preferredTime = [input.preferredDate, input.preferredTime].filter(Boolean).join(" ") || null;
+  const note =
+    [
+      category ? `ტრანსპორტი: ${category.nameKa}` : null,
+      input.vehicleModel ? `მარკა და მოდელი: ${input.vehicleModel}` : null,
+      serviceType ? `მომსახურება: ${serviceType.nameKa}` : null,
+      input.note ? `კომენტარი: ${input.note}` : null,
+    ]
+      .filter(Boolean)
+      .join("\n") || null;
+
+  const imageUrls: string[] = [];
+  try {
+    for (const file of files) imageUrls.push(await saveUploadedImage("workshop-bookings", file));
+    const request = await callbackRequestsRepository.create({
+      vehicleListingId: null,
+      itemTitle,
+      name: input.name,
+      phone: input.phone,
+      preferredTime,
+      note,
+      imageUrls,
+    });
+    notifyAdmin(request.id, {
+      customerName: input.name,
+      phone: input.phone,
+      itemTitle,
+      preferredTime: preferredTime ?? "—",
+      note: [note, imageUrls.length > 0 ? `ფოტო: ${imageUrls.length}` : null].filter(Boolean).join("\n"),
     });
     return { id: request.id };
   } catch (error) {

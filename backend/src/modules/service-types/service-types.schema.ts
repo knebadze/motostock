@@ -3,6 +3,13 @@ import { registry } from "../../docs/registry.js";
 import { localizedStringSchema } from "../../lib/localized.js";
 import { MAX_DECIMAL_10_2 } from "../../lib/money.js";
 
+// Plain text (line breaks kept); empty in all three languages = none.
+const descriptionFieldSchema = z.object({
+  ka: z.string().trim().max(1000),
+  en: z.string().trim().max(1000),
+  ru: z.string().trim().max(1000),
+});
+
 export const createServiceTypeSchema = registry.register(
   "CreateServiceTypeInput",
   z.object({
@@ -16,12 +23,13 @@ export const createServiceTypeSchema = registry.register(
       .nullable()
       .optional()
       .openapi({ example: 45 }),
+    description: descriptionFieldSchema.nullable().optional(),
     isActive: z.boolean().optional(),
   }),
 );
 export type CreateServiceTypeInput = z.infer<typeof createServiceTypeSchema>;
 
-// The storefront /service page's list — names only. defaultPrice is a
+// The storefront /service page's list — names and descriptions. defaultPrice is a
 // workshop-internal pre-fill for logging a job, not a published price, and
 // the position/filter flags are logging details.
 export const publicServiceTypeResponseSchema = registry.register(
@@ -29,6 +37,7 @@ export const publicServiceTypeResponseSchema = registry.register(
   z.object({
     id: z.int(),
     name: localizedStringSchema,
+    description: localizedStringSchema.nullable(),
   }),
 );
 
@@ -58,6 +67,7 @@ export const serviceTypeResponseSchema = registry.register(
     hasPositionOption: z.boolean(),
     hasFilterOption: z.boolean(),
     defaultPrice: z.number().nullable(),
+    description: localizedStringSchema.nullable(),
     isActive: z.boolean(),
     sortOrder: z.int(),
     createdAt: z.iso.datetime(),

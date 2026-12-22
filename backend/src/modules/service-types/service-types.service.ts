@@ -16,11 +16,30 @@ type ServiceTypeRow = {
   hasPositionOption: boolean;
   hasFilterOption: boolean;
   defaultPrice: { toString(): string } | null;
+  descriptionKa: string | null;
+  descriptionEn: string | null;
+  descriptionRu: string | null;
   isActive: boolean;
   sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
 };
+
+function toDescription(row: Pick<ServiceTypeRow, "descriptionKa" | "descriptionEn" | "descriptionRu">) {
+  return row.descriptionKa != null && row.descriptionEn != null && row.descriptionRu != null
+    ? { ka: row.descriptionKa, en: row.descriptionEn, ru: row.descriptionRu }
+    : null;
+}
+
+// All three languages empty → no description (null columns).
+function descriptionColumns(description: { ka: string; en: string; ru: string } | null) {
+  const blank = !description || (!description.ka && !description.en && !description.ru);
+  return {
+    descriptionKa: blank ? null : description.ka,
+    descriptionEn: blank ? null : description.en,
+    descriptionRu: blank ? null : description.ru,
+  };
+}
 
 function toResponse(row: ServiceTypeRow) {
   return {
@@ -29,6 +48,7 @@ function toResponse(row: ServiceTypeRow) {
     hasPositionOption: row.hasPositionOption,
     hasFilterOption: row.hasFilterOption,
     defaultPrice: row.defaultPrice != null ? Number(row.defaultPrice) : null,
+    description: toDescription(row),
     isActive: row.isActive,
     sortOrder: row.sortOrder,
     createdAt: row.createdAt,
@@ -45,7 +65,11 @@ export async function listServiceTypes(onlyActive?: boolean) {
 // (see publicServiceTypeResponseSchema).
 export async function listPublicServiceTypes() {
   const rows = await serviceTypesRepository.findMany(true);
-  return rows.map((row) => ({ id: row.id, name: { ka: row.nameKa, en: row.nameEn, ru: row.nameRu } }));
+  return rows.map((row) => ({
+    id: row.id,
+    name: { ka: row.nameKa, en: row.nameEn, ru: row.nameRu },
+    description: toDescription(row),
+  }));
 }
 
 export async function getServiceType(id: number) {
@@ -64,6 +88,7 @@ export async function createServiceType(input: CreateServiceTypeInput) {
     hasPositionOption: input.hasPositionOption ?? false,
     hasFilterOption: input.hasFilterOption ?? false,
     defaultPrice: input.defaultPrice ?? null,
+    ...descriptionColumns(input.description ?? null),
     isActive: input.isActive ?? true,
   });
   return toResponse(row);
@@ -82,6 +107,7 @@ export async function updateServiceType(id: number, input: UpdateServiceTypeInpu
     ...(input.hasPositionOption !== undefined ? { hasPositionOption: input.hasPositionOption } : {}),
     ...(input.hasFilterOption !== undefined ? { hasFilterOption: input.hasFilterOption } : {}),
     ...(input.defaultPrice !== undefined ? { defaultPrice: input.defaultPrice } : {}),
+    ...(input.description !== undefined ? descriptionColumns(input.description) : {}),
     ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
   });
   return toResponse(row);

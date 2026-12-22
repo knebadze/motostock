@@ -58,7 +58,8 @@
     "megaMenuHint": "ქვეკატეგორიების სანახავად დააჭირეთ ქვემოთ ისარს",
     "groupViewAll": "ჯგუფის ყველა პროდუქტი",
     "garageCardTitle": "ჩემი გარაჟი",
-    "garageCardText": "აირჩიე ტრანსპორტი თავსებადი ნაწილების სანახავად."
+    "garageCardText": "აირჩიე ტრანსპორტი თავსებადი ნაწილების სანახავად.",
+    "bookService": "სერვისზე ჩაწერა"
   },
   "SpecialOffers": {
     "limitedBadge": "დროებით"
@@ -1043,7 +1044,36 @@
     "partsText": "დაამატე მოტო გარაჟში და ნახე მხოლოდ მასზე თავსებადი ნაწილები.",
     "partsLink": "გარაჟის გახსნა",
     "heroTitle": "სახელოსნო",
-    "heroSubtitle": "მოტოციკლები, მოპედები, სკუტერები, კვადროციკლები და ელექტრო ტრიციკლები"
+    "heroSubtitle": "მოტოციკლების, მოპედების, სკუტერების, კვადროციკლების და ელექტრო ტრიციკლების მომსახურება და შეკეთება",
+    "bookButton": "სერვისზე ჩაწერა",
+    "servicesHint": "დააჭირე მომსახურებას დეტალების სანახავად",
+    "typesHeading": "რა ტექნიკას ვემსახურებით",
+    "galleryHeading": "ჩვენი სახელოსნო",
+    "galleryImageAlt": "სახელოსნოს ფოტო {number}",
+    "watchVideo": "ვიდეოს ნახვა",
+    "videoTitle": "სახელოსნოს ვიდეო",
+    "bookingHeading": "ონლაინ ჩაწერა",
+    "bookingIntro": "შეავსე ფორმა და ვიზიტის დასადასტურებლად დაგიკავშირდებით.",
+    "bookingName": "სახელი და გვარი",
+    "bookingPhone": "ტელეფონის ნომერი",
+    "bookingVehicleType": "ტრანსპორტის ტიპი",
+    "bookingVehicleModel": "მარკა და მოდელი",
+    "bookingServiceType": "მომსახურების ტიპი",
+    "bookingDate": "სასურველი თარიღი",
+    "bookingTime": "სასურველი დრო",
+    "bookingNote": "დამატებითი კომენტარი",
+    "bookingAddPhoto": "ფოტოს ატვირთვა ({count}/{max})",
+    "bookingRemovePhoto": "ფოტო {number}-ის წაშლა",
+    "bookingImageTooLarge": "ფოტოს ზომა 5 MB-ს არ უნდა აღემატებოდეს",
+    "bookingSubmit": "ჩაწერის მოთხოვნის გაგზავნა",
+    "bookingSending": "იგზავნება...",
+    "bookingHint": "თარიღი და დრო სასურველია — ზუსტ დროს ზარით დავადასტურებთ.",
+    "bookingValidationContact": "მიუთითეთ სახელი და ტელეფონის ნომერი",
+    "bookingValidationService": "აირჩიეთ მომსახურება ან აღწერეთ, რა სჭირდება ტექნიკას",
+    "bookingSendError": "მოთხოვნის გაგზავნა ვერ მოხერხდა",
+    "bookingSentTitle": "მოთხოვნა მიღებულია!",
+    "bookingSentText": "ვიზიტის დასადასტურებლად მალე დაგიკავშირდებათ ჩვენი წარმომადგენელი.",
+    "bookingSendAnother": "კიდევ ერთი ჩაწერა"
   },
   "Search": {
     "placeholder": "მოძებნეთ პროდუქტი, ტექნიკა ან კატეგორია…",

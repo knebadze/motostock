@@ -32,6 +32,9 @@ export function ServiceTypeFormModal({
   const [defaultPrice, setDefaultPrice] = useState(
     serviceType?.defaultPrice != null ? String(serviceType.defaultPrice) : "",
   );
+  const [descriptionKa, setDescriptionKa] = useState(serviceType?.description?.ka ?? "");
+  const [descriptionEn, setDescriptionEn] = useState(serviceType?.description?.en ?? "");
+  const [descriptionRu, setDescriptionRu] = useState(serviceType?.description?.ru ?? "");
   const [isActive, setIsActive] = useState(serviceType?.isActive ?? true);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -55,6 +58,13 @@ export function ServiceTypeFormModal({
       return;
     }
 
+    const descriptions = [descriptionKa, descriptionEn, descriptionRu].map((value) => value.trim());
+    const anyDescription = descriptions.some(Boolean);
+    if (anyDescription && !descriptions.every(Boolean)) {
+      toast.error("აღწერა შეავსეთ სამივე ენაზე ან დატოვეთ ცარიელი");
+      return;
+    }
+
     setLoading(true);
     try {
       const input = {
@@ -62,6 +72,7 @@ export function ServiceTypeFormModal({
         hasPositionOption,
         hasFilterOption,
         defaultPrice: priceValue,
+        description: anyDescription ? { ka: descriptions[0], en: descriptions[1], ru: descriptions[2] } : null,
         isActive,
       };
 
@@ -100,6 +111,34 @@ export function ServiceTypeFormModal({
           }}
           errors={{ ka: errors["name.ka"], en: errors["name.en"], ru: errors["name.ru"] }}
         />
+
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-medium">აღწერა საიტისთვის (არასავალდებულო)</p>
+          <p className="text-xs text-muted-foreground">
+            ჩანს სახელოსნოს გვერდზე — მომსახურებაზე დაჭერით იხსნება. მაგ.: რას მოიცავს, რამდენ ხანს გრძელდება.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(
+              [
+                ["service-type-description-ka", "ქართულად", descriptionKa, setDescriptionKa],
+                ["service-type-description-en", "ინგლისურად", descriptionEn, setDescriptionEn],
+                ["service-type-description-ru", "რუსულად", descriptionRu, setDescriptionRu],
+              ] as const
+            ).map(([id, label, value, setValue]) => (
+              <textarea
+                key={id}
+                id={id}
+                aria-label={label}
+                placeholder={label}
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                rows={4}
+                maxLength={1000}
+                className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              />
+            ))}
+          </div>
+        </div>
 
         <div className="flex flex-col gap-3 rounded-xl border border-border p-4">
           <div>

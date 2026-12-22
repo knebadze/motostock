@@ -22701,6 +22701,11 @@ export interface components {
             hasFilterOption?: boolean;
             /** @example 45 */
             defaultPrice?: number | null;
+            description?: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
             isActive?: boolean;
         };
         PublicServiceType: {
@@ -22710,6 +22715,11 @@ export interface components {
                 en: string;
                 ru: string;
             };
+            description: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
         };
         UpdateServiceTypeInput: {
             name?: {
@@ -22721,6 +22731,11 @@ export interface components {
             hasFilterOption?: boolean;
             /** @example 45 */
             defaultPrice?: number | null;
+            description?: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
             isActive?: boolean;
         };
         ReorderServiceTypesInput: {
@@ -22737,6 +22752,11 @@ export interface components {
             hasPositionOption: boolean;
             hasFilterOption: boolean;
             defaultPrice: number | null;
+            description: {
+                ka: string;
+                en: string;
+                ru: string;
+            } | null;
             isActive: boolean;
             sortOrder: number;
             /** Format: date-time */

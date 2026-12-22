@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { createSpecialOrderRequest } from "@/lib/api/callback-requests";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
+import { PhotoAttachments } from "@/components/shared/PhotoAttachments";
 
-const MAX_IMAGES = 3;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const inputClassName =
   "w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none transition-colors focus:border-primary";
 
@@ -17,7 +16,6 @@ const inputClassName =
 export function SpecialOrderForm() {
   const t = useTranslations("SpecialOrder");
   const tErrors = useTranslations("ApiErrors");
-  const fileInputId = useId();
   const [productName, setProductName] = useState("");
   const [productLink, setProductLink] = useState("");
   const [vehicleBrand, setVehicleBrand] = useState("");
@@ -29,18 +27,6 @@ export function SpecialOrderForm() {
   const [images, setImages] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
-
-  // Object URLs for the thumbnails, released when the selection changes.
-  const previews = useMemo(() => images.map((image) => URL.createObjectURL(image)), [images]);
-  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
-
-  function addImages(files: FileList | null) {
-    if (!files) return;
-    const picked = [...files].filter((file) => file.type.startsWith("image/"));
-    if (picked.some((file) => file.size > MAX_IMAGE_BYTES)) toast.error(t("imageTooLarge"));
-    const accepted = picked.filter((file) => file.size <= MAX_IMAGE_BYTES);
-    setImages((current) => [...current, ...accepted].slice(0, MAX_IMAGES));
-  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -172,52 +158,16 @@ export function SpecialOrderForm() {
         </div>
       </fieldset>
 
-      <div className="flex flex-col gap-2">
-        <label
-          htmlFor={fileInputId}
-          className={`${inputClassName} flex cursor-pointer items-center gap-3 text-muted-foreground hover:border-primary ${
-            images.length >= MAX_IMAGES ? "pointer-events-none opacity-50" : ""
-          }`}
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2}>
-            <path
-              d="m21.4 11.6-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          {t("addPhoto", { count: images.length, max: MAX_IMAGES })}
-        </label>
-        <input
-          id={fileInputId}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          multiple
-          className="sr-only"
-          onChange={(event) => {
-            addImages(event.target.files);
-            event.target.value = "";
-          }}
-        />
-        {previews.length > 0 && (
-          <ul className="flex flex-wrap gap-2">
-            {previews.map((url, index) => (
-              <li key={url} className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL preview */}
-                <img src={url} alt="" className="size-16 rounded-lg border border-border object-cover" />
-                <button
-                  type="button"
-                  onClick={() => setImages((current) => current.filter((_, i) => i !== index))}
-                  aria-label={t("removePhoto", { number: index + 1 })}
-                  className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-foreground text-xs text-background"
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <PhotoAttachments
+        images={images}
+        onChange={setImages}
+        inputClassName={inputClassName}
+        labels={{
+          add: (count, max) => t("addPhoto", { count, max }),
+          remove: (number) => t("removePhoto", { number }),
+          tooLarge: t("imageTooLarge"),
+        }}
+      />
 
       <textarea
         value={description}

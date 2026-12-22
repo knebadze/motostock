@@ -9,6 +9,9 @@ type ServiceTypeWriteData = {
   hasPositionOption?: boolean;
   hasFilterOption?: boolean;
   defaultPrice?: Prisma.Decimal | number | null;
+  descriptionKa?: string | null;
+  descriptionEn?: string | null;
+  descriptionRu?: string | null;
   isActive?: boolean;
 };
 

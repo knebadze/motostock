@@ -9,6 +9,7 @@ export function PageHero({
   title,
   subtitle,
   imageUrl,
+  videoUrl,
   breadcrumb,
   actions,
   align = "center",
@@ -17,6 +18,9 @@ export function PageHero({
   subtitle?: string;
   // A file under public/ (e.g. "/service/hero.jpg"); empty = no photo yet.
   imageUrl?: string;
+  // Optional background video under public/ (e.g. "/service/hero.mp4") —
+  // muted, looping; imageUrl is its poster while it loads.
+  videoUrl?: string;
   // A <Breadcrumb variant={imageUrl ? "dark" : "light"} … /> for this page.
   breadcrumb: ReactNode;
   // Optional button(s) under the subtitle (e.g. a "call" button).
@@ -25,13 +29,26 @@ export function PageHero({
   // side stays clear) — pass the breadcrumb align="start" too.
   align?: "center" | "start";
 }) {
-  const hasImage = Boolean(imageUrl);
+  const hasImage = Boolean(imageUrl || videoUrl);
   const start = align === "start";
   return (
     <section className="relative flex min-h-38 items-center justify-center overflow-hidden border-b border-border sm:min-h-75 lg:min-h-95">
       {hasImage ? (
         <>
-          <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${imageUrl})` }} />
+          {videoUrl ? (
+            <video
+              className="absolute inset-0 size-full object-cover"
+              src={videoUrl}
+              poster={imageUrl || undefined}
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-hidden="true"
+            />
+          ) : (
+            <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${imageUrl})` }} />
+          )}
           <div
             className={`absolute inset-0 ${
               start ? "bg-linear-to-r from-black/80 via-black/55 to-black/10" : "bg-black/50"

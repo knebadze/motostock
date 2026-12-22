@@ -525,6 +525,15 @@ export function Header({
             </Link>
           )}
 
+          {/* Workshop booking — opens the /service page's booking form
+              (one form for both entry points). Mobile: top of the menu. */}
+          <Link
+            href="/service#booking"
+            className="hidden shrink-0 items-center rounded-full bg-primary px-5 py-2.5 text-sm font-bold whitespace-nowrap text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover lg:inline-flex"
+          >
+            {tHeader("bookService")}
+          </Link>
+
           <button
             type="button"
             onClick={() => {
@@ -942,6 +951,13 @@ export function Header({
                 </div>
 
                 <nav className="flex flex-col gap-1 px-4 py-3 text-sm font-medium sm:px-6">
+                  <Link
+                    href="/service#booking"
+                    onClick={() => setIsOpen(false)}
+                    className="mb-1 rounded-lg bg-primary px-3 py-3 text-center font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
+                  >
+                    {tHeader("bookService")}
+                  </Link>
                   {promoLink && (
                     <Link
                       href={promoLink.href}
