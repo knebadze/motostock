@@ -79,6 +79,8 @@ export const createHeroSlideSchema = registry.register(
     // Dark overlay strength over the image, 0 (none) – 100 (strongest).
     overlayOpacity: overlayOpacitySchema.optional().openapi({ example: 70 }),
     isActive: z.boolean().optional(),
+    // Optional last day (YYYY-MM-DD, Tbilisi); null = no end.
+    endDate: z.iso.date().nullable().optional(),
   }),
 );
 export type CreateHeroSlideInput = z.infer<typeof createHeroSlideSchema>;
@@ -154,6 +156,8 @@ export const heroSlideResponseSchema = registry.register(
     textColor: z.string().nullable(),
     overlayOpacity: z.int(),
     isActive: z.boolean(),
+    // The slide's own optional last day (see endsAt for the combined one).
+    endDate: z.iso.date().nullable(),
     sortOrder: z.int(),
     clickCount: z.int(),
     createdAt: z.iso.datetime(),

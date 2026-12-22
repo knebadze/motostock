@@ -7,6 +7,7 @@ import { Select } from "@/components/shared/Select";
 import { FieldError } from "@/components/shared/FieldError";
 import { FormActions } from "@/components/shared/FormActions";
 import { Toggle } from "@/components/shared/Toggle";
+import { DateInput } from "@/components/shared/DateInput";
 import { useFileUploadPreview } from "@/components/shared/useFileUploadPreview";
 import { useCategoryScopedBrands } from "@/components/admin/shared/useCategoryScopedBrands";
 import {
@@ -80,6 +81,12 @@ const TEXT_COLOR_PALETTE = [
   { value: "#4ade80", label: "მწვანე" },
   { value: "#38bdf8", label: "ცისფერი" },
 ];
+
+// Earliest of the given YYYY-MM-DD dates (string order = date order).
+function earliestDate(dates: (string | null)[]): string | null {
+  const present = dates.filter((date): date is string => !!date);
+  return present.length > 0 ? present.sort()[0] : null;
+}
 
 export function HeroSlideFormModal({
   open,
@@ -127,6 +134,7 @@ export function HeroSlideFormModal({
   const [titleSize, setTitleSize] = useState<TextSize>(slide?.titleSize ?? "AUTO");
   const [subtitleSize, setSubtitleSize] = useState<TextSize>(slide?.subtitleSize ?? "AUTO");
   const [isActive, setIsActive] = useState(slide?.isActive ?? true);
+  const [endDate, setEndDate] = useState(slide?.endDate ?? "");
   // POSTER's button is optional — on when an existing poster already has one.
   const [posterButton, setPosterButton] = useState(slide?.type === "POSTER" && slide.buttonLabel != null);
   // null = default white (stored as null, so a later change of the default
@@ -215,6 +223,7 @@ export function HeroSlideFormModal({
         textColor,
         overlayOpacity,
         isActive,
+        endDate: endDate || null,
       };
 
       const saved = isEditing ? await updateHeroSlide(slide.id, input) : await createHeroSlide(input);
@@ -277,12 +286,14 @@ export function HeroSlideFormModal({
       type === "COLLECTION" && previewCollection
         ? { id: previewCollection.id, slug: previewCollection.slug, isLive: previewCollection.isLive }
         : null,
-    endsAt:
+    endsAt: earliestDate([
+      endDate || null,
       type === "COLLECTION"
         ? (previewCollection?.endDate ?? null)
-        : type === "DISCOUNT"
+        : type === "DISCOUNT" && (slide?.bulkDiscountEvent || slide?.promoCode)
           ? (slide?.endsAt ?? null)
           : null,
+    ]),
     textPosition,
     verticalPosition,
     titleSize,
@@ -290,6 +301,7 @@ export function HeroSlideFormModal({
     textColor,
     overlayOpacity,
     isActive,
+    endDate: endDate || null,
     sortOrder: slide?.sortOrder ?? 0,
     clickCount: slide?.clickCount ?? 0,
     createdAt: slide?.createdAt ?? new Date().toISOString(),
@@ -751,6 +763,17 @@ export function HeroSlideFormModal({
             </div>
           </div>
         )}
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="hero-end-date" className="text-sm font-medium">
+            დასრულების თარიღი (არასავალდებულო)
+          </label>
+          <DateInput id="hero-end-date" value={endDate} onChange={setEndDate} placeholder="უვადო" />
+          <p className="text-xs text-muted-foreground">
+            ამ დღის შემდეგ სლაიდი აღარ გამოჩნდება და ავტომატური დავალება მას არააქტიურად გადაიყვანს. ვადის
+            გაგრძელებისას სლაიდი ხელახლა ჩართეთ.
+          </p>
+        </div>
 
         <label className="flex items-center gap-3 text-sm font-medium">
           <Toggle checked={isActive} onChange={setIsActive} />

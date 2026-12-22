@@ -9,6 +9,7 @@ import { pruneOldErrorLogs } from "../error-logs/error-logs.service.js";
 import { pruneOldAuthEvents } from "../fraud/fraud.service.js";
 import { pruneStaleGuestCollections } from "./guest-collections-prune.js";
 import { pruneSuccessfulJobRuns } from "./job-runs-prune.js";
+import { deactivateExpired } from "./expired-deactivate.js";
 import {
   EXPIRED_COLLECTION_RETENTION_DAYS,
   pruneExpiredCollections,
@@ -187,6 +188,20 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
     // endDate, this only cleans up the row and its images).
     cron: "2 0 * * *",
     run: async () => ({ itemsAffected: await pruneExpiredSpecialOffers() }),
+  },
+  {
+    key: "DAILY_DEACTIVATE_EXPIRED",
+    labelKa: "ვადაგასული სლაიდებისა და კოლექციების გათიშვა",
+    // Just past midnight: whatever ended yesterday is switched off first
+    // thing (it already stopped showing at its endDate).
+    cron: "1 0 * * *",
+    run: async () => {
+      const { slidesDeactivated, collectionsDeactivated } = await deactivateExpired();
+      return {
+        itemsAffected: slidesDeactivated + collectionsDeactivated,
+        detail: { slidesDeactivated, collectionsDeactivated },
+      };
+    },
   },
   {
     key: "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS",

@@ -17,6 +17,7 @@ export const scheduledJobKeySchema = z.enum([
   "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS",
   "DAILY_PRUNE_EXPIRED_COLLECTIONS",
   "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS",
+  "DAILY_DEACTIVATE_EXPIRED",
 ]);
 export type ScheduledJobKey = z.infer<typeof scheduledJobKeySchema>;
 

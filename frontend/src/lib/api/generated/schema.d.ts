@@ -9690,13 +9690,13 @@ export interface paths {
                         "application/json": {
                             jobs: {
                                 /** @enum {string} */
-                                key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
+                                key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS" | "DAILY_DEACTIVATE_EXPIRED";
                                 labelKa: string;
                                 scheduleLabelKa: string;
                                 lastRun: {
                                     id: number;
                                     /** @enum {string} */
-                                    jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
+                                    jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS" | "DAILY_DEACTIVATE_EXPIRED";
                                     /** @enum {string} */
                                     trigger: "SCHEDULED" | "MANUAL";
                                     /** @enum {string} */
@@ -9740,7 +9740,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    jobKey?: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
+                    jobKey?: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS" | "DAILY_DEACTIVATE_EXPIRED";
                     page?: number;
                     pageSize?: number;
                 };
@@ -9760,7 +9760,7 @@ export interface paths {
                             runs: {
                                 id: number;
                                 /** @enum {string} */
-                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
+                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS" | "DAILY_DEACTIVATE_EXPIRED";
                                 /** @enum {string} */
                                 trigger: "SCHEDULED" | "MANUAL";
                                 /** @enum {string} */
@@ -9810,7 +9810,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
+                    key: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS" | "DAILY_DEACTIVATE_EXPIRED";
                 };
                 cookie?: never;
             };
@@ -9826,7 +9826,7 @@ export interface paths {
                             run: {
                                 id: number;
                                 /** @enum {string} */
-                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS";
+                                jobKey: "DAILY_PRUNE_VISITOR_DATA" | "DAILY_PRUNE_AUTH_ARTIFACTS" | "DAILY_PRUNE_GUEST_PRODUCT_VIEWS" | "DAILY_PRUNE_GUEST_VEHICLE_LISTING_VIEWS" | "DAILY_PRUNE_RICH_TEXT_IMAGES" | "FETCH_USD_GEL_RATE" | "BIRTHDAY_EMAIL" | "DAILY_PRUNE_ERROR_LOGS" | "DAILY_PRUNE_GUEST_COLLECTIONS" | "DAILY_PRUNE_AUTH_EVENTS" | "DAILY_PRUNE_CALLBACK_REQUESTS" | "MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS" | "DAILY_PRUNE_EXPIRED_COLLECTIONS" | "DAILY_PRUNE_EXPIRED_SPECIAL_OFFERS" | "DAILY_DEACTIVATE_EXPIRED";
                                 /** @enum {string} */
                                 trigger: "SCHEDULED" | "MANUAL";
                                 /** @enum {string} */
@@ -21118,6 +21118,8 @@ export interface components {
             /** @example 70 */
             overlayOpacity?: number;
             isActive?: boolean;
+            /** Format: date */
+            endDate?: string | null;
         };
         UpdateHeroSlideInput: {
             /** @enum {string} */
@@ -21161,6 +21163,8 @@ export interface components {
             /** @example 70 */
             overlayOpacity?: number;
             isActive?: boolean;
+            /** Format: date */
+            endDate?: string | null;
         };
         ReorderHeroSlidesInput: {
             ids: number[];
@@ -21244,6 +21248,8 @@ export interface components {
             textColor: string | null;
             overlayOpacity: number;
             isActive: boolean;
+            /** Format: date */
+            endDate: string | null;
             sortOrder: number;
             clickCount: number;
             /** Format: date-time */

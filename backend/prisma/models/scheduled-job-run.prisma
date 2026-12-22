@@ -28,6 +28,9 @@ enum ScheduledJobKey {
   // SUCCESS runs of past months (job-runs-prune.ts) — on the 1st, right
   // after a month ends.
   MONTHLY_PRUNE_SUCCESSFUL_JOB_RUNS
+  // Switches off hero slides and collections whose own endDate has passed
+  // (expired-deactivate.ts).
+  DAILY_DEACTIVATE_EXPIRED
   // Collections whose endDate passed more than the retention window ago,
   // with their hero slides (collections-prune.ts).
   DAILY_PRUNE_EXPIRED_COLLECTIONS

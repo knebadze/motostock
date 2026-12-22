@@ -23,6 +23,7 @@ import type { Collection } from "@/lib/api/collections";
 // switch is on (mirrors the backend's isEffectivelyActive) — otherwise the
 // switch just snaps back off with no explanation.
 function campaignHoldReason(slide: HeroSlide): string | null {
+  if (slide.endDate && slide.endDate < new Date().toISOString().slice(0, 10)) return "ვადა ამოიწურა";
   if (slide.type === "COLLECTION") {
     if (!slide.collection) return "კოლექცია წაშლილია";
     if (!slide.collection.isLive) return "კოლექცია ახლა არ ჩანს";
@@ -153,6 +154,9 @@ export function HeroSlidesManager({
                 <p className="mt-1 truncate font-semibold text-foreground">{slide.title.ka}</p>
                 {slide.buttonLabel && (
                   <p className="mt-0.5 text-xs text-muted-foreground">{slide.clickCount} დაკლიკება ღილაკზე</p>
+                )}
+                {slide.endDate && (
+                  <p className="mt-0.5 text-xs text-muted-foreground">დასრულება: {slide.endDate}</p>
                 )}
                 {campaignHoldReason(slide) && (
                   <p className="mt-0.5 text-xs text-muted-foreground">

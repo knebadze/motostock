@@ -29,6 +29,7 @@ type HeroSlideWriteData = {
   textColor?: string | null;
   overlayOpacity?: number;
   isActive?: boolean;
+  endDate?: Date | null;
 };
 
 // Read-only — surfaces which campaign (bulk-discount event or promo code, if

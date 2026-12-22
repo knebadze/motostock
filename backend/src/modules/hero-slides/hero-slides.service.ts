@@ -7,7 +7,7 @@ import { productBrandsRepository } from "../product-brands/product-brands.reposi
 import { heroSlidesRepository } from "./hero-slides.repository.js";
 import { isCollectionLive } from "../collections/collections.service.js";
 import { prisma } from "../../config/prisma.js";
-import { toTbilisiDateOnly } from "../../lib/tbilisi-dates.js";
+import { endOfDayTbilisi, toTbilisiDateOnly } from "../../lib/tbilisi-dates.js";
 import type {
   CreateHeroSlideInput,
   HeroSlideTextPositionInput,
@@ -73,6 +73,8 @@ export type HeroSlideRow = {
   textColor: string | null;
   overlayOpacity: number;
   isActive: boolean;
+  // Absent on rows loaded through another module's narrower select.
+  endDate?: Date | null;
   sortOrder: number;
   clickCount: number;
   createdAt: Date;
@@ -101,6 +103,7 @@ function earliestEnd(dates: (Date | null | undefined)[]): string | null {
 
 function isEffectivelyActive(row: HeroSlideRow, now = new Date()): boolean {
   if (!row.isActive) return false;
+  if (row.endDate && now > row.endDate) return false;
   const event = row.discountBulkEvent;
   const promo = row.discountPromoCode;
   if (event && (now < event.startDate || now > event.endDate)) return false;
@@ -171,7 +174,7 @@ export function toResponse(row: HeroSlideRow) {
     collection: row.collection
       ? { id: row.collection.id, slug: row.collection.slug, isLive: isCollectionLive(row.collection) }
       : null,
-    endsAt: earliestEnd([row.discountBulkEvent?.endDate, row.discountPromoCode?.endDate, row.collection?.endDate]),
+    endsAt: earliestEnd([row.endDate, row.discountBulkEvent?.endDate, row.discountPromoCode?.endDate, row.collection?.endDate]),
     textPosition: row.textPosition,
     titleSize: row.titleSize,
     subtitleSize: row.subtitleSize,
@@ -190,6 +193,7 @@ export function toResponse(row: HeroSlideRow) {
     // re-filters on this same value for the public (onlyActive) listing,
     // since the repository's own WHERE clause only sees the raw column.
     isActive: isEffectivelyActive(row),
+    endDate: row.endDate ? toTbilisiDateOnly(row.endDate) : null,
     sortOrder: row.sortOrder,
     clickCount: row.clickCount,
     createdAt: row.createdAt,
@@ -316,6 +320,7 @@ export async function createHeroSlide(input: CreateHeroSlideInput) {
     textColor: input.textColor ?? null,
     overlayOpacity: input.overlayOpacity ?? 70,
     isActive: input.isActive ?? true,
+    endDate: input.endDate ? endOfDayTbilisi(input.endDate) : null,
   });
   return toResponse(row);
 }
@@ -398,6 +403,7 @@ export async function updateHeroSlide(id: number, input: UpdateHeroSlideInput) {
     ...(input.textColor !== undefined ? { textColor: input.textColor } : {}),
     ...(input.overlayOpacity !== undefined ? { overlayOpacity: input.overlayOpacity } : {}),
     ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+    ...(input.endDate !== undefined ? { endDate: input.endDate ? endOfDayTbilisi(input.endDate) : null } : {}),
     // Clear fields that don't belong to the effective type — placed last so
     // they win over the conditional spreads above.
     ...(TYPES_ALLOWING_BUTTON_LABEL.has(effectiveType)

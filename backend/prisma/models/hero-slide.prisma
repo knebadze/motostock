@@ -113,6 +113,9 @@ model HeroSlide {
   // 70 = the original fixed look. Ignored for POSTER slides (no overlay).
   overlayOpacity         Int                       @default(70)
   isActive               Boolean                   @default(true)
+  // Optional last day (end of that Tbilisi day). The slide stops showing
+  // right after it, and DAILY_DEACTIVATE_EXPIRED switches isActive off.
+  endDate                DateTime?
   // Storefront clicks on the slide's button (POST /hero-slides/{id}/click),
   // shown in the admin list.
   clickCount             Int                       @default(0)
