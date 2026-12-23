@@ -388,12 +388,21 @@ export const getPublicCollectionFromServer = cache(
 
 // The header's highlighted collection link ("შავი პარასკევი") — null when
 // no collection is marked for the header or it isn't live.
-export const getCollectionHeaderLinkFromServer = cache(async (): Promise<CollectionHeaderLink | null> => {
-  return fetchFromServer<{ item: CollectionHeaderLink | null }, CollectionHeaderLink | null>(
-    "/collections/public/header",
-    { fallback: null, extract: (data) => data.item },
-  );
-});
+// Public and the same for every visitor, but read by the header on EVERY
+// page — cached across requests instead of one backend call per page view.
+// Short TTL because "live" also depends on the collection's start/end
+// dates (and the daily expiry job); admin saves drop it at once via the
+// "collection-header" tag (CollectionFormModal / CollectionsManager).
+const getCachedCollectionHeaderLink = unstable_cache(
+  () =>
+    fetchPublicCacheable<{ item: CollectionHeaderLink | null }, CollectionHeaderLink | null>(
+      "/collections/public/header",
+      { fallback: null, extract: (data) => data.item },
+    ),
+  ["collection-header"],
+  { revalidate: 60, tags: ["collection-header"] },
+);
+export const getCollectionHeaderLinkFromServer = cache(withPublicFallback(getCachedCollectionHeaderLink));
 
 // The homepage NEEDS section's cards — the live ones among `ids`, in order.
 export const getCollectionCardsFromServer = cache(async (ids: number[]): Promise<CollectionCard[]> => {

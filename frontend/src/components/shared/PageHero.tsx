@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 
 // A page banner (content pages and, via components/shop/ShopHero.tsx, the
 // shop's category pages): a full-width photo under a dark scrim, the page's
@@ -46,7 +47,11 @@ export function PageHero({
               aria-hidden="true"
             />
           ) : (
-            <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${imageUrl})` }} />
+            // next/image, not a CSS background: the banner is usually the
+            // page's LCP element — this way it's resized/re-encoded per
+            // viewport (AVIF/WebP) and preloaded from <head> instead of
+            // being discovered only once the stylesheet has applied.
+            <Image src={imageUrl!} alt="" fill preload sizes="100vw" className="object-cover object-center" />
           )}
           <div
             className={`absolute inset-0 ${

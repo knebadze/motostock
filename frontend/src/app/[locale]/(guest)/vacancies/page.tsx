@@ -26,7 +26,7 @@ export async function generateMetadata({
   const pathname = "/vacancies";
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: {
       canonical: buildCanonicalUrl(pathname, locale),

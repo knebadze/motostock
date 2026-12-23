@@ -60,7 +60,7 @@ export async function generateMetadata({
   const pathname = `/compatible-products/${buildVehicleCatalogSlug(vehicle)}`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     // No compatible products yet → thin page, kept out of the index (and
     // then without a canonical — see noindexMetadata).

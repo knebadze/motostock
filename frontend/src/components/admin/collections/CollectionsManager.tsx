@@ -10,6 +10,7 @@ import type { Category } from "@/lib/api/categories";
 import type { ProductBrand } from "@/lib/api/product-brands";
 import { ApiRequestError } from "@/lib/api/client";
 import { CollectionFormModal } from "./CollectionFormModal";
+import { revalidatePublicCache } from "@/lib/api/revalidate";
 
 // Why a collection is (not) showing — isLive comes from the backend, the
 // rest only explains the "not live" case.
@@ -163,6 +164,7 @@ export function CollectionsManager({
         onConfirm={async () => {
           if (!deleting) return;
           await deleteCollection(deleting.id);
+          void revalidatePublicCache("collection-header");
           await refresh();
         }}
       />

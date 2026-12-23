@@ -69,7 +69,11 @@ export async function generateMetadata({
   const description = city ? t("descriptionWithCity", { city }) : t("description");
 
   return {
-    title,
+    // Child pages that set a plain title get "— Motostock" appended; pages
+    // whose title already names the shop (their translations embed
+    // {siteName}) opt out with `title: { absolute }`. Without a template,
+    // short titles like "Search" / "Cart" showed with no brand at all.
+    title: { default: title, template: `%s — ${siteConfig.name}` },
     description,
     metadataBase: new URL(getSiteUrl()),
     alternates: {

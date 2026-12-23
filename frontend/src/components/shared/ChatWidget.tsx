@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
-// Current locale only, answer already sanitized on the server (the guest
-// layout builds these) — every page used to serialize all FAQs in all three
-// languages into its props for a panel most visitors never open.
+// Current locale only, answer already sanitized on the server — loaded on
+// first open via the loadChatFaqs server action (lib/actions/chat-faqs.ts),
+// not passed in from the layout (that put every FAQ into every page).
 export type ChatFaq = { id: number; question: string; answerHtml: string };
 import { resolveApiErrorMessage } from "@/lib/api-errors";
 import {
@@ -15,6 +15,8 @@ import {
 } from "@/lib/api/whatsapp-chat";
 import { COOKIE_NOTICE_DISMISSED_EVENT, COOKIE_NOTICE_STORAGE_KEY } from "./CookieNotice";
 import { safeLocalStorageGet } from "@/lib/safe-storage";
+import { loadChatFaqs } from "@/lib/actions/chat-faqs";
+import { Loader } from "./Loader";
 
 // Shares the bottom-right corner with ScrollToTopButton — that component
 // listens for this to hide itself while the chat panel is open, since an
@@ -99,14 +101,11 @@ export function openWhatsAppChat(text: string) {
   window.dispatchEvent(new CustomEvent(OPEN_WHATSAPP_CHAT_EVENT, { detail: { text } }));
 }
 
-export function ChatWidget({
-  faqs,
-  whatsappChatEnabled,
-}: {
-  faqs: ChatFaq[];
-  whatsappChatEnabled: boolean;
-}) {
+export function ChatWidget({ whatsappChatEnabled }: { whatsappChatEnabled: boolean }) {
   const t = useTranslations("ChatWidget");
+  const locale = useLocale();
+  // null = not loaded yet (fetched the first time the panel opens).
+  const [faqs, setFaqs] = useState<ChatFaq[] | null>(null);
   const tErrors = useTranslations("ApiErrors");
   const [open, setOpen] = useState(false);
   const [openQuestionId, setOpenQuestionId] = useState<number | null>(null);
@@ -122,6 +121,22 @@ export function ChatWidget({
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [threadLoaded, setThreadLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!open || faqs !== null) return;
+    let cancelled = false;
+    loadChatFaqs(locale)
+      .then((items) => {
+        if (!cancelled) setFaqs(items);
+      })
+      // No FAQs is a valid state — the WhatsApp option still works.
+      .catch(() => {
+        if (!cancelled) setFaqs([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, faqs, locale]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -258,7 +273,13 @@ export function ChatWidget({
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <p className="text-sm text-muted-foreground">{t("greeting")}</p>
 
-              {faqs.length > 0 && (
+              {faqs === null && (
+                <div className="mt-4 flex justify-center">
+                  <Loader size="sm" />
+                </div>
+              )}
+
+              {faqs && faqs.length > 0 && (
                 <div className="mt-4 flex flex-col gap-2">
                   {faqs.map((faq) => {
                     const isOpen = openQuestionId === faq.id;

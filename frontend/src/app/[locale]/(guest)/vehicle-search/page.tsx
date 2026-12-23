@@ -2,17 +2,28 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { VehicleSearchBar } from "@/components/garage/VehicleSearchBar";
 import { buildCanonicalUrl, getAlternateLanguages } from "@/lib/seo";
+import { buildSocialMetadata } from "@/lib/share-metadata";
+import { siteConfig } from "@/config/site";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "GarageHub" });
+  const title = t("searchTitle");
+  const description = t("searchSubtitle");
   return {
-    title: t("searchTitle"),
-    description: t("searchSubtitle"),
+    title,
+    description,
     alternates: {
       canonical: buildCanonicalUrl("/vehicle-search", locale as "ka" | "en" | "ru"),
       languages: getAlternateLanguages("/vehicle-search"),
     },
+    // og/twitter (shop logo as the preview image) like every other public page.
+    ...(await buildSocialMetadata({
+      locale,
+      title: `${title} — ${siteConfig.name}`,
+      description,
+      pathname: "/vehicle-search",
+    })),
   };
 }
 

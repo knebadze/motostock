@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<PageParams>
   const description = (collection.description?.[locale] ?? name).slice(0, 200);
   const pathname = `/collections/${slug}`;
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: {
       canonical: buildCanonicalUrl(pathname, locale),

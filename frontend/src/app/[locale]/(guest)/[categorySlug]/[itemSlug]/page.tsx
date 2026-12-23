@@ -110,7 +110,7 @@ export async function generateMetadata({
     );
 
     return {
-      title: fullTitle,
+      title: { absolute: fullTitle },
       description,
       alternates: {
         canonical: buildCanonicalUrl(pathname, locale),
@@ -163,7 +163,7 @@ export async function generateMetadata({
   const shareDescription = Number.isFinite(lowestPrice) ? `${formatPrice(lowestPrice)} · ${description}` : description;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: {
       canonical: buildCanonicalUrl(pathname, locale),

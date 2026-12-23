@@ -22,7 +22,7 @@ export async function generateMetadata({
   const pathname = "/catalog";
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: {
       canonical: buildCanonicalUrl(pathname, locale),
@@ -134,7 +134,7 @@ function CatalogPageView({ categories }: { categories: Category[] }) {
       )}
 
       <div className="mt-10 flex flex-col gap-14">
-        {topLevel.map((category) => {
+        {topLevel.map((category, index) => {
           const bannerUrl = resolveMediaUrl(category.bannerImageUrl ?? category.imageUrl);
           const subcategories = childrenOf(categories, category.id);
 
@@ -146,9 +146,17 @@ function CatalogPageView({ categories }: { categories: Category[] }) {
               >
                 {bannerUrl ? (
                   <>
-                    <div
-                      className="absolute inset-0 bg-cover bg-center"
-                      style={{ backgroundImage: `url(${bannerUrl})` }}
+                    {/* Optimized + sized image (was an unoptimized CSS
+                        background) — the first banner is above the fold
+                        and loads eagerly, the rest lazily. */}
+                    <Image
+                      src={bannerUrl}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1280px) 1280px, 100vw"
+                      loading={index === 0 ? "eager" : "lazy"}
+                      fetchPriority={index === 0 ? "high" : undefined}
+                      className="object-cover object-center"
                     />
                     {/* Flat scrim (not a gradient) — same treatment as
                         ShopHero.tsx, for visual consistency with the

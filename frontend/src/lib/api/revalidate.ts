@@ -14,6 +14,7 @@ export type RevalidatableTag =
   | "vehicle-catalog"
   | "service-types-public"
   | "guest-feature-status"
+  | "collection-header"
   // Every public cache at once — the admin "clear cache" action.
   | "all";
 

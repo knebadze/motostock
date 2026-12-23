@@ -1,7 +1,6 @@
 import { Suspense } from "react";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { SiteHeader } from "@/components/shared/SiteHeader";
-import { sanitizeRichText } from "@/lib/sanitize-html";
 import { Footer } from "@/components/shared/Footer";
 import { CookieNotice } from "@/components/shared/CookieNotice";
 import { ScrollToTopButton } from "@/components/shared/ScrollToTopButton";
@@ -10,7 +9,6 @@ import { NavigationProgress } from "@/components/shared/NavigationProgress";
 import {
   getCompanyInfoFromServer,
   getCurrentUserFromServer,
-  getFaqListFromServer,
   getGarageContextFromServer,
 } from "@/lib/api/server";
 import { GuestGarageClaimer } from "@/components/garage/GuestGarageClaimer";
@@ -22,17 +20,13 @@ export default async function GuestLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // SiteHeader fetches the rest of the header's data itself (same
-  // cache()'d fetchers — no duplicate requests).
-  const [locale, user, companyInfo, faqs, garage] = await Promise.all([
-    getLocale(),
-    getCurrentUserFromServer(),
-    getCompanyInfoFromServer(),
-    getFaqListFromServer(),
-    getGarageContextFromServer(),
-  ]);
-
-  const typedLocale = locale as "ka" | "en" | "ru";
+  // Only what the layout itself needs before streaming: company info
+  // (cross-request cached) and the garage (the fit badges in `children`
+  // need it). SiteHeader fetches the header's data itself, in parallel
+  // with the page, through the same cache()'d fetchers; the chat FAQ loads
+  // only when the widget is opened; the guest-garage claim streams in on
+  // its own (GuestGarageClaimSlot) instead of holding up the page.
+  const [companyInfo, garage] = await Promise.all([getCompanyInfoFromServer(), getGarageContextFromServer()]);
   const tCommon = await getTranslations("Common");
 
   return (
@@ -53,7 +47,9 @@ export default async function GuestLayout({
       <SiteHeader />
       {/* Signed in with vehicles still in the guest cookie → move them into
           the account garage (once), then tell the customer. */}
-      {user && <GuestGarageClaimer />}
+      <Suspense fallback={null}>
+        <GuestGarageClaimSlot />
+      </Suspense>
       {/* The page's one <main> (nested layouts use plain elements) — the
           skip link's target; tabIndex lets it take focus. */}
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
@@ -75,13 +71,12 @@ export default async function GuestLayout({
       <Footer />
       <CookieNotice />
       <ScrollToTopButton />
-      <ChatWidget
-        faqs={faqs.map((faq) => ({
-          id: faq.id,
-          question: faq.question[typedLocale],
-          answerHtml: sanitizeRichText(faq.answer[typedLocale]),
-        }))}
-        whatsappChatEnabled={companyInfo.whatsappChatEnabled} />
+      <ChatWidget whatsappChatEnabled={companyInfo.whatsappChatEnabled} />
     </>
   );
+}
+
+async function GuestGarageClaimSlot() {
+  const user = await getCurrentUserFromServer();
+  return user ? <GuestGarageClaimer /> : null;
 }

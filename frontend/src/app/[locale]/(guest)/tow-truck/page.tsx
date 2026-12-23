@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const description = t("metaDescription", { siteName: siteConfig.name });
   const pathname = "/tow-truck";
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: buildCanonicalUrl(pathname, locale), languages: getAlternateLanguages(pathname) },
     ...(await buildSocialMetadata({ locale, title, description, pathname })),

@@ -26,6 +26,7 @@ import { searchProductsForPicker } from "@/lib/api/products";
 import { ApiRequestError, resolveMediaUrl } from "@/lib/api/client";
 import { flattenTree, slugify } from "@/lib/categories-tree";
 import { uploadFailedMessage } from "@/lib/upload-error";
+import { revalidatePublicCache } from "@/lib/api/revalidate";
 
 const inputClassName =
   "rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary";
@@ -285,6 +286,9 @@ export function CollectionFormModal({
         productIds: products.map((product) => product.id),
       };
       const saved = isEditing ? await updateCollection(collection.id, input) : await createCollection(input);
+      // The storefront header caches its collection link — refresh it now
+      // (fire-and-forget: the 60s TTL catches up if this fails).
+      void revalidatePublicCache("collection-header");
 
       try {
         if (imageFile) await uploadCollectionImage(saved.id, imageFile);

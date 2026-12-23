@@ -62,7 +62,7 @@ export async function generateMetadata({
   const pathname = "/about";
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: {
       canonical: buildCanonicalUrl(pathname, locale),

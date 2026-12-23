@@ -28,6 +28,8 @@ const REVALIDATABLE_TAGS = [
   "service-types-public",
   // Which guest features (cart / wishlist / ...) are on — after a settings save.
   "guest-feature-status",
+  // The header's highlighted collection link — after collection saves/deletes.
+  "collection-header",
 ] as const;
 type RevalidatableTag = (typeof REVALIDATABLE_TAGS)[number];
 

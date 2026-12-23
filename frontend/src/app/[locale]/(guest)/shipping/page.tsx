@@ -20,7 +20,7 @@ export async function generateMetadata({
   const pathname = "/shipping";
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: {
       canonical: buildCanonicalUrl(pathname, locale),
