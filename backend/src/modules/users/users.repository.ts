@@ -247,11 +247,14 @@ export const usersRepository = {
     googleId?: string;
     facebookId?: string;
   }) {
-    // OAuth accounts are pre-verified — the provider already confirmed this
-    // email address, so there's no password-registration-style verification
-    // step for them (see user.prisma's emailVerifiedAt comment).
+    // Google accounts are pre-verified — Google confirmed this email
+    // address (email_verified). Facebook gives no such signal, so a
+    // Facebook-created account starts UNverified like a password
+    // registration and gets a verification email (oauth.service.ts):
+    // otherwise anyone could create a "verified" account under someone
+    // else's email by putting it on a Facebook profile.
     return prisma.user.create({
-      data: { ...data, emailVerifiedAt: new Date() },
+      data: { ...data, emailVerifiedAt: data.googleId ? new Date() : null },
       include: { role: true },
     });
   },
@@ -277,10 +280,16 @@ export const usersRepository = {
   // lib/jwt.ts's JwtPayload and auth.middleware.ts's resolveAuthenticatedUser.
   // Shared by both password-change paths (auth.service.ts's resetPassword,
   // users.service.ts's changePassword), so this one place covers both.
-  updatePasswordHash(id: number, passwordHash: string) {
+  // `unlinkFacebook`: password reset only (auth.service.ts's resetPassword)
+  // — see the comment there.
+  updatePasswordHash(id: number, passwordHash: string, options: { unlinkFacebook?: boolean } = {}) {
     return prisma.user.update({
       where: { id },
-      data: { passwordHash, tokenVersion: { increment: 1 } },
+      data: {
+        passwordHash,
+        tokenVersion: { increment: 1 },
+        ...(options.unlinkFacebook ? { facebookId: null } : {}),
+      },
       include: { role: true },
     });
   },

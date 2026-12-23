@@ -48,7 +48,7 @@ export function toSafeUser(user: {
   };
 }
 
-async function issueVerificationEmail(userId: number, email: string): Promise<void> {
+export async function issueVerificationEmail(userId: number, email: string): Promise<void> {
   if (!isMailerConfigured()) return;
 
   const verificationTokenTtlMs = (await getVerificationTokenTtlHours()) * 60 * 60 * 1000;
@@ -299,7 +299,16 @@ export async function resetPassword(
   }
 
   const passwordHash = await hashPassword(input.password);
-  const user = await usersRepository.updatePasswordHash(resetToken.userId, passwordHash);
+  // A successful reset proves control of the MAILBOX; a linked Facebook
+  // identity never proved that (Facebook doesn't verify emails). Without
+  // unlinking it, someone could pre-create an account with a victim's email
+  // via Facebook, the victim would later claim it with "forgot password"
+  // and start using it — and the attacker would keep logging in through
+  // Facebook (findByFacebookId) to see their orders/addresses. Google stays
+  // linked: Google does verify the email. The tokenVersion bump in
+  // updatePasswordHash plus the session cleanup below also end any session
+  // the Facebook login already had.
+  const user = await usersRepository.updatePasswordHash(resetToken.userId, passwordHash, { unlinkFacebook: true });
   await passwordResetTokenRepository.invalidateAllForUser(user.id);
 
   // Every pre-existing Session row for this user (across every device) is

@@ -6,7 +6,8 @@ import { ROLES, type RoleName } from "../../lib/roles.js";
 import { sessionRepository } from "../auth/session.repository.js";
 import { usersRepository } from "../users/users.repository.js";
 import { rolesRepository } from "../roles/roles.repository.js";
-import { toSafeUser } from "../auth/auth.service.js";
+import { issueVerificationEmail, toSafeUser } from "../auth/auth.service.js";
+import { logger } from "../../lib/logger.js";
 import {
   exchangeFacebookCode,
   exchangeGoogleCode,
@@ -103,6 +104,14 @@ async function findOrCreateOAuthUser(
     });
     // The OAuth buttons carry the "by continuing you agree…" notice.
     await recordConsents(created.id, "OAUTH_NOTICE", meta);
+    // Facebook accounts start unverified (users.repository.ts's
+    // createOAuthUser) — mail the owner the confirm link, same as a
+    // password registration. Fire-and-forget, like registerUser's.
+    if (provider === "facebook") {
+      issueVerificationEmail(created.id, created.email).catch((err) => {
+        logger.error({ err, userId: created.id }, "Failed to send verification email");
+      });
+    }
     return created;
   } catch (err) {
     // Two near-simultaneous requests can both pass the checks above before
