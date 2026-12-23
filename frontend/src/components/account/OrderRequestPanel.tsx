@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Modal } from "@/components/shared/Modal";
+import { useModalDiscardGuard } from "@/components/shared/useModalDiscardGuard";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
 import { formatDateTime, telHref } from "@/lib/format";
 import { createOrderRequest, type OrderRequest, type OrderRequestType } from "@/lib/api/orders";
@@ -35,6 +36,7 @@ export function OrderRequestPanel({
 }) {
   const t = useTranslations("Account.orders");
   const tErrors = useTranslations("ApiErrors");
+  const discardGuard = useModalDiscardGuard();
   const [requests, setRequests] = useState(initialRequests);
   const [dialogType, setDialogType] = useState<OrderRequestType | null>(null);
   const [reason, setReason] = useState("");
@@ -140,7 +142,7 @@ export function OrderRequestPanel({
         </div>
       )}
 
-      <Modal
+      <Modal discardGuard={discardGuard}
         open={dialogType != null}
         onClose={() => !sending && setDialogType(null)}
         title={dialogType === "RETURN" ? t("requestReturnTitle") : t("requestCancelTitle")}

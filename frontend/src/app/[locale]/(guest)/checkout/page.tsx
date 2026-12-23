@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import {
   getCategoriesFromServer,
-  getCurrentUserFromServer,
+  getCurrentUserOrThrowFromServer,
   getLookupItemsFromServer,
   getMyAddressesFromServer,
   getMyCartFromServer,
@@ -26,7 +26,7 @@ export const metadata: Metadata = noindexMetadata({ follow: false });
 // (guest)/account/layout.tsx does for every account page.
 export default async function CheckoutPage() {
   const locale = await getLocale();
-  const user = await getCurrentUserFromServer();
+  const user = await getCurrentUserOrThrowFromServer();
   if (!user) {
     redirect({ href: { pathname: "/login", query: { redirect: "/checkout" } }, locale });
     return null;

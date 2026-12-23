@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useRef } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 const SIZE_CLASSES = {
@@ -17,6 +17,21 @@ const SIZE_CLASSES = {
 // while the outer one was still open.
 const openModalStack: symbol[] = [];
 
+export type ModalDiscardGuard = {
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+};
+
+// Georgian defaults = the admin panel's copy (admin is KA-only and sits
+// outside next-intl's provider, so no hook here) — storefront form modals
+// pass translated labels (see useModalDiscardGuard).
+const DEFAULT_DISCARD_GUARD: ModalDiscardGuard = {
+  message: "შეყვანილი მონაცემები არ შეინახება. დავხუროთ ფანჯარა?",
+  confirmLabel: "დახურვა შენახვის გარეშე",
+  cancelLabel: "რედაქტირების გაგრძელება",
+};
+
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -27,6 +42,7 @@ export function Modal({
   children,
   size = "md",
   closeLabel = "დახურვა",
+  discardGuard = DEFAULT_DISCARD_GUARD,
 }: {
   open: boolean;
   onClose: () => void;
@@ -36,6 +52,12 @@ export function Modal({
   // Georgian default matches the admin panel's untranslated copy —
   // storefront callers pass a next-intl-translated override.
   closeLabel?: string;
+  // Backdrop click / Escape after the user typed, picked or toggled
+  // anything inside the modal asks before closing, instead of silently
+  // throwing the form away. The X button, the form's own Cancel and a
+  // successful submit (callers' onClose) close directly — those are
+  // deliberate. `false` turns the guard off.
+  discardGuard?: ModalDiscardGuard | false;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
@@ -47,7 +69,37 @@ export function Modal({
   // modal re-ran the effect — and its focus-the-dialog step stole focus from
   // the input being typed into. An effect event always sees the latest
   // onClose without being a dependency.
-  const handleEscapeClose = useEffectEvent(() => onClose());
+  // Set by any input/change inside the dialog (text, checkbox, file,
+  // contenteditable) or a pick in the custom Select (role="option") —
+  // generic, so all ~50 callers are covered without tracking form state.
+  const dirtyRef = useRef(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const [lastOpen, setLastOpen] = useState(open);
+  if (lastOpen !== open) {
+    setLastOpen(open);
+    setConfirmingDiscard(false);
+  }
+
+  function requestDismiss() {
+    if (discardGuard && dirtyRef.current) {
+      setConfirmingDiscard(true);
+      return;
+    }
+    onClose();
+  }
+
+  function markDirty() {
+    dirtyRef.current = true;
+  }
+
+  const handleEscapeClose = useEffectEvent(() => {
+    // Escape on the "discard?" prompt = keep editing.
+    if (confirmingDiscard) {
+      setConfirmingDiscard(false);
+      return;
+    }
+    requestDismiss();
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -60,6 +112,7 @@ export function Modal({
     // press lands on the first real control inside.
     previouslyFocused.current = document.activeElement as HTMLElement | null;
     dialogRef.current?.focus();
+    dirtyRef.current = false;
 
     const stackToken = Symbol("modal");
     openModalStack.push(stackToken);
@@ -109,7 +162,7 @@ export function Modal({
 
   return createPortal(
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-black/50" onClick={requestDismiss} aria-hidden />
 
       <div
         ref={dialogRef}
@@ -117,6 +170,11 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
+        onInputCapture={markDirty}
+        onChangeCapture={markDirty}
+        onClickCapture={(event) => {
+          if ((event.target as HTMLElement).closest('[role="option"]')) markDirty();
+        }}
         className={`relative flex max-h-[90vh] w-full flex-col rounded-2xl border border-border bg-card p-6 shadow-xl outline-none ${SIZE_CLASSES[size]}`}
       >
         <div className="mb-4 flex shrink-0 items-center justify-between">
@@ -145,6 +203,39 @@ export function Modal({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+
+        {confirmingDiscard && discardGuard && (
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-label={discardGuard.message}
+            className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-card/95 p-6"
+          >
+            <div className="max-w-sm text-center">
+              <p className="text-sm font-medium">{discardGuard.message}</p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setConfirmingDiscard(false)}
+                  className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+                >
+                  {discardGuard.cancelLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmingDiscard(false);
+                    onClose();
+                  }}
+                  className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-destructive transition-colors hover:border-destructive"
+                >
+                  {discardGuard.confirmLabel}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>,
     document.body,

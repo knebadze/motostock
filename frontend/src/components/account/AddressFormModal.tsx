@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Modal } from "@/components/shared/Modal";
+import { useModalDiscardGuard } from "@/components/shared/useModalDiscardGuard";
 import { Select } from "@/components/shared/Select";
 import { FieldError } from "@/components/shared/FieldError";
 import { FormActions } from "@/components/shared/FormActions";
@@ -30,6 +31,7 @@ export function AddressFormModal({
   const t = useTranslations("Account.address");
   const tCommon = useTranslations("Common");
   const tErrors = useTranslations("ApiErrors");
+  const discardGuard = useModalDiscardGuard();
   const isEditing = initialAddress !== null;
   const [phone, setPhone] = useState(initialAddress?.phone ?? "");
   const [cityId, setCityId] = useState(initialAddress ? String(initialAddress.city.id) : "");
@@ -78,7 +80,7 @@ export function AddressFormModal({
   }
 
   return (
-    <Modal
+    <Modal discardGuard={discardGuard}
       open={open}
       onClose={onClose}
       title={isEditing ? t("modalEditTitle") : t("modalAddTitle")}

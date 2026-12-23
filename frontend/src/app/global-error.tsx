@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   // Rendering errors never reach the server's logger — report them from
   // here (no-op unless Sentry is built in and switched on; lib/sentry-shared.ts).
   useEffect(() => {
@@ -31,7 +31,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           </p>
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={() => retry()}
             style={{
               marginTop: "1.5rem",
               borderRadius: "9999px",

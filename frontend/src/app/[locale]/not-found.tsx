@@ -1,23 +1,16 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { Header } from "@/components/shared/Header";
+import { SiteHeader } from "@/components/shared/SiteHeader";
 import { Footer } from "@/components/shared/Footer";
-import { getCompanyInfoFromServer } from "@/lib/api/server";
-import type { CompanyInfo } from "@/lib/api/company-info";
 
-export default async function NotFound() {
-  const companyInfo = await getCompanyInfoFromServer();
-  return <NotFoundView companyInfo={companyInfo} />;
-}
-
-// Split out so useTranslations (a hook) isn't called inside the async
-// NotFound above — see Footer.tsx's FooterView for the same pattern.
-function NotFoundView({ companyInfo }: { companyInfo: CompanyInfo }) {
+// Full header (signed-in user, cart counts…) via SiteHeader — rendered
+// outside the (guest) layout, this page used to show everyone as signed out.
+export default function NotFound() {
   const t = useTranslations("NotFound");
 
   return (
     <>
-      <Header companyInfo={companyInfo} />
+      <SiteHeader />
       <main className="flex flex-1 items-center justify-center px-4 py-10 sm:py-16 lg:py-24">
         <div className="text-center">
           <p className="text-sm font-semibold text-primary-text">404</p>

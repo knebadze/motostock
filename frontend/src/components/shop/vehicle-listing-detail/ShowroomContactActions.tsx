@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
 import { Modal } from "@/components/shared/Modal";
+import { useModalDiscardGuard } from "@/components/shared/useModalDiscardGuard";
 import { Select } from "@/components/shared/Select";
 import { openWhatsAppChat } from "@/components/shared/ChatWidget";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
@@ -41,6 +42,7 @@ export function ShowroomContactActions({
   const t = useTranslations("VehicleListingDetail");
   const tErrors = useTranslations("ApiErrors");
   const tSelect = useTranslations("Common.select");
+  const discardGuard = useModalDiscardGuard();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -127,7 +129,7 @@ export function ShowroomContactActions({
         )
       )}
 
-      <Modal open={open} onClose={close} title={t("callbackTitle")} closeLabel={t("callbackClose")}>
+      <Modal discardGuard={discardGuard} open={open} onClose={close} title={t("callbackTitle")} closeLabel={t("callbackClose")}>
         {sent ? (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-foreground">{t("callbackSent")}</p>

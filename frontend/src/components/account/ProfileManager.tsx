@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { DateInput } from "@/components/shared/DateInput";
 import { Modal } from "@/components/shared/Modal";
+import { useModalDiscardGuard } from "@/components/shared/useModalDiscardGuard";
 import { PasswordInput } from "@/components/shared/PasswordInput";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
 import { formatDateTime, toTbilisiDateOnly } from "@/lib/format";
@@ -26,6 +27,7 @@ const inputClassName =
 export function ProfileManager({ initialProfile }: { initialProfile: Profile }) {
   const t = useTranslations("Account.profile");
   const tErrors = useTranslations("ApiErrors");
+  const discardGuard = useModalDiscardGuard();
   const router = useRouter();
   const [profile, setProfile] = useState(initialProfile);
 
@@ -226,7 +228,7 @@ export function ProfileManager({ initialProfile }: { initialProfile: Profile }) 
         </section>
       )}
 
-      <Modal
+      <Modal discardGuard={discardGuard}
         open={deleteOpen}
         onClose={() => !deleting && setDeleteOpen(false)}
         title={t("deleteConfirmTitle")}

@@ -31,7 +31,7 @@ export const globalReadRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skip: (req) => isPingRoute(req) || !isReadRequest(req),
-  message: { error: { message: "Too many requests, please slow down" } },
+  message: { error: { message: "Too many requests, please slow down", code: "TOO_MANY_REQUESTS" } },
 });
 
 export const globalWriteRateLimit = rateLimit({
@@ -40,7 +40,7 @@ export const globalWriteRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skip: (req) => isPingRoute(req) || isReadRequest(req),
-  message: { error: { message: "Too many requests, please slow down" } },
+  message: { error: { message: "Too many requests, please slow down", code: "TOO_MANY_REQUESTS" } },
 });
 
 // See globalReadRateLimit/globalWriteRateLimit's comment above for why this
@@ -55,7 +55,7 @@ export const visitorPingRateLimit = rateLimit({
   limit: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please slow down" } },
+  message: { error: { message: "Too many requests, please slow down", code: "TOO_MANY_REQUESTS" } },
 });
 
 // Factory, not one shared export — each call below produces its own
@@ -73,7 +73,7 @@ function createAuthRateLimit() {
     limit: 20,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: { message: "Too many attempts, please try again later" } },
+    message: { error: { message: "Too many attempts, please try again later", code: "TOO_MANY_REQUESTS" } },
   });
 }
 
@@ -99,7 +99,7 @@ export const checkoutRateLimit = rateLimit({
   limit: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please slow down" } },
+  message: { error: { message: "Too many requests, please slow down", code: "TOO_MANY_REQUESTS" } },
 });
 
 // Authenticated but still self-service and email-sending — caps how often
@@ -109,7 +109,7 @@ export const resendVerificationRateLimit = rateLimit({
   limit: 5,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please try again later" } },
+  message: { error: { message: "Too many requests, please try again later", code: "TOO_MANY_REQUESTS" } },
 });
 
 // Public, unauthenticated, and triggers an outbound email per call — without
@@ -120,7 +120,7 @@ export const newsletterRateLimit = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please try again later" } },
+  message: { error: { message: "Too many requests, please try again later", code: "TOO_MANY_REQUESTS" } },
 });
 
 // PATCH /users/me/profile — its phone-conflict 409 would otherwise let an
@@ -130,7 +130,7 @@ export const profileUpdateRateLimit = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please try again later" } },
+  message: { error: { message: "Too many requests, please try again later", code: "TOO_MANY_REQUESTS" } },
 });
 
 // Public "call me back" form (callback-requests module) — anonymous and
@@ -140,7 +140,7 @@ export const callbackRequestRateLimit = rateLimit({
   limit: 5,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please try again later" } },
+  message: { error: { message: "Too many requests, please try again later", code: "TOO_MANY_REQUESTS" } },
 });
 
 // Authenticated (requireAuth on the whole router — see vin-decode.routes.ts)
@@ -160,7 +160,7 @@ export const vinDecodeRateLimit = rateLimit({
   limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please slow down" } },
+  message: { error: { message: "Too many requests, please slow down", code: "TOO_MANY_REQUESTS" } },
 });
 
 // Public (guest or authenticated), and every call relays a real WhatsApp
@@ -173,7 +173,7 @@ export const whatsappChatRateLimit = rateLimit({
   limit: 15,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please slow down" } },
+  message: { error: { message: "Too many requests, please slow down", code: "TOO_MANY_REQUESTS" } },
 });
 
 // Public, Meta-facing GET used only for the webhook verification handshake
@@ -188,7 +188,7 @@ export const whatsappWebhookVerifyRateLimit = rateLimit({
   limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please slow down" } },
+  message: { error: { message: "Too many requests, please slow down", code: "TOO_MANY_REQUESTS" } },
 });
 
 // Authenticated (requireAuth on the route) but otherwise a plain self-service
@@ -207,7 +207,7 @@ export const vehicleCatalogSubmitRateLimit = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please try again later" } },
+  message: { error: { message: "Too many requests, please try again later", code: "TOO_MANY_REQUESTS" } },
 });
 
 // Image-upload routes. Almost all sit behind requireRole(ADMIN) already, so
@@ -239,5 +239,5 @@ export const promoClickRateLimit = rateLimit({
   limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: { message: "Too many requests, please slow down" } },
+  message: { error: { message: "Too many requests, please slow down", code: "TOO_MANY_REQUESTS" } },
 });

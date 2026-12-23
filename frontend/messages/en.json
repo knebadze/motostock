@@ -648,7 +648,8 @@
     "whatsappSendingLabel": "Sending...",
     "whatsappEmptyFieldsError": "Please fill in both the number and the message",
     "whatsappSendFailedError": "Failed to send the message",
-    "whatsappOfflineBanner": "We're currently outside working hours — we'll reply on the next business day."
+    "whatsappOfflineBanner": "We're currently outside working hours — we'll reply on the next business day.",
+    "whatsappOfflineReceived": "We're outside working hours — your message was received and we'll reply on the next business day."
   },
   "Contact": {
     "title": "Contact",
@@ -978,7 +979,10 @@
     "CALLBACK_PHONE_LIMIT": "Too many requests from this phone number today — please call us directly",
     "CALLBACK_GLOBAL_LIMIT": "We're receiving too many requests right now — try again shortly or call us",
     "CART_LINE_LIMIT": "A cart can hold at most 100 different products",
-    "WISHLIST_LIMIT": "A wishlist can hold at most 200 items"
+    "WISHLIST_LIMIT": "A wishlist can hold at most 200 items",
+    "CHAT_UNAVAILABLE": "Chat is temporarily unavailable — please try later or give us a call.",
+    "TOO_MANY_REQUESTS": "Too many requests — please try again in a moment.",
+    "DATABASE_BUSY": "The service is busy right now — please try again in a few seconds."
   },
   "Common": {
     "genericError": "Something went wrong, please try again",
@@ -991,7 +995,10 @@
       "more": "+{count} more — refine your search"
     },
     "modal": {
-      "close": "Close"
+      "close": "Close",
+      "discardMessage": "Your changes won't be saved. Close this window?",
+      "discardConfirm": "Close without saving",
+      "discardCancel": "Keep editing"
     },
     "formActions": {
       "cancel": "Cancel"

@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { fetchFromServer, SESSION_COOKIE_NAME } from "./core";
+import { BackendUnavailableError, fetchFromServer, SESSION_COOKIE_NAME } from "./core";
 import { GUEST_GARAGE_COOKIE, parseGuestGarage } from "@/lib/guest-garage";
 import { SELECTED_VEHICLE_COOKIE } from "@/lib/vehicle-selection";
 import type { VehicleCatalogEntry } from "../vehicle-catalog";
@@ -17,12 +17,35 @@ import type { Order, OrderSummary } from "../orders";
 
 // The signed-in customer's own data (profile, addresses, garage, wishlist, compare, cart, orders).
 
+// One /users/me request per render, read two ways below.
+const fetchCurrentUser = cache(async (): Promise<{ user: User | null; unavailable: boolean }> => {
+  try {
+    const user = await fetchFromServer<{ user: User }, User | null>("/users/me", {
+      fallback: null,
+      extract: (data) => data.user,
+      requireSession: true,
+      throwIfUnavailable: true,
+    });
+    return { user, unavailable: false };
+  } catch (error) {
+    if (error instanceof BackendUnavailableError) return { user: null, unavailable: true };
+    throw error;
+  }
+});
+
+// Layout/header use: a backend outage just shows the visitor as signed out.
 export const getCurrentUserFromServer = cache(async (): Promise<User | null> => {
-  return fetchFromServer<{ user: User }, User | null>("/users/me", {
-    fallback: null,
-    extract: (data) => data.user,
-    requireSession: true,
-  });
+  return (await fetchCurrentUser()).user;
+});
+
+// For pages that REDIRECT to /login when there's no user (checkout, account):
+// during a backend outage that redirect sent a signed-in customer to the
+// login form for nothing — this throws instead, so the page shows the
+// error boundary with "try again". A real 401 (expired session) is still null.
+export const getCurrentUserOrThrowFromServer = cache(async (): Promise<User | null> => {
+  const { user, unavailable } = await fetchCurrentUser();
+  if (unavailable) throw new BackendUnavailableError("/users/me");
+  return user;
 });
 
 // Backs the account-page newsletter toggle's initial render — "NOT_SUBSCRIBED"
@@ -54,6 +77,8 @@ export const getMyAddressesFromServer = cache(async (): Promise<Address[]> => {
     fallback: [],
     extract: (data) => data.addresses,
     requireAuth: true,
+    // Checkout: an outage must not look like "you have no saved addresses".
+    throwIfUnavailable: true,
   });
 });
 
@@ -175,6 +200,9 @@ export const getMyCartFromServer = cache(async (): Promise<Cart> => {
     fallback: EMPTY_CART,
     extract: (data) => data,
     requireAuth: true,
+    // An outage used to render as an EMPTY cart (and bounce checkout back
+    // to /cart) — now the page's error boundary with "try again".
+    throwIfUnavailable: true,
   });
 });
 
@@ -194,6 +222,7 @@ export const getMyOrdersFromServer = cache(async (): Promise<OrderSummary[]> => 
     fallback: [],
     extract: (data) => data.orders,
     requireAuth: true,
+    throwIfUnavailable: true,
   });
 });
 
@@ -202,6 +231,8 @@ export const getMyOrderFromServer = cache(async (id: number): Promise<Order | nu
     fallback: null,
     extract: (data) => data.order,
     requireAuth: true,
+    // Outage → error boundary, not a 404 for an order that exists.
+    throwIfUnavailable: true,
   });
 });
 

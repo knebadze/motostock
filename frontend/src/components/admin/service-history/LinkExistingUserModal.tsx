@@ -66,7 +66,7 @@ export function LinkExistingUserModal({
   }
 
   return (
-    <Modal open={open} onClose={handleClose} title="დაკავშირება არსებულ მომხმარებელთან">
+    <Modal discardGuard={false} open={open} onClose={handleClose} title="დაკავშირება არსებულ მომხმარებელთან">
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
           მოძებნეთ ის რეალური ანგარიში, რომელსაც ეკუთვნის{" "}

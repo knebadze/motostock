@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Modal } from "@/components/shared/Modal";
+import { useModalDiscardGuard } from "@/components/shared/useModalDiscardGuard";
 import { createCallbackRequest } from "@/lib/api/callback-requests";
 import type { GarageVehicle } from "@/lib/api/vehicle-catalog";
 import { formatGarageVehicleLabel } from "@/lib/format";
@@ -30,6 +31,7 @@ export function WorkshopRequestButton({
 }) {
   const t = useTranslations("GarageHub");
   const tErrors = useTranslations("ApiErrors");
+  const discardGuard = useModalDiscardGuard();
   const label = formatGarageVehicleLabel(vehicle);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(defaultName);
@@ -76,7 +78,7 @@ export function WorkshopRequestButton({
       >
         🔧 {t("workshopButton")}
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title={t("workshopTitle", { vehicle: label })} closeLabel={t("close")}>
+      <Modal discardGuard={discardGuard} open={open} onClose={() => setOpen(false)} title={t("workshopTitle", { vehicle: label })} closeLabel={t("close")}>
         {sent ? (
           <div className="flex flex-col gap-4">
             <p className="text-sm">{t("workshopSent")}</p>

@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Modal } from "@/components/shared/Modal";
+import { useModalDiscardGuard } from "@/components/shared/useModalDiscardGuard";
 import { Select, LONG_LIST_RENDER_CAP } from "@/components/shared/Select";
 import { FieldError } from "@/components/shared/FieldError";
 import { FormActions } from "@/components/shared/FormActions";
@@ -52,6 +53,7 @@ export function GarageVehicleFormModal({
   const t = useTranslations("Account.garage");
   const tCommon = useTranslations("Common");
   const tErrors = useTranslations("ApiErrors");
+  const discardGuard = useModalDiscardGuard();
   const [mode, setMode] = useState<Mode>("pick");
 
   // Shared across both modes — deciding "what kind of vehicle" comes first
@@ -340,7 +342,7 @@ export function GarageVehicleFormModal({
   }
 
   return (
-    <Modal
+    <Modal discardGuard={discardGuard}
       open={open}
       onClose={onClose}
       title={t("modalTitle")}

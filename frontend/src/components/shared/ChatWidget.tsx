@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 // layout builds these) — every page used to serialize all FAQs in all three
 // languages into its props for a panel most visitors never open.
 export type ChatFaq = { id: number; question: string; answerHtml: string };
-import { ApiRequestError } from "@/lib/api/client";
+import { resolveApiErrorMessage } from "@/lib/api-errors";
 import {
   getWhatsAppChatThread,
   sendWhatsAppChatMessage,
@@ -45,6 +45,7 @@ function closeIcon() {
 // widget only ever talks to our own API, never wa.me/Meta directly.
 function WhatsAppThread({ messages }: { messages: WhatsAppChatMessage[] }) {
   const locale = useLocale();
+  const t = useTranslations("ChatWidget");
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -62,7 +63,10 @@ function WhatsAppThread({ messages }: { messages: WhatsAppChatMessage[] }) {
         if (message.sender === "SYSTEM") {
           return (
             <p key={message.id} className="rounded-lg bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
-              {message.body}
+              {/* The backend's only SYSTEM message is the out-of-hours
+                  notice, stored as Georgian text (the backend has no
+                  locale) — shown in the visitor's language instead. */}
+              {t("whatsappOfflineReceived")}
             </p>
           );
         }
@@ -103,6 +107,7 @@ export function ChatWidget({
   whatsappChatEnabled: boolean;
 }) {
   const t = useTranslations("ChatWidget");
+  const tErrors = useTranslations("ApiErrors");
   const [open, setOpen] = useState(false);
   const [openQuestionId, setOpenQuestionId] = useState<number | null>(null);
   const [view, setView] = useState<"faq" | "whatsapp">("faq");
@@ -219,8 +224,9 @@ export function ChatWidget({
       setText("");
       await refreshThread();
     } catch (error) {
-      const message = error instanceof ApiRequestError ? error.message : t("whatsappSendFailedError");
-      toast.error(message);
+      // Translated by error code (unavailable / rate limit / validation…) —
+      // the backend's own message is Georgian-only.
+      toast.error(resolveApiErrorMessage(error, tErrors, t("whatsappSendFailedError")));
     } finally {
       setSending(false);
     }

@@ -28,11 +28,11 @@ const AWAITING_REPLY_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 async function assertConfigured(): Promise<string> {
   if (!isWhatsAppCloudApiConfigured()) {
-    throw new ApiError(503, SERVICE_UNAVAILABLE_MESSAGE);
+    throw new ApiError(503, SERVICE_UNAVAILABLE_MESSAGE, "CHAT_UNAVAILABLE");
   }
   const supportPhoneNumber = await getWhatsAppSupportPhoneNumber();
   if (!supportPhoneNumber) {
-    throw new ApiError(503, SERVICE_UNAVAILABLE_MESSAGE);
+    throw new ApiError(503, SERVICE_UNAVAILABLE_MESSAGE, "CHAT_UNAVAILABLE");
   }
   return supportPhoneNumber;
 }

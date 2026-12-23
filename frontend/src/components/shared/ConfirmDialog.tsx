@@ -66,7 +66,7 @@ export function ConfirmDialog({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={title} closeLabel={closeLabel}>
+    <Modal open={open} onClose={onClose} title={title} closeLabel={closeLabel} discardGuard={false}>
       <div className="text-sm text-muted-foreground">{message}</div>
 
       <div className="mt-6 flex justify-end gap-3">

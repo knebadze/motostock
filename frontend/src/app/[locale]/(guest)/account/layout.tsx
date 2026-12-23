@@ -1,7 +1,7 @@
 import { redirect as nextRedirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { getCurrentUserFromServer } from "@/lib/api/server";
+import { getCurrentUserOrThrowFromServer } from "@/lib/api/server";
 import { AccountSidebar } from "@/components/account/AccountSidebar";
 
 export default async function AccountLayout({
@@ -9,7 +9,7 @@ export default async function AccountLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await getCurrentUserFromServer();
+  const user = await getCurrentUserOrThrowFromServer();
 
   if (!user) {
     const locale = await getLocale();

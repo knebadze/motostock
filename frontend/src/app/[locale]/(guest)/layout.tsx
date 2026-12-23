@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Header } from "@/components/shared/Header";
-import { toHeaderCategories } from "@/lib/api/categories";
+import { SiteHeader } from "@/components/shared/SiteHeader";
 import { sanitizeRichText } from "@/lib/sanitize-html";
 import { Footer } from "@/components/shared/Footer";
 import { CookieNotice } from "@/components/shared/CookieNotice";
@@ -9,16 +8,10 @@ import { ScrollToTopButton } from "@/components/shared/ScrollToTopButton";
 import { ChatWidget } from "@/components/shared/ChatWidget";
 import { NavigationProgress } from "@/components/shared/NavigationProgress";
 import {
-  getCategoriesFromServer,
   getCompanyInfoFromServer,
   getCurrentUserFromServer,
   getFaqListFromServer,
-  getGuestFeatureStatusFromServer,
-  getMyCartCountFromServer,
-  getMyWishlistCountFromServer,
-  getMyCompareCountFromServer,
   getGarageContextFromServer,
-  getCollectionHeaderLinkFromServer,
 } from "@/lib/api/server";
 import { GuestGarageClaimer } from "@/components/garage/GuestGarageClaimer";
 import { ActiveVehicleProvider } from "@/components/garage/ActiveVehicleContext";
@@ -29,31 +22,15 @@ export default async function GuestLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [
-    locale,
-    user,
-    categories,
-    companyInfo,
-    cartCount,
-    wishlistCount,
-    compareCount,
-    faqs,
-    guestFeatureStatus,
-    garage,
-    headerCollection,
-  ] = await Promise.all([
-      getLocale(),
-      getCurrentUserFromServer(),
-      getCategoriesFromServer(),
-      getCompanyInfoFromServer(),
-      getMyCartCountFromServer(),
-      getMyWishlistCountFromServer(),
-      getMyCompareCountFromServer(),
-      getFaqListFromServer(),
-      getGuestFeatureStatusFromServer(),
-      getGarageContextFromServer(),
-      getCollectionHeaderLinkFromServer(),
-    ]);
+  // SiteHeader fetches the rest of the header's data itself (same
+  // cache()'d fetchers — no duplicate requests).
+  const [locale, user, companyInfo, faqs, garage] = await Promise.all([
+    getLocale(),
+    getCurrentUserFromServer(),
+    getCompanyInfoFromServer(),
+    getFaqListFromServer(),
+    getGarageContextFromServer(),
+  ]);
 
   const typedLocale = locale as "ka" | "en" | "ru";
   const tCommon = await getTranslations("Common");
@@ -73,29 +50,7 @@ export default async function GuestLayout({
       <Suspense fallback={null}>
         <NavigationProgress />
       </Suspense>
-      <Header
-        user={user}
-        categories={toHeaderCategories(categories, typedLocale)}
-        companyInfo={companyInfo}
-        cartCount={cartCount}
-        wishlistCount={wishlistCount}
-        compareCount={compareCount}
-        guestFeatureStatus={guestFeatureStatus}
-        promoLink={
-          headerCollection
-            ? {
-                href: `/collections/${headerCollection.slug}`,
-                label: headerCollection.name[typedLocale],
-                color: headerCollection.color,
-              }
-            : null
-        }
-        garage={{
-          isGuest: garage.isGuest,
-          vehicles: garage.vehicles,
-          activeVehicleCatalogId: garage.activeVehicle?.vehicleCatalog.id ?? null,
-        }}
-      />
+      <SiteHeader />
       {/* Signed in with vehicles still in the guest cookie → move them into
           the account garage (once), then tell the customer. */}
       {user && <GuestGarageClaimer />}
