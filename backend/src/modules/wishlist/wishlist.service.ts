@@ -8,6 +8,17 @@ import { wishlistRepository, type WishlistOwner } from "./wishlist.repository.js
 import type { CreateWishlistItemInput } from "./wishlist.schema.js";
 import type { WishlistItemType } from "../../generated/prisma/index.js";
 
+// Items per wishlist — same reasoning as the cart's MAX_CART_LINES: a
+// guest wishlist is just a cookie, so an uncapped one is a cheap way to
+// fill the database.
+const MAX_WISHLIST_ITEMS = 200;
+
+async function assertWishlistHasRoom(owner: WishlistOwner) {
+  if ((await wishlistRepository.countByOwner(owner)) >= MAX_WISHLIST_ITEMS) {
+    throw new ApiError(400, `სურვილების სიაში მაქსიმუმ ${MAX_WISHLIST_ITEMS} ნივთი შეიძლება`, "WISHLIST_LIMIT");
+  }
+}
+
 // The lean adminListInclude shape (see vehicle-listing.repository.ts and
 // wishlist.repository.ts's wishlistItemInclude) — missing the 7
 // VehicleCatalog spec-lookup relations (fuelType, transmissionType, ...)
@@ -83,6 +94,7 @@ async function addProductToWishlist(owner: WishlistOwner, productId: number) {
     return toResponse((await wishlistRepository.findById(existing.id))!);
   }
 
+  await assertWishlistHasRoom(owner);
   try {
     const row = await wishlistRepository.create({ ...owner, itemType: "PRODUCT", productId });
     return toResponse(row);
@@ -110,6 +122,7 @@ async function addVehicleListingToWishlist(owner: WishlistOwner, vehicleListingI
     return toResponse((await wishlistRepository.findById(existing.id))!);
   }
 
+  await assertWishlistHasRoom(owner);
   try {
     const row = await wishlistRepository.create({
       ...owner,

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createSpecialOrderRequest } from "@/lib/api/callback-requests";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
 import { PhotoAttachments } from "@/components/shared/PhotoAttachments";
+import { HoneypotField, readHoneypot } from "@/components/shared/HoneypotField";
 
 const inputClassName =
   "w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none transition-colors focus:border-primary";
@@ -46,6 +47,7 @@ export function SpecialOrderForm() {
     setSending(true);
     try {
       await createSpecialOrderRequest({
+        website: readHoneypot(event),
         productName: productName.trim() || undefined,
         productLink: productLink.trim() || undefined,
         vehicleBrand: vehicleBrand.trim() || undefined,
@@ -91,6 +93,7 @@ export function SpecialOrderForm() {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+      <HoneypotField />
       <div className="grid gap-3 sm:grid-cols-2">
         <input
           value={name}

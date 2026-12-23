@@ -11,6 +11,8 @@ export async function createCallbackRequest(input: {
   workshopVehicle?: { vehicleCatalogId: number; year: number };
   name: string;
   phone: string;
+  // HoneypotField's value — "" for real visitors.
+  website?: string;
   preferredTime?: string;
   note?: string;
 }): Promise<void> {
@@ -27,6 +29,8 @@ export async function createSpecialOrderRequest(input: {
   description?: string;
   name: string;
   phone: string;
+  // HoneypotField's value — "" for real visitors.
+  website?: string;
   images: File[];
 }): Promise<void> {
   const form = new FormData();
@@ -37,6 +41,7 @@ export async function createSpecialOrderRequest(input: {
   }
   form.append("name", input.name);
   form.append("phone", input.phone);
+  if (input.website) form.append("website", input.website);
   for (const image of input.images) form.append("images", image);
   await apiClient.post("/callback-requests/special-order", form, {
     headers: { "Content-Type": "multipart/form-data" },
@@ -48,6 +53,8 @@ export async function createSpecialOrderRequest(input: {
 export async function createWorkshopBooking(input: {
   name: string;
   phone: string;
+  // HoneypotField's value — "" for real visitors.
+  website?: string;
   vehicleCategoryId?: number;
   vehicleModel?: string;
   serviceTypeId?: number;
@@ -59,6 +66,7 @@ export async function createWorkshopBooking(input: {
   const form = new FormData();
   form.append("name", input.name);
   form.append("phone", input.phone);
+  if (input.website) form.append("website", input.website);
   if (input.vehicleCategoryId) form.append("vehicleCategoryId", String(input.vehicleCategoryId));
   if (input.vehicleModel) form.append("vehicleModel", input.vehicleModel);
   if (input.serviceTypeId) form.append("serviceTypeId", String(input.serviceTypeId));
@@ -78,6 +86,8 @@ export async function createTowTruckRequest(input: {
   vehicleCategoryId: number;
   name: string;
   phone: string;
+  // HoneypotField's value — "" for real visitors.
+  website?: string;
   location?: { lat: number; lng: number };
   note?: string;
 }): Promise<void> {

@@ -8,6 +8,7 @@ import { createCallbackRequest } from "@/lib/api/callback-requests";
 import type { GarageVehicle } from "@/lib/api/vehicle-catalog";
 import { formatGarageVehicleLabel } from "@/lib/format";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
+import { HoneypotField, readHoneypot } from "@/components/shared/HoneypotField";
 
 const inputClassName =
   "rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary";
@@ -46,6 +47,7 @@ export function WorkshopRequestButton({
     setSending(true);
     try {
       await createCallbackRequest({
+        website: readHoneypot(event),
         workshopVehicle: { vehicleCatalogId: vehicle.vehicleCatalog.id, year: vehicle.year },
         name: name.trim(),
         phone: phone.trim(),
@@ -88,6 +90,7 @@ export function WorkshopRequestButton({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+            <HoneypotField />
             <p className="text-sm text-muted-foreground">{t("workshopIntro")}</p>
             <label className="flex flex-col gap-1.5 text-sm font-medium">
               {t("workshopName")}

@@ -4,6 +4,10 @@ import { phoneField } from "../../lib/phone.js";
 
 export const callbackRequestStatusSchema = z.enum(["OPEN", "RESOLVED"]);
 
+// The forms' spam trap (frontend HoneypotField) — empty from a real
+// visitor; anything in it marks a bot (see the routes' dropBotSubmission).
+const honeypotField = z.string().max(500).optional();
+
 export const createCallbackRequestSchema = registry.register(
   "CreateCallbackRequestInput",
   z
@@ -16,6 +20,7 @@ export const createCallbackRequestSchema = registry.register(
       .optional(),
     name: z.string().trim().min(2).max(100),
     phone: phoneField,
+    website: honeypotField,
     preferredTime: z.string().trim().max(100).optional(),
     note: z.string().trim().max(1000).optional(),
   })
@@ -39,6 +44,7 @@ export const createSpecialOrderRequestSchema = z
     description: z.string().trim().max(2000).optional(),
     name: z.string().trim().min(2).max(100),
     phone: phoneField,
+    website: honeypotField,
   })
   .refine((input) => Boolean(input.productName) || Boolean(input.productLink) || Boolean(input.description), {
     message: "მიუთითეთ პროდუქტის დასახელება, ბმული/კოდი ან აღწერა",
@@ -52,6 +58,7 @@ export const createWorkshopBookingSchema = z
   .object({
     name: z.string().trim().min(2).max(100),
     phone: phoneField,
+    website: honeypotField,
     // A vehicle type — a category under the transport root.
     vehicleCategoryId: z.coerce.number().int().positive().optional(),
     // Make and model, free text ("Yamaha MT-07").
@@ -77,6 +84,7 @@ export const createTowTruckRequestSchema = registry.register(
     vehicleCategoryId: z.int().positive(),
     name: z.string().trim().min(2).max(100),
     phone: phoneField,
+    website: honeypotField,
     // The customer's current position, shared from the browser — staff get
     // a map link.
     location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).optional(),
@@ -87,6 +95,11 @@ export type CreateTowTruckRequestInput = z.infer<typeof createTowTruckRequestSch
 
 export const callbackRequestIdParamSchema = z.object({
   id: z.coerce.number().int().positive(),
+});
+
+export const callbackRequestImageParamSchema = z.object({
+  id: z.coerce.number().int().positive().max(2147483647),
+  index: z.coerce.number().int().min(0).max(9),
 });
 
 export const listCallbackRequestsQuerySchema = z.object({

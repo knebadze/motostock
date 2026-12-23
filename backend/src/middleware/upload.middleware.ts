@@ -23,7 +23,11 @@ export function imageUpload() {
   return withNullByteCheck(
     multer({
       storage: multer.memoryStorage(),
-      limits: { fileSize: 5 * 1024 * 1024 },
+      // Besides the file size: no request can carry more than 10 files,
+      // 50 text fields or a text field over 64 KB (multer's defaults are
+      // unlimited fields of 1 MB each — a cheap way to make the server
+      // buffer a lot of junk on the public photo forms).
+      limits: { fileSize: 5 * 1024 * 1024, files: 10, fields: 50, fieldSize: 64 * 1024, parts: 60 },
       fileFilter: (_req, file, callback) => {
         if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
           callback(new ApiError(400, "დაშვებულია მხოლოდ სურათის ფაილები (jpg, png, webp, gif)"));

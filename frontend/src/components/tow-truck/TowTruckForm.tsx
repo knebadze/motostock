@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Select } from "@/components/shared/Select";
 import { createTowTruckRequest } from "@/lib/api/callback-requests";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
+import { HoneypotField, readHoneypot } from "@/components/shared/HoneypotField";
 
 const inputClassName =
   "w-full rounded-lg border border-border bg-background py-3 pr-4 pl-11 text-sm outline-none transition-colors focus:border-primary";
@@ -90,6 +91,7 @@ export function TowTruckForm({ vehicleTypes }: { vehicleTypes: { id: number; nam
     setSending(true);
     try {
       await createTowTruckRequest({
+        website: readHoneypot(event),
         from: from.trim(),
         to: to.trim(),
         vehicleCategoryId: Number(vehicleCategoryId),
@@ -130,6 +132,7 @@ export function TowTruckForm({ vehicleTypes }: { vehicleTypes: { id: number; nam
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+      <HoneypotField />
       <div className="grid gap-3 sm:grid-cols-2">
         <input
           value={name}

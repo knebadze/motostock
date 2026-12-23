@@ -1,5 +1,11 @@
 import { ApiError } from "../../lib/ApiError.js";
-import { deleteUploadedImage, saveUploadedImage } from "../../lib/storage.js";
+import { deleteUploadedImage } from "../../lib/storage.js";
+import {
+  deletePrivateImage,
+  isPrivateImageRef,
+  resolvePrivateImagePath,
+  savePrivateImage,
+} from "../../lib/private-uploads.js";
 import { logger } from "../../lib/logger.js";
 import { sendEmailTemplate } from "../email-templates/email-templates.service.js";
 import { getAdminNotificationEmail } from "../settings/settings.service.js";
@@ -44,7 +50,33 @@ async function resolveRequestSubject(input: CreateCallbackRequestInput) {
   return { vehicleListingId: listing.id, itemTitle };
 }
 
+// Abuse caps for the four anonymous forms, on top of the per-IP limiter
+// (callbackRequestRateLimit). The limiter can't stop a flood spread over
+// many IPs; these are counted in the DB, so they hold whatever the source:
+//  - one phone number can't file more than PER_PHONE_DAILY_LIMIT requests a
+//    day (a real customer never needs more),
+//  - all anonymous requests together are capped per hour, so a botnet can't
+//    fill the inbox/database or bury staff in emails.
+const PER_PHONE_DAILY_LIMIT = 5;
+const GLOBAL_HOURLY_LIMIT = 60;
+
+async function assertSubmissionAllowed(phone: string) {
+  const now = Date.now();
+  const [byPhone, lastHour] = await Promise.all([
+    prisma.callbackRequest.count({ where: { phone, createdAt: { gte: new Date(now - 24 * 60 * 60 * 1000) } } }),
+    prisma.callbackRequest.count({ where: { createdAt: { gte: new Date(now - 60 * 60 * 1000) } } }),
+  ]);
+  if (byPhone >= PER_PHONE_DAILY_LIMIT) {
+    throw new ApiError(429, "ამ ნომრიდან დღეს უკვე ბევრი მოთხოვნა გამოიგზავნა — დაგვირეკეთ პირდაპირ", "CALLBACK_PHONE_LIMIT");
+  }
+  if (lastHour >= GLOBAL_HOURLY_LIMIT) {
+    logger.warn({ lastHour }, "Callback request hourly cap reached");
+    throw new ApiError(429, "ამჟამად ძალიან ბევრი მოთხოვნაა — სცადეთ ცოტა ხანში ან დაგვირეკეთ", "CALLBACK_GLOBAL_LIMIT");
+  }
+}
+
 export async function createCallbackRequest(input: CreateCallbackRequestInput) {
+  await assertSubmissionAllowed(input.phone);
   const { vehicleListingId, itemTitle } = await resolveRequestSubject(input);
 
   const request = await callbackRequestsRepository.create({
@@ -101,6 +133,7 @@ async function findTransportCategory(categoryId: number) {
 }
 
 export async function createTowTruckRequest(input: CreateTowTruckRequestInput) {
+  await assertSubmissionAllowed(input.phone);
   const category = await findTransportCategory(input.vehicleCategoryId);
 
   const route = `${input.from} → ${input.to}`;
@@ -136,9 +169,10 @@ export async function createSpecialOrderRequest(
   input: CreateSpecialOrderRequestInput,
   files: Express.Multer.File[],
 ) {
+  await assertSubmissionAllowed(input.phone);
   const imageUrls: string[] = [];
   try {
-    for (const file of files) imageUrls.push(await saveUploadedImage("special-orders", file));
+    for (const file of files) imageUrls.push(await savePrivateImage("special-orders", file));
     const subject = input.productName || input.productLink || input.description || "";
     const itemTitle = `გამოწერა — ${subject.length > 80 ? `${subject.slice(0, 80)}…` : subject}`;
     const vehicle = [input.vehicleBrand, input.vehicleModel, input.vehicleYear].filter(Boolean).join(" ");
@@ -171,7 +205,7 @@ export async function createSpecialOrderRequest(
     });
     return { id: request.id };
   } catch (error) {
-    for (const url of imageUrls) void deleteUploadedImage(url);
+    for (const ref of imageUrls) deletePrivateImage(ref);
     throw error;
   }
 }
@@ -181,6 +215,7 @@ export async function createSpecialOrderRequest(
 // "სახელოსნოში ჩაწერა", titled "სახელოსნო — …", with the wished date/time
 // and up to 3 photos. Staff call to confirm the visit.
 export async function createWorkshopBooking(input: CreateWorkshopBookingInput, files: Express.Multer.File[]) {
+  await assertSubmissionAllowed(input.phone);
   const category = input.vehicleCategoryId != null ? await findTransportCategory(input.vehicleCategoryId) : null;
   const serviceType = input.serviceTypeId != null
     ? await prisma.serviceType.findFirst({ where: { id: input.serviceTypeId, isActive: true }, select: { nameKa: true } })
@@ -204,7 +239,7 @@ export async function createWorkshopBooking(input: CreateWorkshopBookingInput, f
 
   const imageUrls: string[] = [];
   try {
-    for (const file of files) imageUrls.push(await saveUploadedImage("workshop-bookings", file));
+    for (const file of files) imageUrls.push(await savePrivateImage("workshop-bookings", file));
     const request = await callbackRequestsRepository.create({
       vehicleListingId: null,
       itemTitle,
@@ -223,7 +258,7 @@ export async function createWorkshopBooking(input: CreateWorkshopBookingInput, f
     });
     return { id: request.id };
   } catch (error) {
-    for (const url of imageUrls) void deleteUploadedImage(url);
+    for (const ref of imageUrls) deletePrivateImage(ref);
     throw error;
   }
 }
@@ -240,7 +275,12 @@ function toResponse(row: AdminRow) {
     preferredTime: row.preferredTime,
     note: row.note,
     productLink: row.productLink,
-    imageUrls: row.imageUrls,
+    // Private photos are served only through the staff route below — the
+    // response carries that route, never a file path. (Requests from before
+    // private storage still hold a public /uploads URL; passed through.)
+    imageUrls: row.imageUrls.map((url, index) =>
+      isPrivateImageRef(url) ? `/api/callback-requests/${row.id}/images/${index}` : url,
+    ),
     status: row.status,
     adminNote: row.adminNote,
     createdAt: row.createdAt,
@@ -266,4 +306,23 @@ export async function resolveCallbackRequest(id: number, adminUserId: number, ad
     throw new ApiError(409, "თხოვნა უკვე დამუშავებულია");
   }
   return toResponse((await callbackRequestsRepository.findByIdForAdmin(id))!);
+}
+
+// Staff-only photo download (callback-requests.routes.ts) — the absolute
+// path of the request's index-th private photo.
+export async function getCallbackRequestImagePath(id: number, index: number): Promise<string> {
+  const row = await prisma.callbackRequest.findUnique({ where: { id }, select: { imageUrls: true } });
+  const ref = row?.imageUrls[index];
+  const filePath = ref ? resolvePrivateImagePath(ref) : null;
+  if (!filePath) throw new ApiError(404, "ფოტო ვერ მოიძებნა");
+  return filePath;
+}
+
+// Prune helper (callback-requests-prune.ts): a deleted request's photos go
+// with it — private ones from disk, legacy public ones from storage.
+export function deleteRequestImages(imageUrls: string[]) {
+  for (const url of imageUrls) {
+    if (isPrivateImageRef(url)) deletePrivateImage(url);
+    else void deleteUploadedImage(url);
+  }
 }

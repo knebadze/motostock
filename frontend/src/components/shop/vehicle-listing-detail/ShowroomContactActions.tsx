@@ -9,6 +9,7 @@ import { Select } from "@/components/shared/Select";
 import { openWhatsAppChat } from "@/components/shared/ChatWidget";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
 import { buildWhatsAppUrl, createCallbackRequest } from "@/lib/api/callback-requests";
+import { HoneypotField, readHoneypot } from "@/components/shared/HoneypotField";
 
 const inputClassName =
   "rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary";
@@ -67,6 +68,7 @@ export function ShowroomContactActions({
     setSending(true);
     try {
       await createCallbackRequest({
+        website: readHoneypot(event),
         vehicleListingId: listingId,
         name: name.trim(),
         phone: phone.trim(),
@@ -139,6 +141,7 @@ export function ShowroomContactActions({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <HoneypotField />
             <p className="text-sm text-muted-foreground">{t("callbackIntro", { item: itemTitle })}</p>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="callback-name" className="text-sm font-medium">

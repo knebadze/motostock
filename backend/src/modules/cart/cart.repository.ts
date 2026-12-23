@@ -45,6 +45,10 @@ export const cartRepository = {
     });
   },
 
+  countLinesByOwner(owner: CartOwner) {
+    return prisma.cartItem.count({ where: ownerWhere(owner) });
+  },
+
   countByOwner(owner: CartOwner) {
     return prisma.cartItem.aggregate({
       where: ownerWhere(owner),

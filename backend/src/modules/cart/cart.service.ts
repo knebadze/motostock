@@ -248,6 +248,7 @@ async function addProductVariantToCart(owner: CartOwner, productVariantId: numbe
   }
 
   const cappedQuantity = Math.min(quantity, variant.stockQuantity, await getCartMaxQuantity());
+  await assertCartHasRoom(owner);
   try {
     const row = await cartRepository.create({
       ...owner,
@@ -271,6 +272,17 @@ async function addProductVariantToCart(owner: CartOwner, productVariantId: numbe
   }
 }
 
+// Distinct lines per cart. Guests get a cart from a cookie alone, so
+// without a cap a script could pile thousands of rows into one cart (and
+// mint cart after cart). No real order comes near this.
+const MAX_CART_LINES = 100;
+
+async function assertCartHasRoom(owner: CartOwner) {
+  if ((await cartRepository.countLinesByOwner(owner)) >= MAX_CART_LINES) {
+    throw new ApiError(400, `კალათაში მაქსიმუმ ${MAX_CART_LINES} სხვადასხვა პროდუქტი შეიძლება`, "CART_LINE_LIMIT");
+  }
+}
+
 async function addVehicleListingToCart(owner: CartOwner, vehicleListingId: number, quantity: number) {
   const listing = await vehicleListingRepository.findById(vehicleListingId);
   if (!listing) {
@@ -291,6 +303,7 @@ async function addVehicleListingToCart(owner: CartOwner, vehicleListingId: numbe
   }
 
   const cappedQuantity = Math.min(quantity, listing.stockQuantity, await getCartMaxQuantity());
+  await assertCartHasRoom(owner);
   try {
     const row = await cartRepository.create({
       ...owner,

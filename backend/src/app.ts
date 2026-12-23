@@ -201,6 +201,12 @@ app.get("/api/health", async (_req, res) => {
 // authRateLimit on top of the write budget (see auth.routes.ts).
 app.use("/api", globalReadRateLimit, globalWriteRateLimit);
 
+// Customer request photos (lib/private-uploads.ts) live under
+// uploads/_private and must never be served statically — staff read them
+// through an authenticated route instead.
+app.use("/uploads/_private", (_req, res) => {
+  res.status(404).end();
+});
 app.use(
   "/uploads",
   helmet.crossOriginResourcePolicy({ policy: "cross-origin" }),

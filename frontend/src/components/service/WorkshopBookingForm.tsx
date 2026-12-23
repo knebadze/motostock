@@ -9,6 +9,7 @@ import { PhotoAttachments } from "@/components/shared/PhotoAttachments";
 import { createWorkshopBooking } from "@/lib/api/callback-requests";
 import { resolveApiErrorMessage } from "@/lib/api-errors";
 import { toTbilisiDateOnly } from "@/lib/format";
+import { HoneypotField, readHoneypot } from "@/components/shared/HoneypotField";
 
 const inputClassName =
   "w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none transition-colors focus:border-primary";
@@ -61,6 +62,7 @@ export function WorkshopBookingForm({ vehicleTypes, serviceTypes }: { vehicleTyp
     setSending(true);
     try {
       await createWorkshopBooking({
+        website: readHoneypot(event),
         name: name.trim(),
         phone: phone.trim(),
         vehicleCategoryId: vehicleCategoryId ? Number(vehicleCategoryId) : undefined,
@@ -109,6 +111,7 @@ export function WorkshopBookingForm({ vehicleTypes, serviceTypes }: { vehicleTyp
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+      <HoneypotField />
       <div className="grid gap-3 sm:grid-cols-2">
         <input
           value={name}

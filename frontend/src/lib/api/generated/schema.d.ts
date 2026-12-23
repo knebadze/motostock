@@ -21055,6 +21055,7 @@ export interface components {
             name: string;
             /** @example +995555123456 */
             phone: string;
+            website?: string;
             preferredTime?: string;
             note?: string;
         };
@@ -21065,6 +21066,7 @@ export interface components {
             name: string;
             /** @example +995555123456 */
             phone: string;
+            website?: string;
             location?: {
                 lat: number;
                 lng: number;

@@ -1,4 +1,5 @@
-import { Router, type Request, type Response } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
+import { logger } from "../../lib/logger.js";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
 import { callbackRequestRateLimit } from "../../middleware/rateLimit.middleware.js";
@@ -10,6 +11,7 @@ import { ApiError } from "../../lib/ApiError.js";
 import { ROLES } from "../../lib/roles.js";
 import {
   callbackRequestIdParamSchema,
+  callbackRequestImageParamSchema,
   callbackRequestResponseSchema,
   createCallbackRequestSchema,
   createSpecialOrderRequestSchema,
@@ -30,11 +32,24 @@ import {
   createSpecialOrderRequest,
   createTowTruckRequest,
   createWorkshopBooking,
+  getCallbackRequestImagePath,
   listCallbackRequests,
   resolveCallbackRequest,
 } from "./callback-requests.service.js";
 
 export const callbackRequestsRouter = Router();
+
+// Honeypot hit (the hidden "website" field was filled — only bots do that):
+// answer exactly like a success so the bot learns nothing, but store
+// nothing, upload nothing and email no one.
+function dropBotSubmission(req: Request, res: Response, next: NextFunction) {
+  if (typeof req.body?.website === "string" && req.body.website.trim() !== "") {
+    logger.warn({ path: req.path }, "Public request form honeypot triggered — dropped");
+    res.status(201).json({ id: 0 });
+    return;
+  }
+  next();
+}
 
 // Public (guests are the main audience). Its own tight limiter: anonymous
 // and it emails staff.
@@ -42,6 +57,7 @@ callbackRequestsRouter.post(
   "/",
   callbackRequestRateLimit,
   validate(createCallbackRequestSchema),
+  dropBotSubmission,
   async (req: Request<unknown, unknown, CreateCallbackRequestInput>, res: Response) => {
     const result = await createCallbackRequest(req.body);
     res.status(201).json(result);
@@ -55,6 +71,7 @@ callbackRequestsRouter.post(
   callbackRequestRateLimit,
   imageUpload().array("images", 3),
   validate(createSpecialOrderRequestSchema),
+  dropBotSubmission,
   async (req: Request<unknown, unknown, CreateSpecialOrderRequestInput>, res: Response) => {
     const files = (req.files as Express.Multer.File[] | undefined) ?? [];
     const result = await createSpecialOrderRequest(req.body, files);
@@ -69,6 +86,7 @@ callbackRequestsRouter.post(
   callbackRequestRateLimit,
   imageUpload().array("images", 3),
   validate(createWorkshopBookingSchema),
+  dropBotSubmission,
   async (req: Request<unknown, unknown, CreateWorkshopBookingInput>, res: Response) => {
     const files = (req.files as Express.Multer.File[] | undefined) ?? [];
     const result = await createWorkshopBooking(req.body, files);
@@ -81,6 +99,7 @@ callbackRequestsRouter.post(
   "/tow-truck",
   callbackRequestRateLimit,
   validate(createTowTruckRequestSchema),
+  dropBotSubmission,
   async (req: Request<unknown, unknown, CreateTowTruckRequestInput>, res: Response) => {
     const result = await createTowTruckRequest(req.body);
     res.status(201).json(result);
@@ -104,6 +123,23 @@ callbackRequestsRouter.get(
   requireRole(ROLES.ADMIN, ROLES.OPERATOR),
   async (_req: Request, res: Response) => {
     res.status(200).json({ count: await countOpenCallbackRequests() });
+  },
+);
+// A request's customer photo — staff only. These are personal data and are
+// kept out of the public /uploads (see lib/private-uploads.ts); the admin
+// inbox's thumbnails point here. Never cached by shared caches.
+callbackRequestsRouter.get(
+  "/:id/images/:index",
+  requireAuth,
+  requireRole(ROLES.ADMIN, ROLES.OPERATOR),
+  validate(callbackRequestImageParamSchema, "params"),
+  async (req: Request<{ id: string; index: string }>, res: Response) => {
+    const filePath = await getCallbackRequestImagePath(Number(req.params.id), Number(req.params.index));
+    res.setHeader("Cache-Control", "private, no-store");
+    // Same-site, not same-origin: in development the admin page (:3000)
+    // and the API (:4000) are different origins of the same site.
+    res.setHeader("Cross-Origin-Resource-Policy", "same-site");
+    res.sendFile(filePath);
   },
 );
 callbackRequestsRouter.patch(
