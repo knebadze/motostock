@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { COOKIE_NOTICE_DISMISSED_EVENT, COOKIE_NOTICE_STORAGE_KEY } from "./CookieNotice";
 import { CHAT_WIDGET_OPEN_CHANGED_EVENT } from "./ChatWidget";
+import { safeLocalStorageGet } from "@/lib/safe-storage";
 
 const SCROLL_THRESHOLD_PX = 400;
 
@@ -31,7 +32,7 @@ export function ScrollToTopButton() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCookieNoticeVisible(!window.localStorage.getItem(COOKIE_NOTICE_STORAGE_KEY));
+    setCookieNoticeVisible(!safeLocalStorageGet(COOKIE_NOTICE_STORAGE_KEY));
     function handleDismissed() {
       setCookieNoticeVisible(false);
     }

@@ -14,6 +14,7 @@ import {
   type WhatsAppChatMessage,
 } from "@/lib/api/whatsapp-chat";
 import { COOKIE_NOTICE_DISMISSED_EVENT, COOKIE_NOTICE_STORAGE_KEY } from "./CookieNotice";
+import { safeLocalStorageGet } from "@/lib/safe-storage";
 
 // Shares the bottom-right corner with ScrollToTopButton — that component
 // listens for this to hide itself while the chat panel is open, since an
@@ -119,7 +120,7 @@ export function ChatWidget({
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCookieNoticeVisible(!window.localStorage.getItem(COOKIE_NOTICE_STORAGE_KEY));
+    setCookieNoticeVisible(!safeLocalStorageGet(COOKIE_NOTICE_STORAGE_KEY));
     function handleDismissed() {
       setCookieNoticeVisible(false);
     }

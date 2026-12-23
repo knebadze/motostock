@@ -40,6 +40,15 @@
 		-Server
 	}
 
+	# The one /api path that is NOT the backend: Next.js's own Route Handler
+	# (frontend/src/app/api/revalidate) the admin panel calls after a save to
+	# drop the storefront's cached categories/company info/etc. Without this
+	# it fell into /api/* below, the backend 404'd it, and admin changes to
+	# categories (cached with no expiry) never reached the site. Caddy picks
+	# the more specific path matcher first; it is listed first anyway.
+	handle /api/revalidate {
+		reverse_proxy frontend:3000
+	}
 	handle /api/* {
 		reverse_proxy backend:4000
 	}

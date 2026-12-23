@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminHeader } from "./AdminHeader";
 import { AdminRoleProvider, type AdminRole } from "./AdminRoleContext";
+import { safeLocalStorageGet, safeLocalStorageSet } from "@/lib/safe-storage";
 
 const COLLAPSE_STORAGE_KEY = "admin-sidebar-collapsed";
 // Fired after a same-tab write so the useSyncExternalStore subscriber below
@@ -21,7 +22,7 @@ function subscribeToCollapsed(callback: () => void) {
 }
 
 function getCollapsedSnapshot() {
-  return localStorage.getItem(COLLAPSE_STORAGE_KEY) === "true";
+  return safeLocalStorageGet(COLLAPSE_STORAGE_KEY) === "true";
 }
 
 // Used for both the server render and the client's first (hydration) pass
@@ -50,7 +51,7 @@ export function AdminShell({
   );
 
   function toggleCollapsed() {
-    localStorage.setItem(COLLAPSE_STORAGE_KEY, String(!collapsed));
+    safeLocalStorageSet(COLLAPSE_STORAGE_KEY, String(!collapsed));
     window.dispatchEvent(new Event(COLLAPSE_CHANGE_EVENT));
   }
 

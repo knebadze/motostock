@@ -24,6 +24,11 @@ import { FinaResolvePanel } from "./FinaResolvePanel";
 import { PaymentStatusBadge } from "./PaymentStatusBadge";
 import { DELIVERY_SPEED_LABELS, DELIVERY_METHOD_LABELS, PAYMENT_METHOD_LABELS, RISK_FLAG_LABELS } from "./order-labels";
 
+
+// System statuses in lifecycle order — see the backend's STATUS_RANK
+// (orders-admin.service.ts). Custom statuses have no rank.
+const STATUS_RANK: Partial<Record<string, number>> = { PENDING: 0, CONFIRMED: 1, SHIPPED: 2, DELIVERED: 3 };
+
 export function OrderDetailModal({
   orderId,
   statuses,
@@ -149,7 +154,22 @@ export function OrderDetailModal({
     }
   }
 
-  const statusOptions = statuses.map((status) => ({ value: String(status.id), label: status.nameKa }));
+  // Forward-only, same rule as the backend's assertStatusTransitionAllowed
+  // (orders-admin.service.ts): a system status the order already reached
+  // (or passed) isn't offered again; custom statuses and cancellation are,
+  // until the order is delivered.
+  const reachedKeys = new Set(
+    order ? [order.status.key, ...order.statusHistory.map((entry) => entry.status.key)] : [],
+  );
+  const isDelivered = reachedKeys.has("DELIVERED");
+  const highestReachedRank = Math.max(-1, ...[...reachedKeys].map((key) => STATUS_RANK[key] ?? -1));
+  const statusOptions = statuses
+    .filter((status) => {
+      if (order && status.id === order.status.id) return true;
+      const rank = STATUS_RANK[status.key];
+      return rank == null || rank > highestReachedRank;
+    })
+    .map((status) => ({ value: String(status.id), label: status.nameKa }));
   const cancellationReasonOptions = cancellationReasons.map((reason) => ({
     value: String(reason.id),
     label: reason.nameKa,
@@ -190,6 +210,10 @@ export function OrderDetailModal({
               <p className="text-sm text-muted-foreground">
                 გაუქმებული შეკვეთის სტატუსის შეცვლა შეუძლებელია — მომხმარებელს შეუძლია იგივე შეკვეთა
                 თავიდან გააკეთოს.
+              </p>
+            ) : isDelivered ? (
+              <p className="text-sm text-muted-foreground">
+                მიწოდებული შეკვეთის სტატუსი საბოლოოა — საქონლის დაბრუნება FINA-ში აღირიცხება.
               </p>
             ) : (
               <div className="flex items-center gap-2">

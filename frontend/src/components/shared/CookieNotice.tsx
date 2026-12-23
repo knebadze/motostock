@@ -9,6 +9,7 @@ import {
   saveAnalyticsConsent,
   type AnalyticsConsent,
 } from "@/lib/analytics-consent";
+import { safeLocalStorageGet, safeLocalStorageSet } from "@/lib/safe-storage";
 
 // Presence of this key = "banner already answered" (ChatWidget and
 // ScrollToTopButton read it too, to know whether to sit clear of the bar).
@@ -41,7 +42,7 @@ export function CookieNotice() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!window.localStorage.getItem(COOKIE_NOTICE_STORAGE_KEY)) setVisible(true);
+    if (!safeLocalStorageGet(COOKIE_NOTICE_STORAGE_KEY)) setVisible(true);
     // A choice saved on the /cookies page answers the banner too.
     function handleDismissed() {
       setVisible(false);
@@ -77,7 +78,7 @@ export function CookieNotice() {
     if (consent) {
       saveAnalyticsConsent(consent);
     } else {
-      window.localStorage.setItem(COOKIE_NOTICE_STORAGE_KEY, "1");
+      safeLocalStorageSet(COOKIE_NOTICE_STORAGE_KEY, "1");
     }
     setVisible(false);
     window.dispatchEvent(new Event(COOKIE_NOTICE_DISMISSED_EVENT));

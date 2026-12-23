@@ -91,13 +91,17 @@ function redirectToLoginOnSessionLoss() {
     return;
   }
 
-  const firstSegment = pathname.split("/").filter(Boolean)[0];
-  const locale = routing.locales.includes(firstSegment as (typeof routing.locales)[number])
-    ? firstSegment
-    : routing.defaultLocale;
+  const segments = pathname.split("/").filter(Boolean);
+  const hasLocale = routing.locales.includes(segments[0] as (typeof routing.locales)[number]);
+  const locale = hasLocale ? segments[0] : routing.defaultLocale;
   const loginPath = `/${locale}/login`;
   if (pathname === loginPath) return;
-  notifySessionLoss(`${loginPath}?redirect=${encodeURIComponent(pathname)}`);
+  // The redirect target WITHOUT the locale (the login form navigates with
+  // next-intl's router, which adds it back — leaving it in produced
+  // /ka/ka/... → 404), and WITH the query string, so a filtered/sorted/
+  // paginated page comes back as it was.
+  const target = `/${(hasLocale ? segments.slice(1) : segments).join("/")}${window.location.search}`;
+  notifySessionLoss(`${loginPath}?redirect=${encodeURIComponent(target)}`);
 }
 
 apiClient.interceptors.response.use(

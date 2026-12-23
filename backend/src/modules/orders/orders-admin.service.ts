@@ -55,6 +55,53 @@ function toOrderStatusUpdateResponse(order: OrderRow) {
   };
 }
 
+// Forward-only order lifecycle. The four system statuses have a fixed
+// order; an order may only move to a system status it has NEVER reached
+// before (judged from its whole status history, not just the current
+// status — so a detour through a custom status can't be used to step back
+// either). Without this, any jump was allowed (DELIVERED → PENDING,
+// SHIPPED → CONFIRMED → SHIPPED, …), which re-sent the customer's status
+// emails and restarted the return window (order-requests.service.ts reads
+// the latest DELIVERED entry).
+//
+// DELIVERED is final, cancellation included: cancelling restocks the items
+// and pushes a FINA return, which is wrong for goods the customer has. A
+// physical return after delivery is booked at the shop in FINA, and the
+// FINA stock sync carries it to the site's stock.
+//
+// Custom statuses (added in General Classifiers) carry no rank: allowed
+// any time before DELIVERED, and they never send email.
+const STATUS_RANK: Partial<Record<string, number>> = {
+  PENDING: 0,
+  CONFIRMED: 1,
+  SHIPPED: 2,
+  DELIVERED: 3,
+};
+
+function assertStatusTransitionAllowed(existing: OrderRow, targetKey: string) {
+  const reachedKeys = new Set([existing.status.key, ...existing.statusHistory.map((entry) => entry.status.key)]);
+
+  if (reachedKeys.has("DELIVERED")) {
+    throw new ApiError(
+      400,
+      "მიწოდებული შეკვეთის სტატუსის შეცვლა შეუძლებელია — დაბრუნება FINA-ში აღირიცხება",
+      "ORDER_ALREADY_DELIVERED",
+    );
+  }
+
+  const targetRank = STATUS_RANK[targetKey];
+  if (targetRank == null) return; // CANCELLED or a custom status
+
+  const highestReached = Math.max(-1, ...[...reachedKeys].map((key) => STATUS_RANK[key] ?? -1));
+  if (targetRank <= highestReached) {
+    throw new ApiError(
+      400,
+      "შეკვეთის სტატუსის უკან დაბრუნება შეუძლებელია — შეკვეთა ამ ეტაპს უკვე გაცდა",
+      "ORDER_STATUS_BACKWARD",
+    );
+  }
+}
+
 export async function updateOrderStatus(
   id: number,
   statusId: number,
@@ -119,6 +166,8 @@ export async function updateOrderStatus(
   if (existing.statusId === statusId) {
     return toOrderStatusUpdateResponse(existing);
   }
+
+  assertStatusTransitionAllowed(existing, status.key);
 
   // Cancelling restores the stock placeOrder originally decremented. No
   // other transition (e.g. CONFIRMED -> SHIPPED) ever touches stock.

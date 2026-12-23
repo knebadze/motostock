@@ -38,6 +38,11 @@ type RevalidatableTag = (typeof REVALIDATABLE_TAGS)[number];
 // up to PUBLIC_STATIC_CACHE_SECONDS after the "clear".
 const ALL_PUBLIC_TAGS = [...REVALIDATABLE_TAGS];
 
+// OPERATOR has full CRUD on service types (backend service-types routes),
+// so it may refresh that one public cache; every other tag stays ADMIN-only
+// (OPERATOR can't edit what those cache).
+const OPERATOR_TAGS: readonly RevalidatableTag[] = ["service-types-public"];
+
 function isRevalidatableTag(value: unknown): value is RevalidatableTag | "all" {
   return value === "all" || (typeof value === "string" && (REVALIDATABLE_TAGS as readonly string[]).includes(value));
 }
@@ -49,7 +54,7 @@ export async function POST(request: NextRequest) {
   // already has a real admin session, so reusing that is simpler than
   // minting and distributing a separate secret to the client bundle.
   const user = await getCurrentUserFromServer();
-  if (!user || user.role !== "ADMIN") {
+  if (!user || (user.role !== "ADMIN" && user.role !== "OPERATOR")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -63,6 +68,9 @@ export async function POST(request: NextRequest) {
   const tag = (body as { tag?: unknown } | null)?.tag;
   if (!isRevalidatableTag(tag)) {
     return NextResponse.json({ error: "Unknown tag" }, { status: 400 });
+  }
+  if (user.role !== "ADMIN" && (tag === "all" || !OPERATOR_TAGS.includes(tag))) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   // `{ expire: 0 }` — Next 16's revalidateTag requires a second "cacheLife
