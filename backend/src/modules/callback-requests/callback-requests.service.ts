@@ -1,3 +1,4 @@
+import { RESOLVED_REQUESTS_PAGE_SIZE } from "../../lib/pagination.js";
 import { ApiError } from "../../lib/ApiError.js";
 import { deleteUploadedImage } from "../../lib/storage.js";
 import {
@@ -290,8 +291,9 @@ function toResponse(row: AdminRow) {
 }
 
 export async function listCallbackRequests(query: ListCallbackRequestsQuery) {
-  const rows = await callbackRequestsRepository.findManyForAdmin(query.status);
-  return rows.map(toResponse);
+  const page = query.page ?? 1;
+  const { rows, total } = await callbackRequestsRepository.findManyForAdmin(query.status, page);
+  return { requests: rows.map(toResponse), total, page, pageSize: RESOLVED_REQUESTS_PAGE_SIZE };
 }
 
 export function countOpenCallbackRequests() {

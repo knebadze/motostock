@@ -4,9 +4,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ApiRequestError } from "@/lib/api/client";
 import { formatDateTime, telHref } from "@/lib/format";
+import { Pagination, type PagedResult } from "@/components/shared/Pagination";
 import { resolveMediaUrl } from "@/lib/api/client";
 import {
   listCallbackRequests,
+  listResolvedCallbackRequests,
   resolveCallbackRequest,
   type CallbackRequest,
 } from "@/lib/api/callback-requests";
@@ -155,7 +157,8 @@ export function CallbackRequestsPanel({
 }) {
   const [tab, setTab] = useState<"OPEN" | "RESOLVED">("OPEN");
   const [open, setOpen] = useState(initialOpen);
-  const [resolved, setResolved] = useState<CallbackRequest[] | null>(null);
+  // Resolved = paged history (one page in memory), loaded on tab open.
+  const [resolved, setResolved] = useState<PagedResult<CallbackRequest> | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function showTab(next: "OPEN" | "RESOLVED") {
@@ -167,7 +170,7 @@ export function CallbackRequestsPanel({
         setOpen(items);
         onOpenCountChange(items.length);
       } else {
-        setResolved(await listCallbackRequests("RESOLVED"));
+        setResolved(await listResolvedCallbackRequests(1));
       }
     } catch {
       toast.error("თხოვნების ჩატვირთვა ვერ მოხერხდა");
@@ -180,11 +183,31 @@ export function CallbackRequestsPanel({
     const next = open.filter((item) => item.id !== updated.id);
     setOpen(next);
     onOpenCountChange(next.length);
-    setResolved((current) => (current ? [updated, ...current] : current));
+    // Only page 1 shows the newest — elsewhere it just bumps the total.
+    setResolved((current) =>
+      current
+        ? {
+            ...current,
+            items: current.page === 1 ? [updated, ...current.items].slice(0, current.pageSize) : current.items,
+            total: current.total + 1,
+          }
+        : current,
+    );
     window.dispatchEvent(new Event(ORDER_REQUESTS_CHANGED_EVENT));
   }
 
-  const items = tab === "OPEN" ? open : (resolved ?? []);
+  const items = tab === "OPEN" ? open : (resolved?.items ?? []);
+
+  async function showResolvedPage(page: number) {
+    setLoading(true);
+    try {
+      setResolved(await listResolvedCallbackRequests(page));
+    } catch {
+      toast.error("თხოვნების ჩატვირთვა ვერ მოხერხდა");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div>
@@ -219,6 +242,13 @@ export function CallbackRequestsPanel({
             <CallbackCard key={request.id} request={request} onResolved={handleResolved} />
           ))}
         </ul>
+      )}
+      {tab === "RESOLVED" && resolved && !loading && (
+        <Pagination
+          currentPage={resolved.page}
+          totalPages={Math.max(1, Math.ceil(resolved.total / resolved.pageSize))}
+          onPageChange={(page) => void showResolvedPage(page)}
+        />
       )}
     </div>
   );

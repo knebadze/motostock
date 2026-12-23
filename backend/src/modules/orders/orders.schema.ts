@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "../../lib/query-boolean.js";
 import { registry } from "../../docs/registry.js";
 import { localizedStringSchema } from "../../lib/localized.js";
 import { cartItemTypeSchema } from "../cart/cart.schema.js";
@@ -206,6 +207,8 @@ export type ResolveOrderRequestInput = z.infer<typeof resolveOrderRequestSchema>
 
 export const listOrderRequestsQuerySchema = z.object({
   status: orderRequestStatusSchema.optional(),
+  // Resolved history only (open requests always come back in full).
+  page: z.coerce.number().int().positive().max(100000).optional(),
 });
 export type ListOrderRequestsQuery = z.infer<typeof listOrderRequestsQuerySchema>;
 
@@ -328,10 +331,10 @@ export const listOrdersQuerySchema = z.object({
   // Narrows to orders with at least one OrderRiskFlag row — see
   // fraud.service.ts's evaluateOrderRisk (admin-only, flag-for-review, never
   // an automatic block).
-  flaggedOnly: z.coerce.boolean().optional(),
+  flaggedOnly: queryBoolean.optional(),
   // Narrows to orders whose FINA push failed — the dashboard's "needs
   // action" tile links here (see dashboard.service.ts).
-  finaFailedOnly: z.coerce.boolean().optional(),
+  finaFailedOnly: queryBoolean.optional(),
   // One customer's orders — the admin user-detail modal's "all orders" link.
   userId: z.coerce.number().int().positive().optional(),
   // Real server-side pagination (skip/take), same pattern as

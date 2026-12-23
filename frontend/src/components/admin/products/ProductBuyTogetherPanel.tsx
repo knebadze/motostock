@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { RemoteSearchSelect } from "@/components/shared/RemoteSearchSelect";
 import { DataTable, type DataTableColumn } from "@/components/shared/DataTable";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import {
   createProductBuyTogether,
   deleteProductBuyTogether,
@@ -87,16 +88,9 @@ export function ProductBuyTogetherPanel({
     }
   }
 
-  async function handleDelete(link: ProductBuyTogether) {
-    try {
-      await deleteProductBuyTogether(productId, link.id);
-      await refresh();
-      toast.success("პროდუქტი წაიშალა");
-    } catch (error) {
-      const message = error instanceof ApiRequestError ? error.message : "წაშლა ვერ მოხერხდა";
-      toast.error(message);
-    }
-  }
+  // Asked first, like every other admin delete; errors propagate to
+  // ConfirmDialog, which shows them and stays open.
+  const [deleting, setDeleting] = useState<ProductBuyTogether | null>(null);
 
   return (
     <div className="flex flex-col gap-3">
@@ -114,7 +108,7 @@ export function ProductBuyTogetherPanel({
           actions={(link) => (
             <button
               type="button"
-              onClick={() => handleDelete(link)}
+              onClick={() => setDeleting(link)}
               className="rounded-full px-3 py-1 text-xs font-semibold text-destructive transition-colors hover:bg-red-500/10"
             >
               წაშლა
@@ -142,6 +136,27 @@ export function ProductBuyTogetherPanel({
           + დამატება
         </button>
       </div>
+
+      <ConfirmDialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="ერთად შესაძენი პროდუქტის მოხსნა"
+        message={
+          <>
+            მოვხსნათ{" "}
+            <span className="font-semibold text-foreground">{deleting?.relatedProduct.name.ka}</span> ამ
+            პროდუქტის „ერთად შესაძენი“ სიიდან? თავად პროდუქტი არ წაიშლება.
+          </>
+        }
+        confirmLabel="მოხსნა"
+        successMessage="პროდუქტი მოიხსნა"
+        errorFallback="წაშლა ვერ მოხერხდა"
+        onConfirm={async () => {
+          if (!deleting) return;
+          await deleteProductBuyTogether(productId, deleting.id);
+          await refresh();
+        }}
+      />
     </div>
   );
 }

@@ -9,6 +9,9 @@ export type ResolvedPage = { page: number; pageSize: number; skip: number; take:
 
 const MAX_PAGE_SIZE = 100;
 
+// Resolved order/callback requests (staff inbox history tab).
+export const RESOLVED_REQUESTS_PAGE_SIZE = 50;
+
 export function resolvePage(query: PageQuery, defaultPageSize = 20): ResolvedPage {
   const page = query.page ?? 1;
   const pageSize = Math.min(query.pageSize ?? defaultPageSize, MAX_PAGE_SIZE);

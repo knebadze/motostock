@@ -388,7 +388,16 @@ registry.registerPath({
   responses: {
     200: {
       description: "Requests, newest first",
-      content: { "application/json": { schema: z.object({ requests: z.array(adminOrderRequestResponseSchema) }) } },
+      content: {
+        "application/json": {
+          schema: z.object({
+            requests: z.array(adminOrderRequestResponseSchema),
+            total: z.int(),
+            page: z.int(),
+            pageSize: z.int(),
+          }),
+        },
+      },
     },
   },
 });

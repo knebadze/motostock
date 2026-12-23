@@ -113,8 +113,7 @@ callbackRequestsRouter.get(
   requireRole(ROLES.ADMIN, ROLES.OPERATOR),
   validate(listCallbackRequestsQuerySchema, "query"),
   async (req: Request, res: Response) => {
-    const requests = await listCallbackRequests(req.query as ListCallbackRequestsQuery);
-    res.status(200).json({ requests });
+    res.status(200).json(await listCallbackRequests(req.query as ListCallbackRequestsQuery));
   },
 );
 callbackRequestsRouter.get(
@@ -179,7 +178,16 @@ registry.registerPath({
   responses: {
     200: {
       description: "Requests, newest first",
-      content: { "application/json": { schema: z.object({ requests: z.array(callbackRequestResponseSchema) }) } },
+      content: {
+        "application/json": {
+          schema: z.object({
+            requests: z.array(callbackRequestResponseSchema),
+            total: z.int(),
+            page: z.int(),
+            pageSize: z.int(),
+          }),
+        },
+      },
     },
   },
 });

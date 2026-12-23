@@ -6,8 +6,10 @@ import { toast } from "sonner";
 import { ApiRequestError } from "@/lib/api/client";
 import { formatDateTime, formatPrice, telHref } from "@/lib/format";
 import { Select } from "@/components/shared/Select";
+import { Pagination, type PagedResult } from "@/components/shared/Pagination";
 import {
   listOrderRequests,
+  listResolvedOrderRequests,
   resolveOrderRequest,
   updateOrderStatus,
   type AdminOrderRequest,
@@ -277,7 +279,8 @@ export function OrderRequestsManager({
 }) {
   const [tab, setTab] = useState<Tab>("OPEN");
   const [open, setOpen] = useState(initialOpen);
-  const [resolved, setResolved] = useState<AdminOrderRequest[] | null>(null);
+  // Resolved = paged history (one page in memory), loaded on tab open.
+  const [resolved, setResolved] = useState<PagedResult<AdminOrderRequest> | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function showTab(next: Tab) {
@@ -289,7 +292,7 @@ export function OrderRequestsManager({
         setOpen(items);
         onOpenCountChange(items.length);
       }
-      else setResolved(await listOrderRequests("RESOLVED"));
+      else setResolved(await listResolvedOrderRequests(1));
     } catch {
       toast.error("მოთხოვნების ჩატვირთვა ვერ მოხერხდა");
     } finally {
@@ -321,11 +324,31 @@ export function OrderRequestsManager({
     const next = open.filter((item) => item.id !== updated.id);
     setOpen(next);
     onOpenCountChange(next.length);
-    setResolved((current) => (current ? [updated, ...current] : current));
+    // Only page 1 shows the newest — elsewhere it just bumps the total.
+    setResolved((current) =>
+      current
+        ? {
+            ...current,
+            items: current.page === 1 ? [updated, ...current.items].slice(0, current.pageSize) : current.items,
+            total: current.total + 1,
+          }
+        : current,
+    );
     window.dispatchEvent(new Event(ORDER_REQUESTS_CHANGED_EVENT));
   }
 
-  const items = tab === "OPEN" ? open : (resolved ?? []);
+  const items = tab === "OPEN" ? open : (resolved?.items ?? []);
+
+  async function showResolvedPage(page: number) {
+    setLoading(true);
+    try {
+      setResolved(await listResolvedOrderRequests(page));
+    } catch {
+      toast.error("მოთხოვნების ჩატვირთვა ვერ მოხერხდა");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div>
@@ -370,6 +393,13 @@ export function OrderRequestsManager({
             />
           ))}
         </ul>
+      )}
+      {tab === "RESOLVED" && resolved && !loading && (
+        <Pagination
+          currentPage={resolved.page}
+          totalPages={Math.max(1, Math.ceil(resolved.total / resolved.pageSize))}
+          onPageChange={(page) => void showResolvedPage(page)}
+        />
       )}
     </div>
   );

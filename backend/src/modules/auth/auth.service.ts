@@ -243,6 +243,12 @@ export async function resendVerificationEmail(userId: number) {
   await issueVerificationEmail(user.id, user.email);
 }
 
+// Reset mails per account: at most 3 an hour, and not within a minute of
+// the previous one.
+const RESET_EMAILS_PER_WINDOW = 3;
+const RESET_EMAIL_WINDOW_MS = 60 * 60 * 1000;
+const RESET_EMAIL_MIN_INTERVAL_MS = 60 * 1000;
+
 export async function requestPasswordReset(input: ForgotPasswordInput) {
   if (!isMailerConfigured()) {
     throw new ApiError(400, "ელფოსტის გაგზავნა არ არის კონფიგურირებული", "MAIL_NOT_CONFIGURED");
@@ -252,6 +258,22 @@ export async function requestPasswordReset(input: ForgotPasswordInput) {
   // Always the same response whether or not the email is registered — this
   // endpoint must not let an attacker discover which emails have accounts.
   if (!user) {
+    return;
+  }
+
+  // Per-ADDRESS throttle. The route's rate limit is per IP, so rotating
+  // IPs could still flood one victim's inbox with reset mails (and burn the
+  // shop's SMTP reputation). Over the limit the request is dropped
+  // SILENTLY — same response as an unknown email, so it reveals nothing.
+  const recent = await passwordResetTokenRepository.recentIssuedForUser(
+    user.id,
+    new Date(Date.now() - RESET_EMAIL_WINDOW_MS),
+  );
+  if (
+    recent.count >= RESET_EMAILS_PER_WINDOW ||
+    (recent.latestAt && Date.now() - recent.latestAt.getTime() < RESET_EMAIL_MIN_INTERVAL_MS)
+  ) {
+    logger.warn({ userId: user.id, recentCount: recent.count }, "Password reset email throttled for this address");
     return;
   }
 

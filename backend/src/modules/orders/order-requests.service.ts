@@ -1,3 +1,4 @@
+import { RESOLVED_REQUESTS_PAGE_SIZE } from "../../lib/pagination.js";
 import { ApiError } from "../../lib/ApiError.js";
 import { logger } from "../../lib/logger.js";
 import { isUniqueConstraintViolation } from "../../lib/prismaErrors.js";
@@ -119,8 +120,9 @@ function toAdminOrderRequestResponse(row: AdminRequestRow) {
 }
 
 export async function listOrderRequests(query: ListOrderRequestsQuery) {
-  const rows = await orderRequestsRepository.findManyForAdmin(query.status);
-  return rows.map(toAdminOrderRequestResponse);
+  const page = query.page ?? 1;
+  const { rows, total } = await orderRequestsRepository.findManyForAdmin(query.status, page);
+  return { requests: rows.map(toAdminOrderRequestResponse), total, page, pageSize: RESOLVED_REQUESTS_PAGE_SIZE };
 }
 
 export function countOpenOrderRequests() {

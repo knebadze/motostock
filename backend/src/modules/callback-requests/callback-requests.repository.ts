@@ -1,4 +1,5 @@
 import { prisma } from "../../config/prisma.js";
+import { RESOLVED_REQUESTS_PAGE_SIZE } from "../../lib/pagination.js";
 import type { CallbackRequestStatus } from "../../generated/prisma/index.js";
 
 const adminInclude = {
@@ -39,13 +40,27 @@ export const callbackRequestsRepository = {
     return prisma.callbackRequest.create({ data });
   },
 
-  findManyForAdmin(status: CallbackRequestStatus | undefined) {
-    return prisma.callbackRequest.findMany({
-      where: status ? { status } : undefined,
-      include: adminInclude,
-      orderBy: { createdAt: "desc" },
-      take: status === "OPEN" ? undefined : 200,
-    });
+  // Open requests are the staff to-do list — always all of them. Resolved
+  // ones are history: paged (RESOLVED_REQUESTS_PAGE_SIZE per page, `total`
+  // alongside) instead of the old hard cap of 200, which made anything older
+  // simply unreachable.
+  async findManyForAdmin(status: CallbackRequestStatus | undefined, page: number) {
+    const where = status ? { status } : undefined;
+    if (status === "OPEN") {
+      const rows = await prisma.callbackRequest.findMany({ where, include: adminInclude, orderBy: { createdAt: "desc" } });
+      return { rows, total: rows.length };
+    }
+    const [rows, total] = await Promise.all([
+      prisma.callbackRequest.findMany({
+        where,
+        include: adminInclude,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (page - 1) * RESOLVED_REQUESTS_PAGE_SIZE,
+        take: RESOLVED_REQUESTS_PAGE_SIZE,
+      }),
+      prisma.callbackRequest.count({ where }),
+    ]);
+    return { rows, total };
   },
 
   findByIdForAdmin(id: number) {

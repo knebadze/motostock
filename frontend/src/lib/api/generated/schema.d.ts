@@ -4873,9 +4873,9 @@ export interface paths {
                     priceMax?: number | null;
                     yearMin?: number | null;
                     yearMax?: number | null;
-                    onSale?: boolean | null;
+                    onSale?: boolean | ("0" | "1" | "true" | "false");
                     bulkDiscountEventId?: number;
-                    featured?: boolean | null;
+                    featured?: boolean | ("0" | "1" | "true" | "false");
                     limit?: number;
                     specFilters?: string;
                     adminFilters?: string;
@@ -5277,9 +5277,9 @@ export interface paths {
                     priceMax?: number | null;
                     yearMin?: number | null;
                     yearMax?: number | null;
-                    onSale?: boolean | null;
+                    onSale?: boolean | ("0" | "1" | "true" | "false");
                     bulkDiscountEventId?: number;
-                    featured?: boolean | null;
+                    featured?: boolean | ("0" | "1" | "true" | "false");
                     limit?: number;
                     specFilters?: string;
                     adminFilters?: string;
@@ -5731,7 +5731,7 @@ export interface paths {
             parameters: {
                 query?: {
                     categoryId?: number;
-                    includeDescendants?: boolean | null;
+                    includeDescendants?: boolean | ("0" | "1" | "true" | "false");
                 };
                 header?: never;
                 path?: never;
@@ -7190,11 +7190,11 @@ export interface paths {
                     brandIds?: number[];
                     priceMin?: number | null;
                     priceMax?: number | null;
-                    onSale?: boolean | null;
+                    onSale?: boolean | ("0" | "1" | "true" | "false");
                     bulkDiscountEventId?: number;
                     collectionId?: number;
-                    featured?: boolean | null;
-                    seasonal?: boolean | null;
+                    featured?: boolean | ("0" | "1" | "true" | "false");
+                    seasonal?: boolean | ("0" | "1" | "true" | "false");
                     limit?: number;
                     attributeFilters?: string;
                     adminFilters?: string;
@@ -7324,7 +7324,7 @@ export interface paths {
                     categoryId?: number;
                     vehicleCatalogId?: number;
                     brandIds?: number[];
-                    onSale?: boolean | null;
+                    onSale?: boolean | ("0" | "1" | "true" | "false");
                     bulkDiscountEventId?: number;
                     collectionId?: number;
                     search?: string;
@@ -7795,11 +7795,11 @@ export interface paths {
                     brandIds?: number[];
                     priceMin?: number | null;
                     priceMax?: number | null;
-                    onSale?: boolean | null;
+                    onSale?: boolean | ("0" | "1" | "true" | "false");
                     bulkDiscountEventId?: number;
                     collectionId?: number;
-                    featured?: boolean | null;
-                    seasonal?: boolean | null;
+                    featured?: boolean | ("0" | "1" | "true" | "false");
+                    seasonal?: boolean | ("0" | "1" | "true" | "false");
                     limit?: number;
                     attributeFilters?: string;
                     adminFilters?: string;
@@ -10449,6 +10449,7 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: "OPEN" | "RESOLVED";
+                    page?: number;
                 };
                 header?: never;
                 path?: never;
@@ -10464,6 +10465,9 @@ export interface paths {
                     content: {
                         "application/json": {
                             requests: components["schemas"]["CallbackRequest"][];
+                            total: number;
+                            page: number;
+                            pageSize: number;
                         };
                     };
                 };
@@ -13887,8 +13891,8 @@ export interface paths {
                     paymentMethods?: ("CARD" | "ON_DELIVERY" | "IN_STORE")[];
                     createdFrom?: string;
                     createdTo?: string;
-                    flaggedOnly?: boolean | null;
-                    finaFailedOnly?: boolean | null;
+                    flaggedOnly?: boolean | ("0" | "1" | "true" | "false");
+                    finaFailedOnly?: boolean | ("0" | "1" | "true" | "false");
                     userId?: number;
                     page?: number;
                     pageSize?: number;
@@ -14477,6 +14481,7 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: "OPEN" | "RESOLVED";
+                    page?: number;
                 };
                 header?: never;
                 path?: never;
@@ -14492,6 +14497,9 @@ export interface paths {
                     content: {
                         "application/json": {
                             requests: components["schemas"]["AdminOrderRequest"][];
+                            total: number;
+                            page: number;
+                            pageSize: number;
                         };
                     };
                 };

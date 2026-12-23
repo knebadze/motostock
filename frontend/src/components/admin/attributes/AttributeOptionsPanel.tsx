@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { DataTable, type DataTableColumn } from "@/components/shared/DataTable";
 import { FieldError } from "@/components/shared/FieldError";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import {
   createAttributeOption,
   deleteAttributeOption,
@@ -24,6 +25,9 @@ export function AttributeOptionsPanel({ attributeId }: { attributeId: number }) 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Asked first (like every other admin delete) — removing an option also
+  // clears it from every product that had it selected.
+  const [deleting, setDeleting] = useState<AttributeOption | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,16 +107,11 @@ export function AttributeOptionsPanel({ attributeId }: { attributeId: number }) 
     }
   }
 
-  async function handleDelete(option: AttributeOption) {
-    try {
-      await deleteAttributeOption(attributeId, option.id);
-      if (editingId === option.id) handleCancelEdit();
-      await refresh();
-      toast.success("მნიშვნელობა წაიშალა");
-    } catch (error) {
-      const message = error instanceof ApiRequestError ? error.message : "წაშლა ვერ მოხერხდა";
-      toast.error(message);
-    }
+  // Errors propagate to ConfirmDialog, which shows them and stays open.
+  async function confirmDelete(option: AttributeOption) {
+    await deleteAttributeOption(attributeId, option.id);
+    if (editingId === option.id) handleCancelEdit();
+    await refresh();
   }
 
   const columns: DataTableColumn<AttributeOption>[] = [
@@ -143,7 +142,7 @@ export function AttributeOptionsPanel({ attributeId }: { attributeId: number }) 
               </button>
               <button
                 type="button"
-                onClick={() => handleDelete(option)}
+                onClick={() => setDeleting(option)}
                 className="rounded-full px-3 py-1 text-xs font-semibold text-destructive transition-colors hover:bg-red-500/10"
               >
                 წაშლა
@@ -214,6 +213,24 @@ export function AttributeOptionsPanel({ attributeId }: { attributeId: number }) 
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="მნიშვნელობის წაშლა"
+        message={
+          <>
+            დარწმუნებული ხართ, რომ გსურთ წაშალოთ მნიშვნელობა{" "}
+            <span className="font-semibold text-foreground">{deleting?.label.ka}</span>? ის მოიხსნება ყველა
+            პროდუქტიდან, რომელსაც ეს მნიშვნელობა აქვს არჩეული.
+          </>
+        }
+        successMessage="მნიშვნელობა წაიშალა"
+        errorFallback="წაშლა ვერ მოხერხდა"
+        onConfirm={async () => {
+          if (deleting) await confirmDelete(deleting);
+        }}
+      />
     </div>
   );
 }

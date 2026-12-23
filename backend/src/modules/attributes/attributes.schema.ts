@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "../../lib/query-boolean.js";
 import { registry } from "../../docs/registry.js";
 import { localizedStringSchema } from "../../lib/localized.js";
 
@@ -34,7 +35,7 @@ export const attributeListQuerySchema = z.object({
   // With categoryId: also the attributes of its subcategories — the admin
   // shop-filter picker, so a subcategory's attribute can be shown as a
   // filter on the parent page. Send only when true.
-  includeDescendants: z.coerce.boolean().optional(),
+  includeDescendants: queryBoolean.optional(),
 });
 export type AttributeListQuery = z.infer<typeof attributeListQuerySchema>;
 

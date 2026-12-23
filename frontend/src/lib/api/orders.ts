@@ -226,6 +226,18 @@ export async function listOrderRequests(status?: "OPEN" | "RESOLVED"): Promise<A
   return data.requests;
 }
 
+// Resolved history, one page at a time (the backend pages it — see
+// RESOLVED_REQUESTS_PAGE_SIZE there).
+export async function listResolvedOrderRequests(
+  page: number,
+): Promise<{ items: AdminOrderRequest[]; total: number; page: number; pageSize: number }> {
+  const { data } = await apiClient.get<{ requests: AdminOrderRequest[]; total: number; page: number; pageSize: number }>(
+    "/orders/requests",
+    { params: { status: "RESOLVED", page } },
+  );
+  return { items: data.requests, total: data.total, page: data.page, pageSize: data.pageSize };
+}
+
 export async function countOpenOrderRequests(): Promise<number> {
   const { data } = await apiClient.get<{ count: number }>("/orders/requests/open-count");
   return data.count;

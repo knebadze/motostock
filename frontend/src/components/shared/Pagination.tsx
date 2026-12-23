@@ -86,12 +86,15 @@ export function usePageHref(query: Record<string, string | null | undefined>): (
   };
 }
 
+// size-8 / gap-1 below sm: the widest state (‹ 1 … 4 5 6 … 20 ›) is nine
+// controls, which at size-9 + gap-1.5 overflowed a 320px phone. flex-wrap
+// on the nav is the last-resort guard for even narrower containers.
 const ARROW_CLASS =
-  "flex size-9 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:border-primary hover:text-primary-text";
+  "flex size-8 shrink-0 items-center sm:size-9 justify-center rounded-full border border-border text-foreground transition-colors hover:border-primary hover:text-primary-text";
 const ARROW_DISABLED_CLASS = "pointer-events-none opacity-40";
 
 function pageNumberClass(isCurrent: boolean) {
-  return `flex size-9 items-center justify-center rounded-full text-sm font-medium transition-colors ${
+  return `flex size-8 shrink-0 items-center justify-center rounded-full text-sm sm:size-9 font-medium transition-colors ${
     isCurrent ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"
   }`;
 }
@@ -200,7 +203,7 @@ export function Pagination({
   if (totalPages <= 1) return null;
 
   return (
-    <nav className="mt-4 flex items-center justify-center gap-1.5" aria-label={navLabel}>
+    <nav className="mt-4 flex flex-wrap items-center justify-center gap-1 sm:gap-1.5" aria-label={navLabel}>
       <Control
         page={currentPage - 1}
         getPageHref={getPageHref}
@@ -214,7 +217,7 @@ export function Pagination({
 
       {getPageNumbers(currentPage, totalPages).map((page, index) =>
         page === "ellipsis" ? (
-          <span key={`ellipsis-${index}`} className="px-1 text-sm text-muted-foreground">
+          <span key={`ellipsis-${index}`} className="px-0.5 text-sm text-muted-foreground sm:px-1">
             …
           </span>
         ) : (

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "../../lib/query-boolean.js";
 import { registry } from "../../docs/registry.js";
 import { localizedStringSchema } from "../../lib/localized.js";
 import { MAX_DECIMAL_10_2 } from "../../lib/money.js";
@@ -125,14 +126,14 @@ export const vehicleListingListQuerySchema = z.object({
   yearMax: z.coerce.number().int().optional(),
   // Homepage "discounted vehicles" slider — narrows to listings with at
   // least one currently active discount.
-  onSale: z.coerce.boolean().optional(),
+  onSale: queryBoolean.optional(),
   // Narrows to listings discounted as part of one BulkDiscountEvent — the
   // homepage hero-slider's event-scoped DISCOUNT slides link here (see
   // bulk-discount-events.service.ts's setEventHeroSlide).
   bulkDiscountEventId: z.coerce.number().int().positive().optional(),
   // Homepage "New Arrivals" mixed slider (FEATURED_MIXED) — a plain
   // admin-curated boolean, not computed from any discount/popularity data.
-  featured: z.coerce.boolean().optional(),
+  featured: queryBoolean.optional(),
   // Homepage sliders cap how many listings they pull — optional everywhere
   // else.
   limit: z.coerce.number().int().positive().max(50).optional(),

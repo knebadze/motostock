@@ -140,8 +140,7 @@ export async function createRequest(
 }
 
 export async function listRequests(req: Request, res: Response) {
-  const requests = await listOrderRequests(req.query as ListOrderRequestsQuery);
-  res.status(200).json({ requests });
+  res.status(200).json(await listOrderRequests(req.query as ListOrderRequestsQuery));
 }
 
 export async function countOpenRequests(_req: Request, res: Response) {

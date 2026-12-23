@@ -175,6 +175,8 @@ export function Header({
   // the panel that just mounted ("none" right after opening the menu).
   const [mobileSlideDirection, setMobileSlideDirection] = useState<"forward" | "back" | "none">("none");
   const mobileScrollRef = useRef<HTMLDivElement | null>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileNavRef = useRef<HTMLDivElement>(null);
 
   // Records this page's own SSR-resolved auth state for client.ts's 401
   // interceptor (see auth-state.ts) — every guest page mounts this exactly
@@ -304,10 +306,39 @@ export function Header({
     };
   }, [isOpen, mobileSearchOpen]);
 
+  // Mobile menu = a modal overlay: while open, Tab cycles only through the
+  // menu button + the menu itself (it used to wander into the page hidden
+  // behind it), and Escape closes it, returning focus to the menu button.
   useEffect(() => {
     if (!isOpen) return;
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setIsOpen(false);
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        mobileMenuButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !mobileNavRef.current || !mobileMenuButtonRef.current) return;
+      // Only while the menu is actually shown (it's lg:hidden — a desktop
+      // resize with isOpen still true must not trap anything).
+      if (mobileNavRef.current.offsetParent === null) return;
+      const focusable = [
+        mobileMenuButtonRef.current,
+        ...mobileNavRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((element) => element.getClientRects().length > 0);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inside = active != null && focusable.includes(active);
+      if (event.shiftKey && (active === first || !inside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !inside)) {
+        event.preventDefault();
+        first.focus();
+      }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -536,6 +567,7 @@ export function Header({
           </Link>
 
           <button
+            ref={mobileMenuButtonRef}
             type="button"
             onClick={() => {
               setIsOpen((open) => !open);
@@ -856,6 +888,7 @@ export function Header({
           aren't Tab-focusable or read by screen readers. */}
       <div
         id="mobile-nav"
+        ref={mobileNavRef}
         inert={!isOpen}
         className={`absolute inset-x-0 top-full h-[calc(100dvh-4rem)] bg-background transition-[opacity,transform] duration-200 ease-out lg:hidden ${
           isOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"

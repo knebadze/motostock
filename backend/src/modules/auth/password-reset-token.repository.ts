@@ -5,6 +5,20 @@ export const passwordResetTokenRepository = {
     return prisma.passwordResetToken.create({ data });
   },
 
+  // Per-address throttle input (auth.service.ts's requestPasswordReset):
+  // how many links this user was sent since `since`, and the newest one.
+  async recentIssuedForUser(userId: number, since: Date) {
+    const [count, latest] = await Promise.all([
+      prisma.passwordResetToken.count({ where: { userId, createdAt: { gte: since } } }),
+      prisma.passwordResetToken.findFirst({
+        where: { userId },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      }),
+    ]);
+    return { count, latestAt: latest?.createdAt ?? null };
+  },
+
   findByTokenHash(tokenHash: string) {
     return prisma.passwordResetToken.findUnique({ where: { tokenHash } });
   },

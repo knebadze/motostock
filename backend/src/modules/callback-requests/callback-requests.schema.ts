@@ -104,6 +104,8 @@ export const callbackRequestImageParamSchema = z.object({
 
 export const listCallbackRequestsQuerySchema = z.object({
   status: callbackRequestStatusSchema.optional(),
+  // Resolved history only (open requests always come back in full).
+  page: z.coerce.number().int().positive().max(100000).optional(),
 });
 export type ListCallbackRequestsQuery = z.infer<typeof listCallbackRequestsQuerySchema>;
 

@@ -99,6 +99,17 @@ export async function listCallbackRequests(status?: "OPEN" | "RESOLVED"): Promis
   return data.requests;
 }
 
+// Resolved history, one page at a time (paged by the backend).
+export async function listResolvedCallbackRequests(
+  page: number,
+): Promise<{ items: CallbackRequest[]; total: number; page: number; pageSize: number }> {
+  const { data } = await apiClient.get<{ requests: CallbackRequest[]; total: number; page: number; pageSize: number }>(
+    "/callback-requests",
+    { params: { status: "RESOLVED", page } },
+  );
+  return { items: data.requests, total: data.total, page: data.page, pageSize: data.pageSize };
+}
+
 export async function countOpenCallbackRequests(): Promise<number> {
   const { data } = await apiClient.get<{ count: number }>("/callback-requests/open-count");
   return data.count;

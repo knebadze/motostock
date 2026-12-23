@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "../../lib/query-boolean.js";
 import { registry } from "../../docs/registry.js";
 import { localizedStringSchema } from "../../lib/localized.js";
 import { attributeValueTypeSchema } from "../attributes/attributes.schema.js";
@@ -129,7 +130,7 @@ export const productCategoryFacetsQuerySchema = z.object({
   // fitting this vehicle.
   vehicleCatalogId: z.coerce.number().int().positive().optional(),
   brandIds: brandIdsQuerySchema,
-  onSale: z.coerce.boolean().optional(),
+  onSale: queryBoolean.optional(),
   bulkDiscountEventId: z.coerce.number().int().positive().optional(),
   // The /collections/{slug} page: only categories with collection members.
   collectionId: z.coerce.number().int().positive().optional(),
@@ -190,7 +191,7 @@ export const productListQuerySchema = z.object({
   priceMax: z.coerce.number().nonnegative().optional(),
   // "Sale" page (homepage CTA slide + /sale) — narrows to products with at
   // least one variant currently on an active discount, across every category.
-  onSale: z.coerce.boolean().optional(),
+  onSale: queryBoolean.optional(),
   // Narrows to products discounted as part of one BulkDiscountEvent — the
   // homepage hero-slider's event-scoped DISCOUNT slides link here (see
   // bulk-discount-events.service.ts's setEventHeroSlide).
@@ -203,10 +204,10 @@ export const productListQuerySchema = z.object({
   // isFeaturedOnHomepage checkbox ticked (see createProductSchema below),
   // across every category. Unlike onSale/bulkDiscountEventId this isn't
   // computed from discount rows at all — it's a plain admin-curated flag.
-  featured: z.coerce.boolean().optional(),
+  featured: queryBoolean.optional(),
   // Homepage SEASONAL_PRODUCTS carousel: only products whose season
   // attribute matches the current season (see lib/season.ts).
-  seasonal: z.coerce.boolean().optional(),
+  seasonal: queryBoolean.optional(),
   // Homepage sliders (see homepage-sections module) cap how many products
   // they pull — optional everywhere else.
   limit: z.coerce.number().int().positive().max(50).optional(),
