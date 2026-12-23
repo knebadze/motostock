@@ -23,7 +23,7 @@ const ORDER_STATUSES_CACHE_KEY = "order-statuses";
 // editing the Key field too) or deleting an as-yet-unused one would silently
 // break checkout/cancellation/status emails instead of failing loudly at
 // the point of misuse. Every other order status an admin adds is free-form.
-const RESERVED_ORDER_STATUS_KEYS = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"];
+const RESERVED_ORDER_STATUS_KEYS = ["PENDING", "CONFIRMED", "SHIPPED", "READY_FOR_PICKUP", "DELIVERED", "CANCELLED"];
 
 export async function listOrderStatuses() {
   const cached = cache.get<OrderStatus[]>(ORDER_STATUSES_CACHE_KEY);

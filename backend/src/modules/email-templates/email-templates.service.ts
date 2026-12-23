@@ -49,9 +49,18 @@ const DEFAULTS: Record<
     subjectKa: "შეკვეთა გზაშია — {{orderCode}}",
     subjectEn: "Order out for delivery — {{orderCode}}",
     subjectRu: "Заказ у курьера — {{orderCode}}",
-    bodyKa: "<p>გამარჯობა, {{customerName}}!</p><p>თქვენი შეკვეთა #{{orderCode}} კურიერთანაა და მალე მიგეწოდებათ.</p>",
-    bodyEn: "<p>Hi {{customerName}},</p><p>Your order #{{orderCode}} is out for delivery.</p>",
-    bodyRu: "<p>Здравствуйте, {{customerName}}!</p><p>Ваш заказ №{{orderCode}} передан курьеру.</p>",
+    bodyKa: "<p>გამარჯობა, {{customerName}}!</p><p>თქვენი შეკვეთა #{{orderCode}} კურიერთანაა და მალე მიგეწოდებათ.</p><p>თრექინგ ნომერი: {{trackingNumber}}</p>",
+    bodyEn: "<p>Hi {{customerName}},</p><p>Your order #{{orderCode}} is out for delivery.</p><p>Tracking number: {{trackingNumber}}</p>",
+    bodyRu: "<p>Здравствуйте, {{customerName}}!</p><p>Ваш заказ №{{orderCode}} передан курьеру.</p><p>Трек-номер: {{trackingNumber}}</p>",
+  },
+  // PICKUP orders' counterpart of ORDER_SHIPPED — vars add shopAddress.
+  ORDER_READY_FOR_PICKUP: {
+    subjectKa: "შეკვეთა მზადაა გასატანად — {{orderCode}}",
+    subjectEn: "Your order is ready for pickup — {{orderCode}}",
+    subjectRu: "Заказ готов к выдаче — {{orderCode}}",
+    bodyKa: "<p>გამარჯობა, {{customerName}}!</p><p>თქვენი შეკვეთა #{{orderCode}} მზადაა — შეგიძლიათ გაიტანოთ მაღაზიიდან.</p><p>მისამართი: {{shopAddress}}</p>",
+    bodyEn: "<p>Hi {{customerName}},</p><p>Your order #{{orderCode}} is ready — you can pick it up at the shop.</p><p>Address: {{shopAddress}}</p>",
+    bodyRu: "<p>Здравствуйте, {{customerName}}!</p><p>Ваш заказ №{{orderCode}} готов — его можно забрать в магазине.</p><p>Адрес: {{shopAddress}}</p>",
   },
   ORDER_DELIVERED: {
     subjectKa: "შეკვეთა ჩაბარებულია — {{orderCode}}",
@@ -109,6 +118,16 @@ const DEFAULTS: Record<
     bodyKa: "<p>გამარჯობა, {{customerName}}!</p><p>Motostock-ის გუნდი გულითადად გილოცავთ დაბადების დღეს! გისურვებთ ჯანმრთელობას და უსაფრთხო გზებს.</p>",
     bodyEn: "<p>Hi {{customerName}},</p><p>The Motostock team wishes you a very happy birthday! Stay healthy and ride safe.</p>",
     bodyRu: "<p>Здравствуйте, {{customerName}}!</p><p>Команда Motostock от всей души поздравляет вас с днём рождения! Желаем здоровья и безопасных дорог.</p>",
+  },
+  // Stock alert (stock-notifications.service.ts) — vars productName,
+  // productUrl. Sent in the subscriber's language (sendEmailTemplate locale).
+  BACK_IN_STOCK: {
+    subjectKa: "მარაგში დაბრუნდა: {{productName}}",
+    subjectEn: "Back in stock: {{productName}}",
+    subjectRu: "Снова в наличии: {{productName}}",
+    bodyKa: "<p>გამარჯობა!</p><p>პროდუქტი, რომელსაც ელოდებოდით — <strong>{{productName}}</strong> — ისევ მარაგშია.</p><p><a href=\"{{productUrl}}\">ნახეთ პროდუქტი</a></p><p>მარაგი შეზღუდულია, ამიტომ არ დააყოვნოთ.</p>",
+    bodyEn: "<p>Hello!</p><p>The product you were waiting for — <strong>{{productName}}</strong> — is back in stock.</p><p><a href=\"{{productUrl}}\">View the product</a></p><p>Stock is limited, so don't wait too long.</p>",
+    bodyRu: "<p>Здравствуйте!</p><p>Товар, который вы ждали, — <strong>{{productName}}</strong> — снова в наличии.</p><p><a href=\"{{productUrl}}\">Посмотреть товар</a></p><p>Количество ограничено, не откладывайте.</p>",
   },
 };
 
@@ -208,24 +227,31 @@ function renderText(text: string, vars: Record<string, string>, escape: boolean)
 // Always sent in Georgian — no per-user language preference exists
 // anywhere in this codebase yet (see the User model), same as the
 // pre-existing password-reset email, until that changes.
+// `locale` picks the subject/body language (default Georgian — what every
+// other caller has always sent). `throwOnError` is for callers that must
+// know whether the mail went out (the stock-alert sweep only deletes a
+// subscription after a successful send); everyone else stays best-effort.
 export async function sendEmailTemplate(
   key: EmailTemplateKey,
   to: string,
   vars: Record<string, string>,
+  options: { locale?: string; throwOnError?: boolean } = {},
 ): Promise<void> {
-  if (!isMailerConfigured()) return;
+  if (!isMailerConfigured()) {
+    if (options.throwOnError) throw new Error("Mailer is not configured");
+    return;
+  }
 
   try {
     await ensureBootstrapped();
     const row = await emailTemplatesRepository.findByKey(key);
     if (!row) return;
 
-    await sendTemplatedEmail(
-      to,
-      renderText(row.subjectKa, vars, false),
-      renderText(row.bodyKa, vars, true),
-    );
+    const subject = options.locale === "en" ? row.subjectEn : options.locale === "ru" ? row.subjectRu : row.subjectKa;
+    const body = options.locale === "en" ? row.bodyEn : options.locale === "ru" ? row.bodyRu : row.bodyKa;
+    await sendTemplatedEmail(to, renderText(subject, vars, false), renderText(body, vars, true));
   } catch (err) {
     logger.error({ err, key }, "Failed to send templated email");
+    if (options.throwOnError) throw err;
   }
 }

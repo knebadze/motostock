@@ -8,10 +8,12 @@ export const emailTemplateKeySchema = z.enum([
   "ORDER_SHIPPED",
   "ORDER_DELIVERED",
   "ORDER_CANCELLED",
+  "ORDER_READY_FOR_PICKUP",
   "NEW_ORDER_ADMIN",
   "ORDER_REQUEST_ADMIN",
   "CALLBACK_REQUEST_ADMIN",
   "BIRTHDAY",
+  "BACK_IN_STOCK",
 ]);
 export type EmailTemplateKeyInput = z.infer<typeof emailTemplateKeySchema>;
 

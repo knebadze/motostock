@@ -261,6 +261,8 @@ async function deletePersonalExtras(
 ) {
   await tx.authEvent.deleteMany({ where: { OR: [{ userId }, { email }] } });
   await tx.newsletterSubscriber.deleteMany({ where: { email } });
+  // Pending back-in-stock alerts carry the address too.
+  await tx.stockNotification.deleteMany({ where: { email: email.toLowerCase() } });
   // "Call me back" requests carry no user id — matched by the phone.
   if (phone) await tx.callbackRequest.deleteMany({ where: { phone } });
   await tx.user.deleteMany({ where: { mergedIntoUserId: userId, isWalkIn: true, orders: { none: {} } } });

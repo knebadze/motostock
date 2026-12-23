@@ -147,7 +147,8 @@ test("შეკვეთა A — მომხმარებლის გაუ
 });
 
 test("შეკვეთა A — „გაგზავნილი“ → „მიწოდებული“; სტატუსების ისტორიაში 3 ცვლილება", async () => {
-  await setOrderStatusInUi(ids.orderA, codes.orderA, ["SHIPPED", "DELIVERED"]);
+  // A PICKUP order — its "step 2" is READY_FOR_PICKUP (SHIPPED is courier-only).
+  await setOrderStatusInUi(ids.orderA, codes.orderA, ["READY_FOR_PICKUP", "DELIVERED"]);
   const order = await getOrder(ids.orderA);
   const history = (order.statusHistory as { status?: { key: string }; toStatus?: { key: string } }[]) ?? [];
   expect(history.length, "status history entries").toBeGreaterThanOrEqual(3);
@@ -180,7 +181,7 @@ test("დარეკვის თხოვნა განცხადები
   });
   ids.callback = entityOf(body).id;
   await page.goto("/admin/order-requests");
-  await page.getByRole("button", { name: /დარეკვის თხოვნები/ }).click();
+  await page.getByRole("button", { name: /საიტის თხოვნები/ }).click();
   const card = page.locator("main li").filter({ hasText: `E2E-TEST დამრეკი ${run}` });
   await card.getByPlaceholder("მაგ. დავურეკე, ხვალ მოვა შოურუმში").fill("E2E: დავურეკე");
   const resolved = waitForApi(page, "PATCH", new RegExp(`/api/callback-requests/${ids.callback}/resolve$`));

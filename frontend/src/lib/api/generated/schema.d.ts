@@ -10437,6 +10437,59 @@ export interface paths {
         };
         trace?: never;
     };
+    "/callback-requests/{id}/in-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Take a callback request (OPEN → IN_PROGRESS) (admin/operator) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MarkCallbackRequestInProgressInput"];
+                };
+            };
+            responses: {
+                /** @description In progress */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            request: components["schemas"]["CallbackRequest"];
+                        };
+                    };
+                };
+                /** @description Not OPEN any more */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/callback-requests": {
         parameters: {
             query?: never;
@@ -10449,6 +10502,7 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: "OPEN" | "RESOLVED";
+                    kind?: "LISTING_CALLBACK" | "WORKSHOP" | "TOW_TRUCK" | "SPECIAL_ORDER";
                     page?: number;
                 };
                 header?: never;
@@ -10700,6 +10754,75 @@ export interface paths {
                 };
                 /** @description Invalid input */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock-notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to be emailed when an out-of-stock product variant is back in stock (public) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateStockNotificationInput"];
+                };
+            };
+            responses: {
+                /** @description Subscribed */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description Variant not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Already in stock */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Too many subscriptions */
+                429: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -14053,6 +14176,86 @@ export interface paths {
                     };
                 };
                 /** @description Invalid status, or the order is already CANCELLED (terminal — status changes are refused; the customer can reorder instead) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Not authenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/orders/{id}/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set or clear a COURIER order's tracking number (admin/operator) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateOrderTrackingInput"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            order: components["schemas"]["AdminOrder"];
+                        };
+                    };
+                };
+                /** @description Not a COURIER order */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -20694,6 +20897,10 @@ export interface components {
             statusId: number;
             cancellationReasonId?: number;
             cancellationNote?: string;
+            trackingNumber?: string;
+        };
+        UpdateOrderTrackingInput: {
+            trackingNumber: string | null;
         };
         OrderItem: {
             id: number | null;
@@ -20803,6 +21010,7 @@ export interface components {
             deliverySpeed: "STANDARD" | "EXPRESS" | null;
             deliveryCost: number;
             deliveryTimeSnapshot: string | null;
+            trackingNumber: string | null;
             total: number;
             /** Format: date-time */
             createdAt: string;
@@ -21084,8 +21292,13 @@ export interface components {
         ResolveCallbackRequestInput: {
             adminNote?: string;
         };
+        MarkCallbackRequestInProgressInput: {
+            adminNote?: string;
+        };
         CallbackRequest: {
             id: number;
+            /** @enum {string} */
+            kind: "LISTING_CALLBACK" | "WORKSHOP" | "TOW_TRUCK" | "SPECIAL_ORDER";
             itemTitle: string;
             vehicleListing: {
                 id: number;
@@ -21097,7 +21310,7 @@ export interface components {
             productLink: string | null;
             imageUrls: string[];
             /** @enum {string} */
-            status: "OPEN" | "RESOLVED";
+            status: "OPEN" | "IN_PROGRESS" | "RESOLVED";
             adminNote: string | null;
             /** Format: date-time */
             createdAt: string;
@@ -21107,6 +21320,14 @@ export interface components {
                 firstName: string;
                 lastName: string;
             } | null;
+        };
+        CreateStockNotificationInput: {
+            productVariantId: number;
+            /** Format: email */
+            email: string;
+            /** @enum {string} */
+            locale: "ka" | "en" | "ru";
+            website?: string;
         };
         UpdateEmailTemplateInput: {
             subject: {
@@ -21124,7 +21345,7 @@ export interface components {
             /** @example 1 */
             id: number;
             /** @enum {string} */
-            key: "ORDER_PLACED" | "ORDER_CONFIRMED" | "ORDER_SHIPPED" | "ORDER_DELIVERED" | "ORDER_CANCELLED" | "NEW_ORDER_ADMIN" | "ORDER_REQUEST_ADMIN" | "CALLBACK_REQUEST_ADMIN" | "BIRTHDAY";
+            key: "ORDER_PLACED" | "ORDER_CONFIRMED" | "ORDER_SHIPPED" | "ORDER_DELIVERED" | "ORDER_CANCELLED" | "ORDER_READY_FOR_PICKUP" | "NEW_ORDER_ADMIN" | "ORDER_REQUEST_ADMIN" | "CALLBACK_REQUEST_ADMIN" | "BIRTHDAY" | "BACK_IN_STOCK";
             subject: {
                 ka: string;
                 en: string;

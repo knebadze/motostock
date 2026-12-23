@@ -2,7 +2,10 @@ import { z } from "zod";
 import { registry } from "../../docs/registry.js";
 import { phoneField } from "../../lib/phone.js";
 
-export const callbackRequestStatusSchema = z.enum(["OPEN", "RESOLVED"]);
+// IN_PROGRESS: picked up by staff, not finished — still in the active list.
+export const callbackRequestStatusSchema = z.enum(["OPEN", "IN_PROGRESS", "RESOLVED"]);
+// Which public form it came from (the inbox's type filter/label).
+export const callbackRequestKindSchema = z.enum(["LISTING_CALLBACK", "WORKSHOP", "TOW_TRUCK", "SPECIAL_ORDER"]);
 
 // The forms' spam trap (frontend HoneypotField) — empty from a real
 // visitor; anything in it marks a bot (see the routes' dropBotSubmission).
@@ -103,7 +106,9 @@ export const callbackRequestImageParamSchema = z.object({
 });
 
 export const listCallbackRequestsQuerySchema = z.object({
-  status: callbackRequestStatusSchema.optional(),
+  // OPEN = the active list (OPEN + IN_PROGRESS, unpaged); RESOLVED = paged history.
+  status: z.enum(["OPEN", "RESOLVED"]).optional(),
+  kind: callbackRequestKindSchema.optional(),
   // Resolved history only (open requests always come back in full).
   page: z.coerce.number().int().positive().max(100000).optional(),
 });
@@ -115,10 +120,18 @@ export const resolveCallbackRequestSchema = registry.register(
 );
 export type ResolveCallbackRequestInput = z.infer<typeof resolveCallbackRequestSchema>;
 
+// "Taking it" (OPEN → IN_PROGRESS), with an optional note for colleagues.
+export const markCallbackRequestInProgressSchema = registry.register(
+  "MarkCallbackRequestInProgressInput",
+  z.object({ adminNote: z.string().trim().max(1000).optional() }),
+);
+export type MarkCallbackRequestInProgressInput = z.infer<typeof markCallbackRequestInProgressSchema>;
+
 export const callbackRequestResponseSchema = registry.register(
   "CallbackRequest",
   z.object({
     id: z.int(),
+    kind: callbackRequestKindSchema,
     itemTitle: z.string(),
     // null once the listing was deleted.
     vehicleListing: z.object({ id: z.int() }).nullable(),

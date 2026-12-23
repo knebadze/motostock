@@ -6,6 +6,7 @@ const STATUS_BAR_CLASSES: Record<string, string> = {
   PENDING: "bg-gray-400",
   CONFIRMED: "bg-blue-500",
   SHIPPED: "bg-amber-500",
+  READY_FOR_PICKUP: "bg-amber-500",
   DELIVERED: "bg-green-500",
   CANCELLED: "bg-red-500",
 };

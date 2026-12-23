@@ -14,6 +14,7 @@ import {
   getAdminOrderPackingSlipUrl,
   getAnyOrder,
   updateOrderStatus,
+  updateOrderTracking,
   retryOrderFinaSync,
   type AdminOrder,
 } from "@/lib/api/orders";
@@ -27,7 +28,19 @@ import { DELIVERY_SPEED_LABELS, DELIVERY_METHOD_LABELS, PAYMENT_METHOD_LABELS, R
 
 // System statuses in lifecycle order — see the backend's STATUS_RANK
 // (orders-admin.service.ts). Custom statuses have no rank.
-const STATUS_RANK: Partial<Record<string, number>> = { PENDING: 0, CONFIRMED: 1, SHIPPED: 2, DELIVERED: 3 };
+const STATUS_RANK: Partial<Record<string, number>> = {
+  PENDING: 0,
+  CONFIRMED: 1,
+  SHIPPED: 2,
+  READY_FOR_PICKUP: 2,
+  DELIVERED: 3,
+};
+// Each delivery method has its own "step 2" status (backend
+// assertStatusMatchesDeliveryMethod) — the other one isn't offered.
+const STATUS_ONLY_FOR: Partial<Record<string, "COURIER" | "PICKUP">> = {
+  SHIPPED: "COURIER",
+  READY_FOR_PICKUP: "PICKUP",
+};
 
 export function OrderDetailModal({
   orderId,
@@ -50,6 +63,9 @@ export function OrderDetailModal({
   const [cancellationReasons, setCancellationReasons] = useState<LookupItem[]>([]);
   const [cancellationReasonId, setCancellationReasonId] = useState("");
   const [cancellationNote, setCancellationNote] = useState("");
+  // Entered with the move to SHIPPED, or edited any time on a courier order.
+  const [trackingInput, setTrackingInput] = useState("");
+  const [savingTracking, setSavingTracking] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,6 +75,7 @@ export function OrderDetailModal({
         if (!cancelled) {
           setOrder(data);
           setStatusId(String(data.status.id));
+          setTrackingInput(data.trackingNumber ?? "");
           setCancellationReasons(reasons);
         }
       })
@@ -78,8 +95,24 @@ export function OrderDetailModal({
     };
   }, [orderId, onClose]);
 
-  const isCancellingTo =
-    statuses.find((status) => String(status.id) === statusId)?.key === "CANCELLED";
+  const targetStatusKey = statuses.find((status) => String(status.id) === statusId)?.key;
+  const isCancellingTo = targetStatusKey === "CANCELLED";
+  const isShippingTo = targetStatusKey === "SHIPPED";
+
+  async function handleTrackingSave() {
+    if (!order) return;
+    setSavingTracking(true);
+    try {
+      const updated = await updateOrderTracking(order.id, trackingInput.trim() || null);
+      setOrder(updated);
+      setTrackingInput(updated.trackingNumber ?? "");
+      toast.success("თრექინგ ნომერი შენახულია");
+    } catch (error) {
+      toast.error(error instanceof ApiRequestError ? error.message : "შენახვა ვერ მოხერხდა");
+    } finally {
+      setSavingTracking(false);
+    }
+  }
 
   async function handleStatusSave() {
     if (!order || statusId === String(order.status.id)) return;
@@ -96,6 +129,7 @@ export function OrderDetailModal({
         Number(statusId),
         isCancellingTo ? Number(cancellationReasonId) : undefined,
         isCancellingTo ? cancellationNote.trim() || undefined : undefined,
+        isShippingTo ? trackingInput.trim() || undefined : undefined,
       );
       setOrder(updated);
       setCancellationReasonId("");
@@ -173,6 +207,8 @@ export function OrderDetailModal({
   const statusOptions = statuses
     .filter((status) => {
       if (order && status.id === order.status.id) return true;
+      const onlyFor = STATUS_ONLY_FOR[status.key];
+      if (order && onlyFor && onlyFor !== order.deliveryMethod) return false;
       const rank = STATUS_RANK[status.key];
       return rank == null || rank > highestReachedRank;
     })
@@ -287,6 +323,42 @@ export function OrderDetailModal({
             <div className="flex items-center gap-2 rounded-xl border border-border p-4">
               <span className="text-sm font-medium text-foreground">გადახდა:</span>
               <PaymentStatusBadge status={order.paymentStatus} />
+            </div>
+          )}
+
+          {/* Courier orders: tracking number — typed together with the move
+              to "out for delivery" (it goes into that email), and editable
+              afterwards. */}
+          {order.deliveryMethod === "COURIER" && order.status.key !== "CANCELLED" && (
+            <div className="flex flex-col gap-1.5 rounded-xl border border-border p-4">
+              <label htmlFor="order-tracking-number" className="text-sm font-medium">
+                თრექინგ ნომერი
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  id="order-tracking-number"
+                  value={trackingInput}
+                  onChange={(event) => setTrackingInput(event.target.value)}
+                  maxLength={100}
+                  placeholder="კურიერის გზავნილის ნომერი"
+                  className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+                {!isShippingTo && (
+                  <button
+                    type="button"
+                    onClick={handleTrackingSave}
+                    disabled={savingTracking || trackingInput.trim() === (order.trackingNumber ?? "")}
+                    className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {savingTracking ? "..." : "ნომრის შენახვა"}
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {isShippingTo && statusId !== String(order.status.id)
+                  ? "შეინახება სტატუსთან ერთად და მოხვდება მომხმარებლის იმეილში."
+                  : "მომხმარებელი ხედავს შეკვეთის გვერდზე."}
+              </p>
             </div>
           )}
 

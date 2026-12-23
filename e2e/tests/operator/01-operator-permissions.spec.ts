@@ -314,7 +314,8 @@ test.describe("ოპერატორის სამუშაო ნაკა
     await search.press("Enter");
     await tableRow(page, names.orderCode).getByRole("button", { name: "სრულად ნახვა" }).click();
     const dialog = modal(page);
-    for (const key of ["CONFIRMED", "SHIPPED"]) {
+    // PICKUP order — READY_FOR_PICKUP is its counterpart of SHIPPED.
+    for (const key of ["CONFIRMED", "READY_FOR_PICKUP"]) {
       await pickSelectByLabel(page, "შეკვეთის სტატუსი", statuses.find((status) => status.key === key)!.nameKa, dialog);
       const saved = waitForApi(page, "PATCH", new RegExp(`/api/orders/${ids.order}/status$`));
       await dialog.getByRole("button", { name: "შენახვა", exact: true }).click();
@@ -336,7 +337,7 @@ test.describe("ოპერატორის სამუშაო ნაკა
     });
     ids.callback = entityOf(body).id;
     await page.goto("/admin/order-requests");
-    await page.getByRole("button", { name: /დარეკვის თხოვნები/ }).click();
+    await page.getByRole("button", { name: /საიტის თხოვნები/ }).click();
     const card = page.locator("main li").filter({ hasText: `E2E-TEST ოპერატორის დამრეკი ${run}` });
     await card.getByPlaceholder("მაგ. დავურეკე, ხვალ მოვა შოურუმში").fill("E2E: ოპერატორმა დაურეკა");
     const resolved = waitForApi(page, "PATCH", new RegExp(`/api/callback-requests/${ids.callback}/resolve$`));

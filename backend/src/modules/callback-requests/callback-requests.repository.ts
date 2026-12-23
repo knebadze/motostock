@@ -1,6 +1,6 @@
 import { prisma } from "../../config/prisma.js";
 import { RESOLVED_REQUESTS_PAGE_SIZE } from "../../lib/pagination.js";
-import type { CallbackRequestStatus } from "../../generated/prisma/index.js";
+import type { CallbackRequestKind, CallbackRequestStatus } from "../../generated/prisma/index.js";
 
 const adminInclude = {
   vehicleListing: { select: { id: true } },
@@ -28,6 +28,7 @@ export const callbackRequestsRepository = {
   },
 
   create(data: {
+    kind: CallbackRequestKind;
     vehicleListingId: number | null;
     itemTitle: string;
     name: string;
@@ -44,8 +45,20 @@ export const callbackRequestsRepository = {
   // ones are history: paged (RESOLVED_REQUESTS_PAGE_SIZE per page, `total`
   // alongside) instead of the old hard cap of 200, which made anything older
   // simply unreachable.
-  async findManyForAdmin(status: CallbackRequestStatus | undefined, page: number) {
-    const where = status ? { status } : undefined;
+  // status "OPEN" = the whole active list: new (OPEN) and IN_PROGRESS ones.
+  async findManyForAdmin(
+    status: Exclude<CallbackRequestStatus, "IN_PROGRESS"> | undefined,
+    page: number,
+    kind?: CallbackRequestKind,
+  ) {
+    const where = {
+      ...(status === "OPEN"
+        ? { status: { in: ["OPEN", "IN_PROGRESS"] as CallbackRequestStatus[] } }
+        : status
+          ? { status }
+          : {}),
+      ...(kind ? { kind } : {}),
+    };
     if (status === "OPEN") {
       const rows = await prisma.callbackRequest.findMany({ where, include: adminInclude, orderBy: { createdAt: "desc" } });
       return { rows, total: rows.length };
@@ -72,10 +85,25 @@ export const callbackRequestsRepository = {
   },
 
   // Compare-and-set, same as order requests.
+  // From OPEN or IN_PROGRESS. A null note keeps the one written when the
+  // request was taken.
   resolve(id: number, resolvedByUserId: number, adminNote: string | null) {
     return prisma.callbackRequest.updateMany({
+      where: { id, status: { in: ["OPEN", "IN_PROGRESS"] } },
+      data: {
+        status: "RESOLVED",
+        resolvedAt: new Date(),
+        resolvedByUserId,
+        ...(adminNote != null ? { adminNote } : {}),
+      },
+    });
+  },
+
+  // OPEN → IN_PROGRESS only (compare-and-set like resolve).
+  markInProgress(id: number, adminNote: string | null) {
+    return prisma.callbackRequest.updateMany({
       where: { id, status: "OPEN" },
-      data: { status: "RESOLVED", resolvedAt: new Date(), resolvedByUserId, adminNote },
+      data: { status: "IN_PROGRESS", ...(adminNote != null ? { adminNote } : {}) },
     });
   },
 };

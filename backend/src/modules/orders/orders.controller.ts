@@ -12,13 +12,14 @@ import {
   getAnyOrderInvoicePdf,
   getAnyOrderPackingSlipPdf,
 } from "./orders-query.service.js";
-import { updateOrderStatus, retryOrderFinaSync, resolveOrderFinaSync } from "./orders-admin.service.js";
+import { updateOrderStatus, retryOrderFinaSync, resolveOrderFinaSync, setOrderTrackingNumber } from "./orders-admin.service.js";
 import type { ResolveFinaPushInput } from "./orders.schema.js";
 import type {
   CheckoutInput,
   DownloadInvoiceQuery,
   ListOrdersQuery,
   UpdateOrderStatusInput,
+  UpdateOrderTrackingInput,
 } from "./orders.schema.js";
 import {
   countOpenOrderRequests,
@@ -127,7 +128,16 @@ export async function updateStatus(
     req.body.cancellationReasonId,
     req.body.cancellationNote,
     requireUserId(req),
+    req.body.trackingNumber,
   );
+  res.status(200).json({ order });
+}
+
+export async function updateTracking(
+  req: Request<{ id: string }, unknown, UpdateOrderTrackingInput>,
+  res: Response,
+) {
+  const order = await setOrderTrackingNumber(Number(req.params.id), req.body.trackingNumber);
   res.status(200).json({ order });
 }
 

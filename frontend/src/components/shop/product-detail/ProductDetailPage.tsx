@@ -19,6 +19,7 @@ import { ProductGallery } from "./ProductGallery";
 import { VariantPicker } from "./VariantPicker";
 import { ProductSpecs } from "./ProductSpecs";
 import { BuyTogether } from "./BuyTogether";
+import { BackInStockForm } from "./BackInStockForm";
 
 // The thumbnail strip always shows every photo across every variant (plus
 // the product's own image as a fallback) so it stays populated and browsable
@@ -228,6 +229,12 @@ export function ProductDetailPage({
               labelAdded={tShop("compareAddedLabel")}
             />
           </div>
+
+          {/* Out of stock → "notify me when it's back" (keyed: a variant
+              switch starts a fresh form). */}
+          {selectedVariant && outOfStock && (
+            <BackInStockForm key={selectedVariant.id} productVariantId={selectedVariant.id} />
+          )}
 
           {deliveryInfo}
 

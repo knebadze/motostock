@@ -19,6 +19,8 @@ import {
   createWorkshopBookingSchema,
   listCallbackRequestsQuerySchema,
   resolveCallbackRequestSchema,
+  markCallbackRequestInProgressSchema,
+  type MarkCallbackRequestInProgressInput,
   type CreateCallbackRequestInput,
   type CreateSpecialOrderRequestInput,
   type CreateTowTruckRequestInput,
@@ -35,6 +37,7 @@ import {
   getCallbackRequestImagePath,
   listCallbackRequests,
   resolveCallbackRequest,
+  markCallbackRequestInProgress,
 } from "./callback-requests.service.js";
 
 export const callbackRequestsRouter = Router();
@@ -154,7 +157,38 @@ callbackRequestsRouter.patch(
   },
 );
 
+callbackRequestsRouter.patch(
+  "/:id/in-progress",
+  requireAuth,
+  requireRole(ROLES.ADMIN, ROLES.OPERATOR),
+  validate(callbackRequestIdParamSchema, "params"),
+  validate(markCallbackRequestInProgressSchema),
+  async (req: Request<{ id: string }, unknown, MarkCallbackRequestInProgressInput>, res: Response) => {
+    const request = await markCallbackRequestInProgress(Number(req.params.id), req.body.adminNote);
+    res.status(200).json({ request });
+  },
+);
+
 const security = [{ cookieAuth: [] }];
+
+registry.registerPath({
+  method: "patch",
+  path: "/callback-requests/{id}/in-progress",
+  tags: ["CallbackRequests"],
+  summary: "Take a callback request (OPEN → IN_PROGRESS) (admin/operator)",
+  security,
+  request: {
+    params: callbackRequestIdParamSchema,
+    body: { content: { "application/json": { schema: markCallbackRequestInProgressSchema } } },
+  },
+  responses: {
+    200: {
+      description: "In progress",
+      content: { "application/json": { schema: z.object({ request: callbackRequestResponseSchema }) } },
+    },
+    409: { description: "Not OPEN any more", content: { "application/json": { schema: errorResponseSchema } } },
+  },
+});
 
 registry.registerPath({
   method: "post",

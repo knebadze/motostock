@@ -645,6 +645,7 @@ export function toOrderResponse(order: OrderRow) {
     deliverySpeed: order.deliverySpeed,
     deliveryCost: Number(order.deliveryCost),
     deliveryTimeSnapshot: order.deliveryTimeSnapshot,
+    trackingNumber: order.trackingNumber,
     total: Number(order.total),
     createdAt: order.createdAt,
     statusHistory: order.statusHistory.map((entry) => ({ status: entry.status, createdAt: entry.createdAt })),

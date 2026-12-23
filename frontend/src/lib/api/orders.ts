@@ -174,12 +174,21 @@ export async function updateOrderStatus(
   statusId: number,
   cancellationReasonId?: number,
   cancellationNote?: string,
+  // Only used when moving a courier order to SHIPPED (goes into its email).
+  trackingNumber?: string,
 ): Promise<AdminOrder> {
   const { data } = await apiClient.patch<{ order: AdminOrder }>(`/orders/${id}/status`, {
     statusId,
     cancellationReasonId,
     cancellationNote,
+    trackingNumber,
   });
+  return data.order;
+}
+
+// Set / clear (null) a courier order's tracking number.
+export async function updateOrderTracking(id: number, trackingNumber: string | null): Promise<AdminOrder> {
+  const { data } = await apiClient.patch<{ order: AdminOrder }>(`/orders/${id}/tracking`, { trackingNumber });
   return data.order;
 }
 

@@ -19,6 +19,7 @@ import {
   resolveInitialOrderStatusId,
 } from "./orders.service.js";
 import { getAnyOrder } from "./orders-query.service.js";
+import { getCompanyInfo } from "../company-info/company-info.service.js";
 
 // Status-transition/FINA-retry half of the admin order surface — split out
 // of orders.service.ts (which keeps the checkout/placement flow and the
@@ -34,6 +35,7 @@ type OrderRow = NonNullable<Awaited<ReturnType<typeof ordersRepository.findById>
 const STATUS_KEY_TO_EMAIL_TEMPLATE: Partial<Record<string, EmailTemplateKey>> = {
   CONFIRMED: "ORDER_CONFIRMED",
   SHIPPED: "ORDER_SHIPPED",
+  READY_FOR_PICKUP: "ORDER_READY_FOR_PICKUP",
   DELIVERED: "ORDER_DELIVERED",
   CANCELLED: "ORDER_CANCELLED",
 };
@@ -74,9 +76,23 @@ function toOrderStatusUpdateResponse(order: OrderRow) {
 const STATUS_RANK: Partial<Record<string, number>> = {
   PENDING: 0,
   CONFIRMED: 1,
+  // The same step for the two delivery methods — an order only ever takes
+  // the one matching its method (see assertStatusMatchesDeliveryMethod).
   SHIPPED: 2,
+  READY_FOR_PICKUP: 2,
   DELIVERED: 3,
 };
+
+// "Out for delivery" only makes sense for a courier order, "ready for
+// pickup" only for a pickup one — each also sends its own customer email.
+function assertStatusMatchesDeliveryMethod(existing: OrderRow, targetKey: string) {
+  if (targetKey === "SHIPPED" && existing.deliveryMethod !== "COURIER") {
+    throw new ApiError(400, "„კურიერთანაა“ მხოლოდ კურიერით მიწოდების შეკვეთაზეა შესაძლებელი — აირჩიეთ „მზადაა გასატანად“", "ORDER_STATUS_DELIVERY_MISMATCH");
+  }
+  if (targetKey === "READY_FOR_PICKUP" && existing.deliveryMethod !== "PICKUP") {
+    throw new ApiError(400, "„მზადაა გასატანად“ მხოლოდ მაღაზიიდან გატანის შეკვეთაზეა შესაძლებელი", "ORDER_STATUS_DELIVERY_MISMATCH");
+  }
+}
 
 function assertStatusTransitionAllowed(existing: OrderRow, targetKey: string) {
   const reachedKeys = new Set([existing.status.key, ...existing.statusHistory.map((entry) => entry.status.key)]);
@@ -108,6 +124,9 @@ export async function updateOrderStatus(
   cancellationReasonId?: number,
   cancellationNote?: string,
   changedByUserId: number | null = null,
+  // Optional, entered together with the move to SHIPPED (it goes into that
+  // email); editable later via setOrderTrackingNumber.
+  trackingNumber?: string,
 ) {
   const status = await orderStatusesRepository.findById(statusId);
   if (!status) {
@@ -168,6 +187,7 @@ export async function updateOrderStatus(
   }
 
   assertStatusTransitionAllowed(existing, status.key);
+  assertStatusMatchesDeliveryMethod(existing, status.key);
 
   // Cancelling restores the stock placeOrder originally decremented. No
   // other transition (e.g. CONFIRMED -> SHIPPED) ever touches stock.
@@ -201,6 +221,7 @@ export async function updateOrderStatus(
     {
       cancellationReasonId: isCancelling ? cancellationReasonId! : null,
       cancellationNote: isCancelling ? (cancellationNote ?? null) : null,
+      ...(status.key === "SHIPPED" && trackingNumber ? { trackingNumber } : {}),
     },
     stockAdjustment,
     existing.statusId,
@@ -217,14 +238,36 @@ export async function updateOrderStatus(
 
   const templateKey = STATUS_KEY_TO_EMAIL_TEMPLATE[status.key];
   if (templateKey) {
+    const shopAddress =
+      templateKey === "ORDER_READY_FOR_PICKUP"
+        ? await getCompanyInfo()
+            .then((info) => [info.city?.nameKa, info.street].filter(Boolean).join(", ") || "—")
+            .catch(() => "—")
+        : "—";
     await sendEmailTemplate(templateKey, order.user.email, {
       customerName: `${order.user.firstName} ${order.user.lastName}`.trim(),
       orderCode: order.orderCode,
       total: Number(order.total).toFixed(2),
+      trackingNumber: order.trackingNumber ?? "—",
+      shopAddress,
     });
   }
 
   return toOrderStatusUpdateResponse(order);
+}
+
+// Staff edit of a COURIER order's tracking number (null clears it). Not
+// emailed — the "shipped" email carries it when entered with that status.
+export async function setOrderTrackingNumber(orderId: number, trackingNumber: string | null) {
+  const order = await ordersRepository.findById(orderId);
+  if (!order) {
+    throw new ApiError(404, "შეკვეთა ვერ მოიძებნა");
+  }
+  if (order.deliveryMethod !== "COURIER") {
+    throw new ApiError(400, "თრექინგ ნომერი მხოლოდ კურიერით მიწოდების შეკვეთას აქვს");
+  }
+  await ordersRepository.setTrackingNumber(orderId, trackingNumber);
+  return getAnyOrder(orderId);
 }
 
 // Admin-triggered manual retry (see fina-sync.service.ts's

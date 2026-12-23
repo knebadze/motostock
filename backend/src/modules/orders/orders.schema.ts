@@ -76,8 +76,23 @@ export const updateOrderStatusSchema = registry.register(
     statusId: z.int().positive(),
     cancellationReasonId: z.int().positive().optional(),
     cancellationNote: z.string().trim().min(1).optional(),
+    // Only used when moving a COURIER order to SHIPPED.
+    trackingNumber: z.string().trim().min(1).max(100).optional(),
   }),
 );
+export const updateOrderTrackingSchema = registry.register(
+  "UpdateOrderTrackingInput",
+  z.object({
+    // Empty / null clears it.
+    trackingNumber: z
+      .string()
+      .trim()
+      .max(100)
+      .nullable()
+      .transform((value) => (value ? value : null)),
+  }),
+);
+export type UpdateOrderTrackingInput = z.infer<typeof updateOrderTrackingSchema>;
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;
 
 const shippingSnapshotSchema = z.object({
@@ -241,6 +256,8 @@ export const orderResponseSchema = registry.register(
     deliverySpeed: orderDeliverySpeedSchema.nullable(),
     deliveryCost: z.number(),
     deliveryTimeSnapshot: z.string().nullable(),
+    // Courier tracking number (COURIER orders, entered by staff).
+    trackingNumber: z.string().nullable(),
     total: z.number(),
     createdAt: z.iso.datetime(),
     // Oldest first.

@@ -13,10 +13,12 @@ const TYPE_LABELS: Record<EmailTemplate["key"], string> = {
   ORDER_SHIPPED: "გზაშია",
   ORDER_DELIVERED: "ჩაბარება",
   ORDER_CANCELLED: "გაუქმება",
+  ORDER_READY_FOR_PICKUP: "მზადაა გასატანად",
   NEW_ORDER_ADMIN: "ახალი შეკვეთა (ადმინი)",
   ORDER_REQUEST_ADMIN: "გაუქმების/დაბრუნების მოთხოვნა (ადმინი)",
   CALLBACK_REQUEST_ADMIN: "დარეკვის თხოვნა (ადმინი)",
   BIRTHDAY: "დაბადების დღე",
+  BACK_IN_STOCK: "მარაგში დაბრუნდა",
 };
 
 // Not every key gets the same variables at send time (see
@@ -28,13 +30,15 @@ const TYPE_LABELS: Record<EmailTemplate["key"], string> = {
 const AVAILABLE_PLACEHOLDERS: Record<EmailTemplate["key"], string[]> = {
   ORDER_PLACED: ["customerName", "orderCode", "total"],
   ORDER_CONFIRMED: ["customerName", "orderCode", "total"],
-  ORDER_SHIPPED: ["customerName", "orderCode", "total"],
+  ORDER_SHIPPED: ["customerName", "orderCode", "total", "trackingNumber"],
   ORDER_DELIVERED: ["customerName", "orderCode", "total"],
   ORDER_CANCELLED: ["customerName", "orderCode", "total"],
+  ORDER_READY_FOR_PICKUP: ["customerName", "orderCode", "total", "shopAddress"],
   NEW_ORDER_ADMIN: ["customerName", "orderCode", "total"],
   ORDER_REQUEST_ADMIN: ["customerName", "orderCode", "total", "requestType", "reason"],
   CALLBACK_REQUEST_ADMIN: ["customerName", "phone", "itemTitle", "preferredTime", "note"],
   BIRTHDAY: ["customerName"],
+  BACK_IN_STOCK: ["productName", "productUrl"],
 };
 
 const inputClassName =

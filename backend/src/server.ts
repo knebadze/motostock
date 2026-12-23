@@ -27,6 +27,7 @@ import {
   SCHEDULED_JOB_ALREADY_RUNNING,
 } from "./modules/scheduled-jobs/scheduled-jobs.service.js";
 import { ApiError } from "./lib/ApiError.js";
+import { sendDueStockNotifications } from "./modules/stock-notifications/stock-notifications.service.js";
 import { recoverInterruptedCampaignSends } from "./modules/newsletter-campaigns/newsletter-campaigns.service.js";
 
 // Every logger.error(...) (the same calls that fill the admin ErrorLog) also
@@ -168,6 +169,19 @@ const dailyScheduledJobCronTasks: ScheduledTask[] = JOB_DEFINITIONS.map((job) =>
   }),
 );
 
+// Back-in-stock alerts: every 15 minutes, email whoever is waiting on a
+// variant that has stock again (FINA sync, an admin edit, a cancelled order
+// — whatever brought it back). Not a registry job: those are daily/monthly.
+const stockNotificationCronTask = cron.schedule(
+  "*/15 * * * *",
+  () => {
+    sendDueStockNotifications().catch((err: unknown) =>
+      logger.error({ err }, "Back-in-stock notification sweep failed"),
+    );
+  },
+  { timezone: "Asia/Tbilisi", noOverlap: true, unref: true },
+);
+
 // Docker Compose sends SIGTERM (then SIGKILL after its ~10s grace period) on
 // every `stop`/`restart`/recreate — i.e. on every deploy, not just a rare
 // crash. Without this, Node's default SIGTERM behavior is to exit
@@ -185,6 +199,7 @@ function shutdown(signal: string) {
   if (finaSyncTimer) clearTimeout(finaSyncTimer);
   if (finaOrderPushTimer) clearTimeout(finaOrderPushTimer);
   dailyScheduledJobCronTasks.forEach((task) => task.stop());
+  stockNotificationCronTask.stop();
 
   const forceExit = setTimeout(() => {
     logger.error("Graceful shutdown timed out, forcing exit");

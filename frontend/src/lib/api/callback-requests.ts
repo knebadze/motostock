@@ -99,13 +99,17 @@ export async function listCallbackRequests(status?: "OPEN" | "RESOLVED"): Promis
   return data.requests;
 }
 
-// Resolved history, one page at a time (paged by the backend).
+export type CallbackRequestKind = CallbackRequest["kind"];
+
+// Resolved history, one page at a time (paged by the backend), optionally
+// of one request type only.
 export async function listResolvedCallbackRequests(
   page: number,
+  kind?: CallbackRequestKind,
 ): Promise<{ items: CallbackRequest[]; total: number; page: number; pageSize: number }> {
   const { data } = await apiClient.get<{ requests: CallbackRequest[]; total: number; page: number; pageSize: number }>(
     "/callback-requests",
-    { params: { status: "RESOLVED", page } },
+    { params: { status: "RESOLVED", page, kind } },
   );
   return { items: data.requests, total: data.total, page: data.page, pageSize: data.pageSize };
 }
@@ -113,6 +117,14 @@ export async function listResolvedCallbackRequests(
 export async function countOpenCallbackRequests(): Promise<number> {
   const { data } = await apiClient.get<{ count: number }>("/callback-requests/open-count");
   return data.count;
+}
+
+// "I'm on it" — OPEN → IN_PROGRESS (stays in the active list).
+export async function markCallbackRequestInProgress(id: number, adminNote?: string): Promise<CallbackRequest> {
+  const { data } = await apiClient.patch<{ request: CallbackRequest }>(`/callback-requests/${id}/in-progress`, {
+    adminNote: adminNote || undefined,
+  });
+  return data.request;
 }
 
 export async function resolveCallbackRequest(id: number, adminNote?: string): Promise<CallbackRequest> {

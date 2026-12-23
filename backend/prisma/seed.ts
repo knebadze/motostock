@@ -145,6 +145,8 @@ const ORDER_STATUSES: LookupEntry[] = [
   { key: "PENDING", nameKa: "მუშავდება", nameEn: "Processing", nameRu: "В обработке" },
   { key: "CONFIRMED", nameKa: "დადასტურებულია", nameEn: "Confirmed", nameRu: "Подтверждён" },
   { key: "SHIPPED", nameKa: "კურიერთანაა", nameEn: "Out for delivery", nameRu: "У курьера" },
+  // The SHIPPED step for PICKUP orders.
+  { key: "READY_FOR_PICKUP", nameKa: "მზადაა გასატანად", nameEn: "Ready for pickup", nameRu: "Готов к выдаче" },
   { key: "DELIVERED", nameKa: "ჩაბარებულია", nameEn: "Delivered", nameRu: "Доставлен" },
   { key: "CANCELLED", nameKa: "გაუქმებულია", nameEn: "Cancelled", nameRu: "Отменён" },
 ];

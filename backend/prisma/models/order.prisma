@@ -123,6 +123,9 @@ model Order {
   deliverySpeed        OrderDeliverySpeed?
   deliveryCost         Decimal             @default(0) @db.Decimal(10, 2)
   deliveryTimeSnapshot String?
+  // Courier's tracking number (COURIER orders) — entered by staff, shown on
+  // the customer's order page and in the "shipped" email.
+  trackingNumber       String?
 
   // Same SetNull reasoning as addressId — the code/percent are also
   // snapshotted so the order stays readable even if the PromoCode is later

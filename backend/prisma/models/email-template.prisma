@@ -11,6 +11,8 @@ enum EmailTemplateKey {
   ORDER_SHIPPED
   ORDER_DELIVERED
   ORDER_CANCELLED
+  // A PICKUP order is waiting at the shop (order status READY_FOR_PICKUP).
+  ORDER_READY_FOR_PICKUP
   // Sent to the admin-configurable notification address (Settings' General
   // tab) right after ORDER_PLACED — see orders.service.ts's placeOrder and
   // settings.service.ts's getAdminNotificationEmail. Skipped entirely while
@@ -26,6 +28,9 @@ enum EmailTemplateKey {
   // a walk-in (isWalkIn: true) row, since those only ever have a synthetic
   // placeholder address (see user.prisma's isWalkIn comment).
   BIRTHDAY
+  // "Notify me when it's back in stock" (stock-notifications module) — sent
+  // in the language the customer signed up in; vars productName, productUrl.
+  BACK_IN_STOCK
 
   @@schema("dbo")
 }

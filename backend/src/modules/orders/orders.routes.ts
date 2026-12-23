@@ -20,6 +20,7 @@ import {
   orderSummaryResponseSchema,
   reorderResultResponseSchema,
   updateOrderStatusSchema,
+  updateOrderTrackingSchema,
   createOrderRequestSchema,
   orderRequestIdParamSchema,
   resolveOrderRequestSchema,
@@ -127,6 +128,13 @@ ordersRouter.patch(
   validate(orderIdParamSchema, "params"),
   validate(updateOrderStatusSchema),
   ordersController.updateStatus,
+);
+ordersRouter.patch(
+  "/:id/tracking",
+  requireRole(ROLES.ADMIN, ROLES.OPERATOR),
+  validate(orderIdParamSchema, "params"),
+  validate(updateOrderTrackingSchema),
+  ordersController.updateTracking,
 );
 ordersRouter.post(
   "/:id/fina-sync",
@@ -281,6 +289,25 @@ registry.registerPath({
   responses: {
     200: { description: "Updated", content: { "application/json": { schema: adminOrderResponse } } },
     400: { description: "Invalid status, or the order is already CANCELLED (terminal — status changes are refused; the customer can reorder instead)", content: { "application/json": { schema: errorResponseSchema } } },
+    401: { description: "Not authenticated", content: { "application/json": { schema: errorResponseSchema } } },
+    403: { description: "Insufficient permissions", content: { "application/json": { schema: errorResponseSchema } } },
+    404: { description: "Not found", content: { "application/json": { schema: errorResponseSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: "patch",
+  path: "/orders/{id}/tracking",
+  tags: ["Orders"],
+  summary: "Set or clear a COURIER order's tracking number (admin/operator)",
+  security,
+  request: {
+    params: orderIdParamSchema,
+    body: { content: { "application/json": { schema: updateOrderTrackingSchema } } },
+  },
+  responses: {
+    200: { description: "Updated", content: { "application/json": { schema: adminOrderResponse } } },
+    400: { description: "Not a COURIER order", content: { "application/json": { schema: errorResponseSchema } } },
     401: { description: "Not authenticated", content: { "application/json": { schema: errorResponseSchema } } },
     403: { description: "Insufficient permissions", content: { "application/json": { schema: errorResponseSchema } } },
     404: { description: "Not found", content: { "application/json": { schema: errorResponseSchema } } },

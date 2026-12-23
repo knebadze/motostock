@@ -34,7 +34,7 @@ async function resolveRequestSubject(input: CreateCallbackRequestInput) {
     const vehicle = [catalog.brand.name, catalog.model.name, catalog.variant, String(input.workshopVehicle.year)]
       .filter(Boolean)
       .join(" ");
-    return { vehicleListingId: null, itemTitle: `სახელოსნო — ${vehicle}` };
+    return { vehicleListingId: null, itemTitle: `სახელოსნო — ${vehicle}`, kind: "WORKSHOP" as const };
   }
   const listing = await callbackRequestsRepository.findListingForRequest(input.vehicleListingId!);
   if (!listing) {
@@ -48,7 +48,7 @@ async function resolveRequestSubject(input: CreateCallbackRequestInput) {
   ]
     .filter(Boolean)
     .join(" ");
-  return { vehicleListingId: listing.id, itemTitle };
+  return { vehicleListingId: listing.id, itemTitle, kind: "LISTING_CALLBACK" as const };
 }
 
 // Abuse caps for the four anonymous forms, on top of the per-IP limiter
@@ -78,9 +78,10 @@ async function assertSubmissionAllowed(phone: string) {
 
 export async function createCallbackRequest(input: CreateCallbackRequestInput) {
   await assertSubmissionAllowed(input.phone);
-  const { vehicleListingId, itemTitle } = await resolveRequestSubject(input);
+  const { vehicleListingId, itemTitle, kind } = await resolveRequestSubject(input);
 
   const request = await callbackRequestsRepository.create({
+    kind,
     vehicleListingId,
     itemTitle,
     name: input.name,
@@ -151,6 +152,7 @@ export async function createTowTruckRequest(input: CreateTowTruckRequestInput) {
     .filter(Boolean)
     .join("\n");
   const request = await callbackRequestsRepository.create({
+    kind: "TOW_TRUCK",
     vehicleListingId: null,
     itemTitle,
     name: input.name,
@@ -186,6 +188,7 @@ export async function createSpecialOrderRequest(
         .filter(Boolean)
         .join("\n") || null;
     const request = await callbackRequestsRepository.create({
+      kind: "SPECIAL_ORDER",
       vehicleListingId: null,
       itemTitle,
       name: input.name,
@@ -242,6 +245,7 @@ export async function createWorkshopBooking(input: CreateWorkshopBookingInput, f
   try {
     for (const file of files) imageUrls.push(await savePrivateImage("workshop-bookings", file));
     const request = await callbackRequestsRepository.create({
+      kind: "WORKSHOP",
       vehicleListingId: null,
       itemTitle,
       name: input.name,
@@ -269,6 +273,7 @@ type AdminRow = NonNullable<Awaited<ReturnType<typeof callbackRequestsRepository
 function toResponse(row: AdminRow) {
   return {
     id: row.id,
+    kind: row.kind,
     itemTitle: row.itemTitle,
     vehicleListing: row.vehicleListing,
     name: row.name,
@@ -292,7 +297,7 @@ function toResponse(row: AdminRow) {
 
 export async function listCallbackRequests(query: ListCallbackRequestsQuery) {
   const page = query.page ?? 1;
-  const { rows, total } = await callbackRequestsRepository.findManyForAdmin(query.status, page);
+  const { rows, total } = await callbackRequestsRepository.findManyForAdmin(query.status, page, query.kind);
   return { requests: rows.map(toResponse), total, page, pageSize: RESOLVED_REQUESTS_PAGE_SIZE };
 }
 
@@ -306,6 +311,16 @@ export async function resolveCallbackRequest(id: number, adminUserId: number, ad
     const existing = await callbackRequestsRepository.findByIdForAdmin(id);
     if (!existing) throw new ApiError(404, "თხოვნა ვერ მოიძებნა");
     throw new ApiError(409, "თხოვნა უკვე დამუშავებულია");
+  }
+  return toResponse((await callbackRequestsRepository.findByIdForAdmin(id))!);
+}
+
+export async function markCallbackRequestInProgress(id: number, adminNote: string | undefined) {
+  const result = await callbackRequestsRepository.markInProgress(id, adminNote?.trim() || null);
+  if (result.count === 0) {
+    const existing = await callbackRequestsRepository.findByIdForAdmin(id);
+    if (!existing) throw new ApiError(404, "თხოვნა ვერ მოიძებნა");
+    throw new ApiError(409, "თხოვნა უკვე აღებულია ან დამუშავებულია");
   }
   return toResponse((await callbackRequestsRepository.findByIdForAdmin(id))!);
 }

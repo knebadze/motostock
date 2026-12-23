@@ -177,7 +177,17 @@
     "wishlistSaveLabel": "Add to wishlist",
     "wishlistSavedLabel": "Saved",
     "compareAddLabel": "Add to compare",
-    "compareAddedLabel": "In comparison"
+    "compareAddedLabel": "In comparison",
+    "backInStock": {
+      "button": "Notify me when it's back in stock",
+      "label": "Email to notify",
+      "placeholder": "you@example.com",
+      "submit": "Notify me",
+      "saving": "Sending...",
+      "done": "Done — we'll email {email} as soon as it's back in stock.",
+      "error": "Could not send the request",
+      "hint": "A one-time alert — we won't send you anything else."
+    }
   },
   "ProductDetail": {
     "descriptionHeading": "Description",
@@ -805,7 +815,8 @@
       "requestContactNoteWithPhone": "The shop will contact you about it soon. You can also call us:",
       "requestResolvedCancel": "Cancellation request handled ({date}).",
       "requestResolvedReturn": "Return request handled ({date}).",
-      "returnWindowNote": "{days, plural, one {Returns are possible within # day of delivery.} other {Returns are possible within # days of delivery.}}"
+      "returnWindowNote": "{days, plural, one {Returns are possible within # day of delivery.} other {Returns are possible within # days of delivery.}}",
+      "trackingNumber": "Tracking number"
     },
     "address": {
       "description": "Add your delivery addresses and contact phone number — we'll use them to deliver your orders. You can save more than one.",
@@ -982,7 +993,9 @@
     "WISHLIST_LIMIT": "A wishlist can hold at most 200 items",
     "CHAT_UNAVAILABLE": "Chat is temporarily unavailable — please try later or give us a call.",
     "TOO_MANY_REQUESTS": "Too many requests — please try again in a moment.",
-    "DATABASE_BUSY": "The service is busy right now — please try again in a few seconds."
+    "DATABASE_BUSY": "The service is busy right now — please try again in a few seconds.",
+    "STOCK_NOTIFICATION_IN_STOCK": "This product is already in stock — refresh the page.",
+    "STOCK_NOTIFICATION_LIMIT": "Too many alerts are already requested for this email."
   },
   "Common": {
     "genericError": "Something went wrong, please try again",

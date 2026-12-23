@@ -123,6 +123,16 @@ export const newsletterRateLimit = rateLimit({
   message: { error: { message: "Too many requests, please try again later", code: "TOO_MANY_REQUESTS" } },
 });
 
+// POST /stock-notifications — public, and every row can later trigger an
+// email, so it gets its own tight limiter like the newsletter signup.
+export const stockNotificationRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { message: "Too many requests, please try again later", code: "TOO_MANY_REQUESTS" } },
+});
+
 // PATCH /users/me/profile — its phone-conflict 409 would otherwise let an
 // account probe which phone numbers are registered at the global write rate.
 export const profileUpdateRateLimit = rateLimit({

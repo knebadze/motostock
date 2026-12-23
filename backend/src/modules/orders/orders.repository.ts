@@ -211,6 +211,10 @@ export const ordersRepository = {
     return prisma.order.findUnique({ where: { idempotencyKey }, include: orderItemsInclude });
   },
 
+  setTrackingNumber(id: number, trackingNumber: string | null) {
+    return prisma.order.update({ where: { id }, data: { trackingNumber } });
+  },
+
   // `stockAdjustment` mirrors placeOrder's own decrement logic in reverse,
   // giving stock back when an order newly becomes CANCELLED (see
   // orders.service.ts's updateOrderStatus) — the only stock-adjusting
@@ -231,7 +235,7 @@ export const ordersRepository = {
   async updateStatus(
     id: number,
     statusId: number,
-    cancellation: { cancellationReasonId: number | null; cancellationNote: string | null },
+    cancellation: { cancellationReasonId: number | null; cancellationNote: string | null; trackingNumber?: string },
     stockAdjustment: {
       direction: "RESTORE";
       items: StockAdjustmentItem[];

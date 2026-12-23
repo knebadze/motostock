@@ -25,11 +25,15 @@ export function RequestsInbox({
     initialOrderRequests.length === 0 && initialCallbackRequests.length > 0 ? "callbacks" : "orders",
   );
   const [orderCount, setOrderCount] = useState(initialOrderRequests.length);
-  const [callbackCount, setCallbackCount] = useState(initialCallbackRequests.length);
+  // "New" ones only (OPEN) — same as the header bell; taken (IN_PROGRESS) ones
+  // stay listed but no longer count.
+  const [callbackCount, setCallbackCount] = useState(
+    initialCallbackRequests.filter((request) => request.status === "OPEN").length,
+  );
 
   const tabs: { value: Section; label: string; count: number }[] = [
     { value: "orders", label: "შეკვეთის გაუქმება/დაბრუნება", count: orderCount },
-    { value: "callbacks", label: "დარეკვის თხოვნები", count: callbackCount },
+    { value: "callbacks", label: "საიტის თხოვნები", count: callbackCount },
   ];
 
   return (

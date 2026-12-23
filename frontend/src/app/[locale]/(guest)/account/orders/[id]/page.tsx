@@ -145,6 +145,12 @@ function OrderDetailPageView({
                 {order.shippingSnapshot.apartment ? `, ${order.shippingSnapshot.apartment}` : ""}
               </p>
             )}
+            {order.trackingNumber && (
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <span>{tOrders("trackingNumber")}:</span>
+                <span className="font-mono font-medium text-foreground select-all">{order.trackingNumber}</span>
+              </p>
+            )}
           </section>
 
           {order.statusHistory.length > 0 && (
