@@ -7,6 +7,7 @@ import { tagsRepository } from "../tags/tags.repository.js";
 import { pickTagCompanionIds } from "./tag-companions.js";
 import { ApiError } from "../../lib/ApiError.js";
 import type { Expect, ResponseMatches } from "../../lib/response-contract.js";
+import { prisma } from "../../config/prisma.js";
 import { runUniqueCheckedWrite } from "../../lib/prismaErrors.js";
 import { currentSeasonKey } from "../../lib/season.js";
 import { cache } from "../../lib/cache.js";
@@ -34,7 +35,7 @@ import {
 } from "../product-variant-discounts/product-variant-discounts.service.js";
 import { toImageResponse } from "../product-variant-images/product-variant-images.service.js";
 import { productsRepository } from "./products.repository.js";
-import { recordSlugRename } from "../slug-redirects/slug-redirects.service.js";
+import { recordSlugRenameInTransaction } from "../slug-redirects/slug-redirects.service.js";
 import type {
   CreateProductInput,
   ProductAttributeValueInput,
@@ -601,7 +602,10 @@ export async function listProductCategoryFacets(query: {
     query.vehicleCatalogId != null ? await buildVehicleCompatibilityWhere(query.vehicleCatalogId) : undefined,
     query.collectionId != null ? await buildCollectionProductWhere(query.collectionId) : undefined,
   );
-  const searchIds = query.search != null ? await productsRepository.findSearchRankedIds(query.search) : undefined;
+  const searchIds =
+    query.search != null
+      ? await productsRepository.findSearchRankedIds(query.search, undefined, { categoryIds, activeOnly: true })
+      : undefined;
   const rows = await productsRepository.findDistinctCategoryFacets({
     categoryIds,
     vehicleCompatibilityWhere,
@@ -663,7 +667,15 @@ export async function getProductFacetCounts(query: ProductListQuery) {
     query.vehicleCatalogId != null ? await buildVehicleCompatibilityWhere(query.vehicleCatalogId) : undefined,
     query.collectionId != null ? await buildCollectionProductWhere(query.collectionId) : undefined,
   );
-  const searchIds = query.search != null ? await productsRepository.findSearchRankedIds(query.search) : undefined;
+  // Only the categoryId subtree narrows the search pool here — the
+  // categoryIds checkboxes are themselves a facet these counts must ignore.
+  const searchIds =
+    query.search != null
+      ? await productsRepository.findSearchRankedIds(query.search, undefined, {
+          categoryIds: query.categoryId != null ? categoryIds : undefined,
+          activeOnly: true,
+        })
+      : undefined;
   const base = { categoryIds, vehicleCompatibilityWhere, searchIds, priceMin: query.priceMin, priceMax: query.priceMax };
   const attributeFilters = query.attributeFilters ?? {};
   const filteredAttributeIds = [
@@ -744,7 +756,11 @@ export async function listProducts(query: ProductListQuery) {
   // same way buildVehicleCompatibilityWhere's output is threaded through.
   const searchIds =
     query.search != null
-      ? await productsRepository.findSearchRankedIds(query.search, query.limit)
+      ? await productsRepository.findSearchRankedIds(query.search, query.limit, {
+          categoryIds,
+          // The admin list shows inactive products too.
+          activeOnly: query.adminFilters == null,
+        })
       : undefined;
 
   // The admin panel (AdminFilterPanel, which always sends adminFilters)
@@ -1067,9 +1083,13 @@ export async function createProduct(input: CreateProductInput) {
     input.attributeValues ?? [],
   );
 
+  // Product row + its attribute values in ONE transaction — a failure
+  // half-way used to leave a product without its attributes.
   const row = await runUniqueCheckedWrite(
     () =>
-      productsRepository.create({
+      prisma.$transaction(async (tx) => {
+        const created = await productsRepository.create(
+          {
         categoryId: input.categoryId,
         productBrandId: input.productBrandId ?? null,
         nameKa: input.name.ka,
@@ -1086,14 +1106,17 @@ export async function createProduct(input: CreateProductInput) {
         descriptionEn: input.descriptionEn ?? null,
         descriptionRu: input.descriptionRu ?? null,
         isFeaturedOnHomepage: input.isFeaturedOnHomepage ?? false,
+          },
+          tx,
+        );
+        if (attributeWriteData.length > 0) {
+          await productsRepository.replaceAttributeValues(tx, created.id, attributeWriteData);
+        }
+        return created;
       }),
     "slug",
     "ეს slug უკვე გამოყენებულია",
   );
-
-  if (attributeWriteData.length > 0) {
-    await productsRepository.replaceAttributeValues(row.id, attributeWriteData);
-  }
 
   invalidateCategoryItemCounts();
   return getProduct(row.id);
@@ -1133,17 +1156,26 @@ export async function updateProduct(id: number, input: UpdateProductInput) {
 
   const effectiveCategoryId = input.categoryId ?? existing.category.id;
 
-  if (input.attributeValues !== undefined) {
-    const attributeWriteData = await buildAttributeValueWriteData(
-      effectiveCategoryId,
-      input.attributeValues,
-    );
-    await productsRepository.replaceAttributeValues(id, attributeWriteData);
-  }
+  // Validated before anything is written.
+  const attributeWriteData =
+    input.attributeValues !== undefined
+      ? await buildAttributeValueWriteData(effectiveCategoryId, input.attributeValues)
+      : null;
+  const slugRenamed = input.slug !== undefined && input.slug !== existing.slug;
 
+  // Attributes, the product row and the old-slug redirect in ONE
+  // transaction. They used to be three separate writes: a slug conflict on
+  // the row update left the attributes already replaced, and a failed
+  // redirect write left the old URLs dead after a rename.
   await runUniqueCheckedWrite(
     () =>
-      productsRepository.update(id, {
+      prisma.$transaction(async (tx) => {
+        if (attributeWriteData) {
+          await productsRepository.replaceAttributeValues(tx, id, attributeWriteData);
+        }
+        await productsRepository.update(
+          id,
+          {
         ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
         ...(input.productBrandId !== undefined ? { productBrandId: input.productBrandId } : {}),
         ...(input.name !== undefined
@@ -1162,15 +1194,17 @@ export async function updateProduct(id: number, input: UpdateProductInput) {
         ...(input.isFeaturedOnHomepage !== undefined
           ? { isFeaturedOnHomepage: input.isFeaturedOnHomepage }
           : {}),
+          },
+          tx,
+        );
+        // Old URL keeps working — 301 to the new slug (see slug-redirects).
+        if (slugRenamed) {
+          await recordSlugRenameInTransaction(tx, "PRODUCT", id, existing.slug, input.slug!);
+        }
       }),
     "slug",
     "ეს slug უკვე გამოყენებულია",
   );
-
-  // Old URL keeps working — 301 to the new slug (see slug-redirects).
-  if (input.slug !== undefined && input.slug !== existing.slug) {
-    await recordSlugRename("PRODUCT", id, existing.slug, input.slug);
-  }
 
   invalidateCategoryItemCounts();
   return getProduct(id);

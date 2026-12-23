@@ -16,7 +16,22 @@ import { logger } from "../lib/logger.js";
 // leak (something acquiring a client and never releasing it back), as
 // opposed to an ordinary slow query; the monitor below watches for that
 // regardless of how high `max` is set.
-export const pool = new Pool({ connectionString: env.DATABASE_URL, max: 30 });
+//
+// Timeouts (there were none — a request could hang forever):
+//  - connectionTimeoutMillis: with every connection checked out, a request
+//    waits at most 10 s for one, then fails (503, error.middleware.ts)
+//    instead of piling up behind the stall.
+//  - statement_timeout: Postgres itself cancels any single statement
+//    running over 30 s (a runaway query can no longer hold a connection
+//    indefinitely). Generous on purpose: the longest legitimate statements
+//    (the full FINA stock write, bulk-import rows) take well under a
+//    second. Migrations run through the Prisma CLI, not this pool.
+export const pool = new Pool({
+  connectionString: env.DATABASE_URL,
+  max: 30,
+  connectionTimeoutMillis: 10_000,
+  options: "-c statement_timeout=30000",
+});
 
 setInterval(() => {
   if (pool.waitingCount > 0) {

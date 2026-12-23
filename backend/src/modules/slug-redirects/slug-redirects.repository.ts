@@ -1,5 +1,7 @@
 import { prisma } from "../../config/prisma.js";
-import type { SlugRedirectEntity } from "../../generated/prisma/index.js";
+import type { Prisma, SlugRedirectEntity } from "../../generated/prisma/index.js";
+
+type Db = Prisma.TransactionClient | typeof prisma;
 
 export const slugRedirectsRepository = {
   findEntityId(entityType: SlugRedirectEntity, oldSlug: string) {
@@ -11,16 +13,16 @@ export const slugRedirectsRepository = {
 
   // Re-pointed if the same old slug was recorded before (e.g. it once
   // belonged to a different, since-renamed product).
-  upsert(entityType: SlugRedirectEntity, oldSlug: string, entityId: number) {
-    return prisma.slugRedirect.upsert({
+  upsert(entityType: SlugRedirectEntity, oldSlug: string, entityId: number, db: Db = prisma) {
+    return db.slugRedirect.upsert({
       where: { entityType_oldSlug: { entityType, oldSlug } },
       create: { entityType, oldSlug, entityId },
       update: { entityId },
     });
   },
 
-  deleteBySlug(entityType: SlugRedirectEntity, oldSlug: string) {
-    return prisma.slugRedirect.deleteMany({ where: { entityType, oldSlug } });
+  deleteBySlug(entityType: SlugRedirectEntity, oldSlug: string, db: Db = prisma) {
+    return db.slugRedirect.deleteMany({ where: { entityType, oldSlug } });
   },
 
   findProductTarget(id: number) {

@@ -497,15 +497,28 @@ export const vehicleListingRepository = {
   // this method so an overly generic search term can't pull back an
   // unbounded number of ranked candidates. Admin-configurable via Settings
   // (getSearchResultCap), default 500.
-  async findSearchRankedIds(search: string, limit?: number): Promise<number[]> {
+  // `scope`: see products.repository.ts's findSearchRankedIds — filters
+  // applied before the cap, not after.
+  async findSearchRankedIds(
+    search: string,
+    limit?: number,
+    scope: { categoryIds?: number[]; activeOnly?: boolean } = {},
+  ): Promise<number[]> {
     const cap = limit != null ? candidatePoolSize(limit) : await getSearchResultCap();
+    const categoryFilter =
+      scope.categoryIds && scope.categoryIds.length > 0
+        ? Prisma.sql`AND m."categoryId" IN (${Prisma.join(scope.categoryIds)})`
+        : Prisma.empty;
+    const activeFilter = scope.activeOnly ? Prisma.sql`AND vl."isActive"` : Prisma.empty;
     const rows = await prisma.$queryRaw<{ id: number }[]>`
       SELECT vl.id
       FROM "dbo"."VehicleListing" vl
       JOIN "dbo"."VehicleCatalog" vc ON vc.id = vl."vehicleCatalogId"
       JOIN "cla"."Brand" b ON b.id = vc."brandId"
       JOIN "cla"."Model" m ON m.id = vc."modelId"
-      WHERE b.name %> ${search} OR m.name %> ${search}
+      WHERE (b.name %> ${search} OR m.name %> ${search})
+        ${categoryFilter}
+        ${activeFilter}
       ORDER BY
         GREATEST(word_similarity(${search}, b.name), word_similarity(${search}, m.name)) DESC,
         -- Tiebreaker for ties at the max score — see products.repository.ts's
@@ -602,8 +615,10 @@ export const vehicleListingRepository = {
   // Global counter bump — see getVehicleListing in vehicle-listing.service.ts.
   // Independent of the per-visitor VehicleListingView tracking (see
   // vehicle-listing-views module), same split as Product.viewCount.
+  // Raw SQL so the view doesn't stamp @updatedAt — see
+  // products.repository.ts's incrementViewCount.
   incrementViewCount(id: number) {
-    return prisma.vehicleListing.update({ where: { id }, data: { viewCount: { increment: 1 } } });
+    return prisma.$executeRaw`UPDATE "dbo"."VehicleListing" SET "viewCount" = "viewCount" + 1 WHERE "id" = ${id}`;
   },
 
   // Sales history for the admin detail modal — same shape as

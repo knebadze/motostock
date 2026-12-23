@@ -318,7 +318,12 @@ export async function deleteVehicleCategoryFilter(id: number) {
 export async function getVehicleFacetCounts(query: VehicleListingListQuery) {
   const categoryIds =
     query.categoryId != null ? await resolveCategoryAndDescendantIds(query.categoryId) : (query.categoryIds ?? []);
-  const searchIds = query.search != null ? await vehicleListingRepository.findSearchRankedIds(query.search) : undefined;
+  // Category is a non-facet filter here (see above), so it narrows the
+  // ranked pool before the cap.
+  const searchIds =
+    query.search != null
+      ? await vehicleListingRepository.findSearchRankedIds(query.search, undefined, { categoryIds, activeOnly: true })
+      : undefined;
   const usdToGelRate = (await getUsdToGelRate()) ?? undefined;
   const rows = await vehicleListingRepository.findSpecFacetRows(categoryIds, {
     searchIds,

@@ -109,6 +109,14 @@ export async function deleteCampaign(id: number) {
   await newsletterCampaignsRepository.delete(id);
 }
 
+// Called once at server boot (server.ts) — see the repository method.
+export async function recoverInterruptedCampaignSends(): Promise<void> {
+  const { count } = await newsletterCampaignsRepository.failStaleSending();
+  if (count > 0) {
+    logger.warn({ count }, "Newsletter campaigns left SENDING by a restart were marked FAILED");
+  }
+}
+
 function buildCampaignEmail(campaign: Pick<CampaignRow, "subject" | "body">, unsubscribeToken: string) {
   const unsubscribeUrl = `${env.FRONTEND_ORIGIN}/newsletter/unsubscribe?token=${unsubscribeToken}`;
   return {

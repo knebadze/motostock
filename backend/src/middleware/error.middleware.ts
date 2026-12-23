@@ -35,6 +35,16 @@ export function errorMiddleware(
     return;
   }
 
+  // The database was too busy: no free connection within the pool's
+  // connectionTimeoutMillis, or Postgres cancelled a statement over the
+  // statement_timeout (config/prisma.ts). A temporary condition, not a bug
+  // in the request — 503 so clients/monitoring treat it as "retry later".
+  if (isDatabaseTimeout(err)) {
+    logger.error({ err }, "Database timeout");
+    res.status(503).json({ error: { message: "Service temporarily unavailable", code: "DATABASE_BUSY" } });
+    return;
+  }
+
   // Known Prisma request errors no service handled (P2002/P2003/P2025 — see
   // mapKnownPrismaError) are a conflict or a missing row, not a server bug:
   // answered with 409/404 and logged at warn level only, so they don't land
@@ -80,4 +90,21 @@ function clientErrorStatus(err: unknown): number | null {
   const { status, statusCode } = err as { status?: unknown; statusCode?: unknown };
   const value = typeof status === "number" ? status : typeof statusCode === "number" ? statusCode : null;
   return value !== null && value >= 400 && value < 500 ? value : null;
+}
+
+// pg's pool-acquire timeout and Postgres's query_canceled (57014) from
+// statement_timeout — matched on code/message, since the driver adapter
+// may wrap the original pg error.
+function isDatabaseTimeout(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  const { code, message, cause } = err as { code?: unknown; message?: unknown; cause?: unknown };
+  if (code === "57014") return true;
+  if (
+    typeof message === "string" &&
+    (message.includes("timeout exceeded when trying to connect") ||
+      message.includes("canceling statement due to statement timeout"))
+  ) {
+    return true;
+  }
+  return cause != null && cause !== err && isDatabaseTimeout(cause);
 }

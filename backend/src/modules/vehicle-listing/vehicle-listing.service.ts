@@ -327,7 +327,11 @@ export async function listVehicleListings(query: VehicleListingListQuery) {
     query.categoryId != null ? await resolveCategoryAndDescendantIds(query.categoryId) : query.categoryIds;
   const searchIds =
     query.search != null
-      ? await vehicleListingRepository.findSearchRankedIds(query.search, query.limit)
+      ? await vehicleListingRepository.findSearchRankedIds(query.search, query.limit, {
+          categoryIds,
+          // The admin list shows inactive listings too.
+          activeOnly: query.adminFilters == null,
+        })
       : undefined;
   // Resolved once regardless of whether priceMin/priceMax/price-sort is
   // actually in play this call — cheap (in-memory cached), and needed by

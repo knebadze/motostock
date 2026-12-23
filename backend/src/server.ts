@@ -27,6 +27,7 @@ import {
   SCHEDULED_JOB_ALREADY_RUNNING,
 } from "./modules/scheduled-jobs/scheduled-jobs.service.js";
 import { ApiError } from "./lib/ApiError.js";
+import { recoverInterruptedCampaignSends } from "./modules/newsletter-campaigns/newsletter-campaigns.service.js";
 
 // Every logger.error(...) (the same calls that fill the admin ErrorLog) also
 // goes to Sentry — a no-op unless SENTRY_DSN is set and the admin toggle is
@@ -36,6 +37,12 @@ onLoggedError(captureLoggedError);
 const server = app.listen(env.PORT, () => {
   logger.info(`Server listening on http://localhost:${env.PORT}`);
 });
+
+// A newsletter send cut off by the previous shutdown would otherwise stay
+// "SENDING" forever (undeletable, unsendable).
+recoverInterruptedCampaignSends().catch((err: unknown) =>
+  logger.error({ err }, "Failed to recover interrupted newsletter campaign sends"),
+);
 
 // Self-rescheduling (setTimeout, not setInterval) so an admin changing the
 // interval in Settings takes effect from the *next* run onward, without

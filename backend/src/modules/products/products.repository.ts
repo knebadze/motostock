@@ -744,12 +744,33 @@ export const productsRepository = {
   // large fraction of the catalog, and no storefront view ever needs more
   // ranked results than this in one response. Admin-configurable via
   // Settings (getSearchResultCap), default 500.
-  async findSearchRankedIds(search: string, limit?: number): Promise<number[]> {
+  //
+  // `scope` narrows the candidates INSIDE the ranked query, before the cap:
+  // the cap used to be applied to the whole catalog first (inactive items
+  // included) and the category/active filters only afterwards, so "search X
+  // within category Y" silently lost matches once more than `cap` products
+  // matched store-wide, and inactive items could crowd real ones out of the
+  // suggestion pool. Only filters that are always ANDed by the caller belong
+  // here (a facet that must ignore its own filter passes less).
+  async findSearchRankedIds(
+    search: string,
+    limit?: number,
+    scope: { categoryIds?: number[]; activeOnly?: boolean } = {},
+  ): Promise<number[]> {
     const cap = limit != null ? candidatePoolSize(limit) : await getSearchResultCap();
+    const categoryFilter =
+      scope.categoryIds && scope.categoryIds.length > 0
+        ? Prisma.sql`AND "categoryId" IN (${Prisma.join(scope.categoryIds)})`
+        : Prisma.empty;
+    const activeFilter = scope.activeOnly
+      ? Prisma.sql`AND EXISTS (SELECT 1 FROM "dbo"."ProductVariant" v WHERE v."productId" = "Product".id AND v."isActive")`
+      : Prisma.empty;
     const rows = await prisma.$queryRaw<{ id: number }[]>`
       SELECT id
       FROM "dbo"."Product"
-      WHERE "nameKa" %> ${search} OR "nameEn" %> ${search} OR "nameRu" %> ${search}
+      WHERE ("nameKa" %> ${search} OR "nameEn" %> ${search} OR "nameRu" %> ${search})
+        ${categoryFilter}
+        ${activeFilter}
       ORDER BY
         GREATEST(
           word_similarity(${search}, "nameKa"),
@@ -809,12 +830,13 @@ export const productsRepository = {
     });
   },
 
+  // Raw SQL on purpose: a Prisma update() also stamps the @updatedAt
+  // column, so every page view used to "modify" the product — its sitemap
+  // lastModified changed on each visit (misleading search engines), the
+  // admin "updated" sort/filter became meaningless, and each view rewrote
+  // the whole wide row's timestamp. This touches the counter only.
   incrementViewCount(id: number) {
-    return prisma.product.update({
-      where: { id },
-      data: { viewCount: { increment: 1 } },
-      select: { id: true },
-    });
+    return prisma.$executeRaw`UPDATE "dbo"."Product" SET "viewCount" = "viewCount" + 1 WHERE "id" = ${id}`;
   },
 
   // Ranks products by total sold quantity (OrderItem.quantity, grouped by
@@ -984,12 +1006,14 @@ export const productsRepository = {
     };
   },
 
-  create(data: ProductWriteData) {
-    return prisma.product.create({ data, include: adminProductSummaryInclude });
+  // `db`: a transaction client when the write is part of a bigger atomic
+  // save (products.service.ts's createProduct/updateProduct).
+  create(data: ProductWriteData, db: Prisma.TransactionClient | typeof prisma = prisma) {
+    return db.product.create({ data, include: adminProductSummaryInclude });
   },
 
-  update(id: number, data: Partial<ProductWriteData>) {
-    return prisma.product.update({ where: { id }, data, include: adminProductSummaryInclude });
+  update(id: number, data: Partial<ProductWriteData>, db: Prisma.TransactionClient | typeof prisma = prisma) {
+    return db.product.update({ where: { id }, data, include: adminProductSummaryInclude });
   },
 
   updateImage(id: number, imageUrl: string) {
@@ -1013,16 +1037,12 @@ export const productsRepository = {
   // Attribute values are always submitted as the full current set for the
   // product, so a create/update is a delete-then-recreate inside one
   // transaction rather than a per-row upsert.
-  async replaceAttributeValues(productId: number, values: AttributeValueWriteData[]) {
-    await prisma.$transaction([
-      prisma.productAttributeValue.deleteMany({ where: { productId } }),
-      ...(values.length > 0
-        ? [
-            prisma.productAttributeValue.createMany({
-              data: values.map((value) => ({ productId, ...value })),
-            }),
-          ]
-        : []),
-    ]);
+  // Always inside the caller's transaction (createProduct/updateProduct),
+  // so the attributes and the product row commit or roll back together.
+  async replaceAttributeValues(tx: Prisma.TransactionClient, productId: number, values: AttributeValueWriteData[]) {
+    await tx.productAttributeValue.deleteMany({ where: { productId } });
+    if (values.length > 0) {
+      await tx.productAttributeValue.createMany({ data: values.map((value) => ({ productId, ...value })) });
+    }
   },
 };

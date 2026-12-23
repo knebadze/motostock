@@ -1,6 +1,6 @@
 import { ApiError } from "../../lib/ApiError.js";
 import { logger } from "../../lib/logger.js";
-import type { SlugRedirectEntity } from "../../generated/prisma/index.js";
+import type { Prisma, SlugRedirectEntity } from "../../generated/prisma/index.js";
 import { slugRedirectsRepository } from "./slug-redirects.repository.js";
 
 // Called by updateProduct/updateCategory after a slug rename has been
@@ -42,4 +42,20 @@ export async function resolveCategorySlug(slug: string) {
     throw new ApiError(404, "გადამისამართება ვერ მოიძებნა");
   }
   return { slug: target.slug };
+}
+
+// Transactional form for updateProduct: written in the SAME transaction as
+// the rename itself, and not best-effort — if the redirect can't be
+// recorded, the rename is rolled back too, so a product can never end up
+// renamed with its old URLs dead.
+export async function recordSlugRenameInTransaction(
+  tx: Prisma.TransactionClient,
+  entityType: SlugRedirectEntity,
+  entityId: number,
+  oldSlug: string,
+  newSlug: string,
+): Promise<void> {
+  if (oldSlug === newSlug) return;
+  await slugRedirectsRepository.upsert(entityType, oldSlug, entityId, tx);
+  await slugRedirectsRepository.deleteBySlug(entityType, newSlug, tx);
 }

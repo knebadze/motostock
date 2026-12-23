@@ -45,6 +45,18 @@ export const newsletterCampaignsRepository = {
     });
   },
 
+  // Boot-time recovery: sendCampaign runs inside one request of this single
+  // backend process, so a campaign still SENDING when the process starts was
+  // cut off by a restart/crash mid-loop and nothing will ever finish it.
+  // Flipped to FAILED (not back to DRAFT): part of the list may already have
+  // been emailed, so a silent automatic re-send could double-mail people.
+  failStaleSending() {
+    return prisma.newsletterCampaign.updateMany({
+      where: { status: "SENDING" },
+      data: { status: "FAILED" },
+    });
+  },
+
   finishSend(id: number, data: { status: NewsletterCampaignStatus; recipientCount: number; failedCount: number }) {
     return prisma.newsletterCampaign.update({ where: { id }, data: { ...data, sentAt: new Date() } });
   },
