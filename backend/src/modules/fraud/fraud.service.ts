@@ -48,11 +48,17 @@ export async function recordAuthEvent(
 // this single-instance deployment; with several backend instances, each
 // would serialize its own share.)
 //
-// A correct password always succeeds, even while "locked" — otherwise
-// anyone knowing the email could keep the real owner locked out forever by
-// sending wrong guesses. The lockout only changes how a WRONG guess is
-// answered (429 "too many attempts" instead of 401).
+// While locked (>= threshold failures within the window) the password is
+// NOT checked at all — every attempt, right or wrong, gets 429. Checking it
+// and letting a correct one through (the old behaviour) made the lockout
+// useless against a guessing attack spread over many IPs: the attacker just
+// kept guessing until the right password logged in. The real owner is not
+// stranded: the lock lifts by itself once the window passes, a password
+// reset (auth.service.ts's resetPassword) signs them in directly, and
+// Google/Facebook login don't go through this guard.
 const loginAttemptsInFlight = new Set<string>();
+
+const ACCOUNT_LOCKED_MESSAGE = "ძალიან ბევრი წარუმატებელი მცდელობა — სცადეთ მოგვიანებით ან აღადგინეთ პაროლი";
 
 export async function runWithAccountLockoutGuard<T>(
   email: string,
@@ -69,11 +75,6 @@ export async function runWithAccountLockoutGuard<T>(
   }
   loginAttemptsInFlight.add(key);
   try {
-    const result = await attempt();
-    if (result.ok) {
-      return result.result;
-    }
-
     const [threshold, windowMinutes] = await Promise.all([
       getFraudFailedLoginThreshold(),
       getFraudFailedLoginWindowMinutes(),
@@ -82,12 +83,25 @@ export async function runWithAccountLockoutGuard<T>(
     const recentFailures = await prisma.authEvent.count({
       where: { type: "LOGIN_FAILURE", email, createdAt: { gte: since } },
     });
+    // Locked: refuse before the password is even compared (see above). Not
+    // recorded as another failure, so the lock still expires on schedule.
+    if (recentFailures >= threshold) {
+      throw new ApiError(429, ACCOUNT_LOCKED_MESSAGE, "ACCOUNT_LOCKED");
+    }
+
+    const result = await attempt();
+    if (result.ok) {
+      return result.result;
+    }
+
     await prisma.authEvent.create({
       data: { type: "LOGIN_FAILURE", email, userId: result.userId, ipAddress },
     });
 
-    if (recentFailures >= threshold) {
-      throw new ApiError(429, "ძალიან ბევრი წარუმატებელი მცდელობა — სცადეთ მოგვიანებით", "ACCOUNT_LOCKED");
+    // This failure was the one that reached the threshold — say so now
+    // rather than letting the next (refused) attempt be the first to tell.
+    if (recentFailures + 1 >= threshold) {
+      throw new ApiError(429, ACCOUNT_LOCKED_MESSAGE, "ACCOUNT_LOCKED");
     }
     throw new ApiError(401, "Invalid email or password", "INVALID_CREDENTIALS");
   } finally {

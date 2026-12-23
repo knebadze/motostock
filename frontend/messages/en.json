@@ -938,7 +938,7 @@
     "NEWSLETTER_UNSUBSCRIBE_LINK_INVALID": "The unsubscribe link is invalid",
     "EMAIL_ALREADY_IN_USE": "This email is already in use",
     "INVALID_CREDENTIALS": "Invalid email or password",
-    "ACCOUNT_LOCKED": "Too many failed attempts — please try again later",
+    "ACCOUNT_LOCKED": "Too many failed attempts — try again later or reset your password",
     "VERIFICATION_LINK_INVALID": "The verification link is invalid or expired",
     "USER_NOT_FOUND": "User not found",
     "EMAIL_ALREADY_VERIFIED": "This email is already verified",

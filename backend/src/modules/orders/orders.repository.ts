@@ -1,6 +1,7 @@
 import { ApiError } from "../../lib/ApiError.js";
 import { prisma } from "../../config/prisma.js";
 import { startOfDayTbilisi, endOfDayTbilisi } from "../../lib/tbilisi-dates.js";
+import { LISTING_AVAILABLE_STATUS_KEY } from "../vehicle-listing/vehicle-listing-availability.js";
 import type {
   CartItemType,
   FinaOrderSyncStatus,
@@ -459,9 +460,17 @@ export const ordersRepository = {
             data: { statusId: input.soldStatusId },
           });
         } else if (item.vehicleListingId != null) {
-          // Same isActive guard as the productVariant branch above.
+          // Same isActive guard as the productVariant branch above, plus
+          // the listing must still be AVAILABLE — staff marking it
+          // RESERVED/SOLD between the checkout read and this write must
+          // win (vehicle-listing-availability.ts).
           const result = await tx.vehicleListing.updateMany({
-            where: { id: item.vehicleListingId, isActive: true, stockQuantity: { gte: item.quantity } },
+            where: {
+              id: item.vehicleListingId,
+              isActive: true,
+              stockQuantity: { gte: item.quantity },
+              status: { key: LISTING_AVAILABLE_STATUS_KEY },
+            },
             data: { stockQuantity: { decrement: item.quantity } },
           });
           if (result.count === 0) {

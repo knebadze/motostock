@@ -13,6 +13,15 @@ export type VehicleListingCurrency = "GEL" | "USD";
 
 export type VehicleListing = Schemas["VehicleListing"];
 
+// In stock but taken off online sale by staff — any status other than the
+// system "AVAILABLE" (e.g. RESERVED for a walk-in customer, or SOLD set by
+// hand). The backend refuses to cart/sell these (backend
+// vehicle-listing-availability.ts); the storefront shows the status name
+// instead of an add-to-cart button.
+export function isVehicleListingHeld(listing: Pick<VehicleListing, "stockQuantity" | "status">): boolean {
+  return listing.stockQuantity > 0 && listing.status.key !== "AVAILABLE";
+}
+
 // Human-readable URL slug ("honda-cbr600-2020-4821") instead of a bare
 // numeric id — the id is kept as a trailing suffix rather than stored as its
 // own DB column, so this needs no migration and no backend change at all:

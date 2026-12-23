@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/format";
 import { useVehiclePriceDisplay } from "@/lib/useVehiclePriceDisplay";
 import { WishlistButton } from "@/components/shared/WishlistButton";
@@ -10,7 +10,7 @@ import { AddToCartButton } from "@/components/shared/AddToCartButton";
 import { ShowroomPurchaseNotice } from "@/components/shared/ShowroomPurchaseNotice";
 import { MobileActionBar } from "@/components/shared/MobileActionBar";
 import { ShowroomContactActions } from "./ShowroomContactActions";
-import type { VehicleListing } from "@/lib/api/vehicle-listings";
+import { isVehicleListingHeld, type VehicleListing } from "@/lib/api/vehicle-listings";
 import type { Category } from "@/lib/api/categories";
 import { Breadcrumb } from "../Breadcrumb";
 import { ProductGallery } from "../product-detail/ProductGallery";
@@ -47,7 +47,13 @@ export function VehicleListingDetailPage({
   const tShop = useTranslations("Shop");
   const tCart = useTranslations("Cart");
 
+  const locale = useLocale() as "ka" | "en" | "ru";
   const outOfStock = listing.stockQuantity === 0;
+  // RESERVED/SOLD by staff while still in stock — no add-to-cart, the
+  // status name instead, contact actions still offered.
+  const held = isVehicleListingHeld(listing);
+  const statusName = { ka: listing.status.nameKa, en: listing.status.nameEn, ru: listing.status.nameRu }[locale];
+  const canBuyOnline = purchasableOnline && !held;
   const buyRowRef = useRef<HTMLDivElement>(null);
   const priceDisplay = useVehiclePriceDisplay(listing.priceCurrency);
   const title = [listing.vehicleCatalog.model.name, listing.vehicleCatalog.variant]
@@ -95,15 +101,15 @@ export function VehicleListingDetailPage({
                 onClick={() => priceDisplay.toggle()}
               />
             )}
-            {outOfStock && (
+            {(outOfStock || held) && (
               <span className="rounded-full bg-foreground/80 px-2.5 py-1 text-xs font-semibold text-background">
-                {t("outOfStock")}
+                {held ? statusName : t("outOfStock")}
               </span>
             )}
           </div>
 
           <div ref={buyRowRef} className="flex flex-wrap items-center gap-3">
-            {purchasableOnline ? (
+            {canBuyOnline ? (
               <AddToCartButton
                 itemType="VEHICLE_LISTING"
                 id={listing.id}
@@ -124,7 +130,7 @@ export function VehicleListingDetailPage({
                     whatsappPhone={whatsappPhone}
                     whatsappChatEnabled={whatsappChatEnabled}
                   />
-                  <ShowroomPurchaseNotice label={tCart("visitShowroom")} />
+                  {!held && <ShowroomPurchaseNotice label={tCart("visitShowroom")} />}
                 </>
               )
             )}
@@ -148,7 +154,7 @@ export function VehicleListingDetailPage({
         </div>
       </div>
 
-      {purchasableOnline && (
+      {canBuyOnline && (
         <MobileActionBar targetRef={buyRowRef}>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs text-muted-foreground">{title}</p>

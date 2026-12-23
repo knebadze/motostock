@@ -938,7 +938,7 @@
     "NEWSLETTER_UNSUBSCRIBE_LINK_INVALID": "Ссылка для отмены подписки недействительна",
     "EMAIL_ALREADY_IN_USE": "Этот email уже используется",
     "INVALID_CREDENTIALS": "Неверный email или пароль",
-    "ACCOUNT_LOCKED": "Слишком много неудачных попыток — попробуйте позже",
+    "ACCOUNT_LOCKED": "Слишком много неудачных попыток — попробуйте позже или восстановите пароль",
     "VERIFICATION_LINK_INVALID": "Ссылка подтверждения недействительна или истекла",
     "USER_NOT_FOUND": "Пользователь не найден",
     "EMAIL_ALREADY_VERIFIED": "Этот email уже подтверждён",

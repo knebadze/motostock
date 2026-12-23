@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
+import { requireAuth, requireRole, requireRoleWhen } from "../../middleware/auth.middleware.js";
 import { validate } from "../../middleware/validate.middleware.js";
 import { uploadRateLimit } from "../../middleware/rateLimit.middleware.js";
 import { imageUpload, spreadsheetUpload } from "../../middleware/upload.middleware.js";
@@ -39,7 +39,14 @@ export const productsRouter = Router();
 // Public: the guest shop page + product detail page read these. Everything
 // else stays admin-only. /popular is registered before /:id so the literal
 // "popular" segment isn't swallowed by the :id param route.
-productsRouter.get("/", validate(productListQuerySchema, "query"), productsController.list);
+// `adminFilters` switches this public list to the admin list (inactive
+// products, stock, SKUs) — staff only; see requireRoleWhen.
+productsRouter.get(
+  "/",
+  requireRoleWhen((req) => req.query.adminFilters !== undefined, ROLES.ADMIN, ROLES.OPERATOR),
+  validate(productListQuerySchema, "query"),
+  productsController.list,
+);
 productsRouter.get(
   "/popular",
   validate(popularProductsQuerySchema, "query"),

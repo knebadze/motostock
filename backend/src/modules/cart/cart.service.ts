@@ -4,6 +4,7 @@ import { isUniqueConstraintViolation } from "../../lib/prismaErrors.js";
 import { productVariantsRepository } from "../product-variants/product-variants.repository.js";
 import { vehicleListingRepository } from "../vehicle-listing/vehicle-listing.repository.js";
 import { toVehicleListingResponse } from "../vehicle-listing/vehicle-listing.service.js";
+import { isVehicleListingPurchasable } from "../vehicle-listing/vehicle-listing-availability.js";
 import {
   toDiscountResponse,
   type DiscountRow,
@@ -266,9 +267,10 @@ async function addVehicleListingToCart(owner: CartOwner, vehicleListingId: numbe
     throw new ApiError(400, "მითითებული განცხადება არ არსებობს", "VEHICLE_LISTING_NOT_FOUND");
   }
   // Same customer-facing message/code as a sold-out listing — an admin
-  // deactivating a listing to pull it from sale should behave identically
-  // to it running out, not surface a different (or no) error.
-  if (!listing.isActive || listing.stockQuantity <= 0) {
+  // deactivating a listing (or marking it RESERVED/SOLD by hand, see
+  // vehicle-listing-availability.ts) to pull it from sale should behave
+  // identically to it running out, not surface a different (or no) error.
+  if (!isVehicleListingPurchasable(listing)) {
     throw new ApiError(400, "ეს ერთეული ხელმისაწვდომი აღარ არის", "VEHICLE_LISTING_UNAVAILABLE");
   }
   await assertCategoryPurchasableOnline(listing.vehicleCatalog.model.category.id);
@@ -321,7 +323,13 @@ export async function updateCartItemQuantity(owner: CartOwner, id: number, quant
   // Treated the same as zero stock when the item has since been deactivated —
   // this caps cappedQuantity to 0 below, same as a genuinely sold-out item,
   // rather than letting an inactive item's quantity be raised.
-  const isActive = existing.productVariant?.isActive ?? existing.vehicleListing?.isActive ?? false;
+  // A listing also counts as inactive once it's no longer AVAILABLE
+  // (RESERVED/SOLD — see vehicle-listing-availability.ts).
+  const isActive = existing.productVariant
+    ? existing.productVariant.isActive
+    : existing.vehicleListing
+      ? isVehicleListingPurchasable(existing.vehicleListing)
+      : false;
   const stockQuantity = isActive
     ? (existing.productVariant?.stockQuantity ?? existing.vehicleListing?.stockQuantity ?? 0)
     : 0;

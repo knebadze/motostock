@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
+import { requireAuth, requireRole, requireRoleWhen } from "../../middleware/auth.middleware.js";
 import { validate } from "../../middleware/validate.middleware.js";
 import { registry } from "../../docs/registry.js";
 import { errorResponseSchema } from "../../docs/schemas.js";
@@ -23,8 +23,11 @@ export const vehicleListingRouter = Router();
 // Public: the guest shop page reads these. Everything else stays admin-only.
 // /popular is registered before /:id so the literal "popular" segment isn't
 // swallowed by the :id param route.
+// `adminFilters` switches this public list to the admin list (inactive
+// listings, stock, discount schedule) — staff only; see requireRoleWhen.
 vehicleListingRouter.get(
   "/",
+  requireRoleWhen((req) => req.query.adminFilters !== undefined, ROLES.ADMIN, ROLES.OPERATOR),
   validate(vehicleListingListQuerySchema, "query"),
   vehicleListingController.list,
 );

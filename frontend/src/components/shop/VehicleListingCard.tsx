@@ -9,7 +9,7 @@ import { useVehiclePriceDisplay } from "@/lib/useVehiclePriceDisplay";
 import { WishlistButton } from "@/components/shared/WishlistButton";
 import { CompareButton } from "@/components/shared/CompareButton";
 import { CurrencyToggleButton } from "./CurrencyToggleButton";
-import { buildVehicleListingSlug, type VehicleListing } from "@/lib/api/vehicle-listings";
+import { buildVehicleListingSlug, isVehicleListingHeld, type VehicleListing } from "@/lib/api/vehicle-listings";
 import type { ViewMode } from "./ViewModeToggle";
 
 export function VehicleListingCard({
@@ -45,6 +45,8 @@ export function VehicleListingCard({
   // the catalog's generic reference image.
   const imageUrl = resolveMediaUrl(listing.images[0]?.imageUrl ?? listing.vehicleCatalog.imageUrl);
   const outOfStock = listing.stockQuantity === 0;
+  // RESERVED/SOLD by staff while still in stock — badge shows the status.
+  const held = isVehicleListingHeld(listing);
   const { activeDiscount } = listing;
   const priceDisplay = useVehiclePriceDisplay(listing.priceCurrency);
   // Brand + model, not model alone — matches the detail page's JSON-LD and
@@ -86,9 +88,11 @@ export function VehicleListingCard({
         ) : (
           <div className="size-full border border-dashed border-border" />
         )}
-        {outOfStock && (
+        {(outOfStock || held) && (
           <span className="absolute left-1.5 top-1.5 rounded-full bg-foreground/80 px-1.5 py-0.5 text-[11px] font-semibold text-background shadow-sm sm:px-2 sm:text-xs">
-            {t("outOfStock")}
+            {held
+              ? { ka: listing.status.nameKa, en: listing.status.nameEn, ru: listing.status.nameRu }[locale]
+              : t("outOfStock")}
           </span>
         )}
         {activeDiscount && (

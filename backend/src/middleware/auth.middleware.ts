@@ -138,6 +138,31 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   next();
 }
 
+// For a PUBLIC route that also has a staff-only mode switched on by the
+// request itself (e.g. GET /products?adminFilters=… → the admin list, which
+// includes inactive items, stock and SKUs). When `isStaffMode(req)` is
+// true the caller must be signed in with one of `roles`; otherwise the
+// request passes through untouched and stays public.
+export function requireRoleWhen(isStaffMode: (req: Request) => boolean, ...roles: JwtPayload["role"][]) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    if (!isStaffMode(req)) {
+      next();
+      return;
+    }
+    const user = await resolveAuthenticatedUser(req, res);
+    if (!user) {
+      next(new ApiError(401, "Not authenticated"));
+      return;
+    }
+    if (!roles.includes(user.role)) {
+      next(new ApiError(403, "Insufficient permissions"));
+      return;
+    }
+    req.user = user;
+    next();
+  };
+}
+
 export function requireRole(...roles: JwtPayload["role"][]) {
   return (req: Request, _res: Response, next: NextFunction) => {
     if (!req.user) {

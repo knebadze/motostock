@@ -32,6 +32,7 @@ import { lookupsRepository } from "../lookups/lookups.repository.js";
 import { getLookupDelegate } from "../lookups/lookups.registry.js";
 import { orderStatusesRepository } from "../order-statuses/order-statuses.repository.js";
 import { ordersRepository, type PlaceOrderItemInput } from "./orders.repository.js";
+import { isVehicleListingPurchasable } from "../vehicle-listing/vehicle-listing-availability.js";
 import type { CheckoutInput } from "./orders.schema.js";
 import { getOnlinePurchaseBlockedCategoryIds } from "../categories/categories.service.js";
 
@@ -194,7 +195,9 @@ function buildBreakdownItem(row: CartRow, unitPrice: number): BreakdownItem {
     lineTotal: Math.round(unitPrice * row.quantity * 100) / 100,
     // See the productVariant branch above for why this is zeroed instead of
     // a separate active-check.
-    stockQuantity: listing.isActive ? listing.stockQuantity : 0,
+    // Not AVAILABLE (RESERVED/SOLD by hand) counts as sold out too — see
+    // vehicle-listing-availability.ts.
+    stockQuantity: isVehicleListingPurchasable(listing) ? listing.stockQuantity : 0,
   };
 }
 
