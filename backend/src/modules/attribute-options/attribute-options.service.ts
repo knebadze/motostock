@@ -6,6 +6,8 @@ import type {
   CreateAttributeOptionInput,
   UpdateAttributeOptionInput,
 } from "./attribute-options.schema.js";
+import { deleteUnlessPromoScoped } from "../../lib/promo-scope-guard.js";
+import { Prisma } from "../../generated/prisma/index.js";
 
 type AttributeOptionRow = {
   id: number;
@@ -102,7 +104,12 @@ export async function deleteAttributeOption(attributeId: number, id: number) {
   }
 
   try {
-    await attributeOptionsRepository.delete(id);
+    await deleteUnlessPromoScoped({
+      lockSql: Prisma.sql`SELECT "id" FROM "cla"."AttributeOption" WHERE "id" = ${id} FOR UPDATE`,
+      promoWhere: { attributeOptionId: id },
+      remove: (tx) => tx.attributeOption.delete({ where: { id } }),
+      entityLabel: "მნიშვნელობა",
+    });
   } catch (error) {
     if (isForeignKeyViolation(error)) {
       throw new ApiError(

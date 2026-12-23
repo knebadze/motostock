@@ -126,6 +126,13 @@ export function OrderDetailModal({
         toast.success(`FINA-ში დადასტურდა — შეკვეთა ავტომატურად გადავიდა სტატუსზე „${result.order.status.nameKa}“`);
       } else if (result.checked === 0) {
         toast.info("ამ შეკვეთაში FINA-სთან დაკავშირებული პროდუქტი არ არის");
+      } else if (result.items.some((item) => item.shortfall > 0)) {
+        // FINA holds fewer units than the web orders it hasn't recorded yet
+        // need — the order was NOT confirmed (see the backend's syncOrder).
+        const short = result.items.reduce((sum, item) => sum + item.shortfall, 0);
+        toast.error(
+          `FINA-ში მარაგი არ ჰყოფნის — აკლია ${short} ერთეული. შეკვეთა არ დადასტურდა; გადაამოწმეთ მარაგი ან გააუქმეთ შეკვეთა.`,
+        );
       } else {
         toast.success(`შემოწმდა ${result.checked} პროდუქტი, განახლდა ${result.updated}`);
       }

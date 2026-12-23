@@ -1,4 +1,3 @@
-import type { Prisma } from "../../generated/prisma/index.js";
 import { ApiError } from "../../lib/ApiError.js";
 import { isForeignKeyViolation, runUniqueCheckedWrite } from "../../lib/prismaErrors.js";
 import { resolvePage } from "../../lib/pagination.js";
@@ -9,6 +8,8 @@ import { invalidateCategoryItemCounts } from "../categories/categories.service.j
 import { modelsRepository } from "./models.repository.js";
 import type { CreateModelInput, ModelListQuery, UpdateModelInput } from "./models.schema.js";
 import { invalidateVehicleCatalogOptions } from "../vehicle-catalog/vehicle-catalog-options-cache.js";
+import { deleteUnlessPromoScoped } from "../../lib/promo-scope-guard.js";
+import { Prisma } from "../../generated/prisma/index.js";
 
 type BrandRefRow = { id: number; name: string; slug: string };
 type CategoryRefRow = { id: number; nameKa: string; nameEn: string; nameRu: string; slug: string };
@@ -164,7 +165,12 @@ export async function deleteModel(id: number) {
   }
 
   try {
-    await modelsRepository.delete(id);
+    await deleteUnlessPromoScoped({
+      lockSql: Prisma.sql`SELECT "id" FROM "cla"."Model" WHERE "id" = ${id} FOR UPDATE`,
+      promoWhere: { modelId: id },
+      remove: (tx) => tx.model.delete({ where: { id } }),
+      entityLabel: "მოდელი",
+    });
     invalidateVehicleCatalogOptions();
   } catch (error) {
     if (isForeignKeyViolation(error)) {

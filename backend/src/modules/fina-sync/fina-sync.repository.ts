@@ -86,7 +86,7 @@ export const finaSyncRepository = {
     entries: { variantId: number; available: number }[],
     snapshot: { takenAt: Date; finishedAt: Date },
     listingStatusIds: { sold: number; available: number } | null,
-  ): Promise<{ id: number; previousStock: number; newStock: number }[]> {
+  ): Promise<{ id: number; previousStock: number; newStock: number; shortfall: number }[]> {
     if (entries.length === 0) return [];
     const availableById = new Map(entries.map((entry) => [entry.variantId, entry.available]));
     const ids = [...availableById.keys()].sort((a, b) => a - b);
@@ -130,11 +130,20 @@ export const finaSyncRepository = {
         `;
         const adjustmentById = new Map(adjustments.map((row) => [row.id, row.adjustment]));
 
-        const results = writable.map((row) => ({
-          id: row.id,
-          previousStock: row.stockQuantity,
-          newStock: Math.max(0, availableById.get(row.id)! + (adjustmentById.get(row.id) ?? 0)),
-        }));
+        const results = writable.map((row) => {
+          // Unclamped: negative means FINA holds fewer units than the web
+          // orders it hasn't recorded yet need — an oversell. The stored
+          // stock is clamped to 0, but callers need the shortfall itself
+          // (fina-sync.controller.ts's syncOrder must not confirm an order
+          // FINA can't cover).
+          const rawStock = availableById.get(row.id)! + (adjustmentById.get(row.id) ?? 0);
+          return {
+            id: row.id,
+            previousStock: row.stockQuantity,
+            newStock: Math.max(0, rawStock),
+            shortfall: Math.max(0, -rawStock),
+          };
+        });
 
         // Explicit ::int casts - without them Postgres can't infer a type
         // for the parameters inside a bare VALUES list and defaults to text

@@ -63,7 +63,10 @@ function CartLineRow({
           />
 
           <div className="flex items-center gap-3">
-            <span className="font-semibold text-primary-text">{formatPrice(item.lineTotal)}</span>
+            <span className="font-semibold text-primary-text">
+              {/* No USD→GEL rate yet (backend cart.service.ts) — no price to show. */}
+              {item.priceUnavailable ? "—" : formatPrice(item.lineTotal)}
+            </span>
             <button
               type="button"
               onClick={onRemove}

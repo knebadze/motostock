@@ -19522,6 +19522,7 @@ export interface components {
             unitPrice: number;
             /** @example 179.98 */
             lineTotal: number;
+            priceUnavailable: boolean;
             productVariant: components["schemas"]["CartProductVariant"] | null;
             vehicleListing: components["schemas"]["VehicleListing"] | null;
             purchasableOnline?: boolean;
@@ -20927,6 +20928,7 @@ export interface components {
                 productVariantId: number;
                 previousStock: number;
                 newStock: number | null;
+                shortfall: number;
             }[];
         };
         OrderStockSyncWithOrderResult: components["schemas"]["OrderStockSyncResult"] & {

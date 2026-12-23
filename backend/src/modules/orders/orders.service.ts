@@ -228,7 +228,10 @@ export async function computeCheckoutTotals(userId: number, promoCodeInput?: str
   const productVariantIds = initialRows
     .map((row) => row.productVariant?.id)
     .filter((id): id is number => id != null);
-  const finaConfirmed = await syncVariantStockByIds(productVariantIds);
+  // Vehicle listings aren't in FINA at all, so a cart containing one is
+  // never FINA-confirmed — the order starts PENDING for an admin to check.
+  const finaRefreshed = await syncVariantStockByIds(productVariantIds);
+  const finaConfirmed = finaRefreshed && initialRows.every((row) => row.productVariant != null);
   const cartRows = productVariantIds.length > 0 ? await cartRepository.findByOwner({ userId }) : initialRows;
 
   // Items added before an admin switched their category off for online

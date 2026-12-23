@@ -28,6 +28,9 @@ export const orderStockSyncResultSchema = registry.register(
         productVariantId: z.int(),
         previousStock: z.int(),
         newStock: z.int().nullable(),
+        // Units FINA is short of the web orders not yet recorded there
+        // (0 = covered) — >0 means an oversell the admin has to resolve.
+        shortfall: z.int(),
       }),
     ),
   }),

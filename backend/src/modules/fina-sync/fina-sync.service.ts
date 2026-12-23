@@ -239,7 +239,8 @@ export function listSyncRuns(limit = 50) {
 // already in the DB rather than failing checkout over an external API
 // hiccup. The boolean return (placeOrder's CONFIRMED-vs-PENDING decision —
 // see orders.service.ts) reports whether FINA was actually reached and
-// confirmed *something*, not just "no error was thrown".
+// refreshed EVERY requested variant (all FINA-linked), not just "no error
+// was thrown" or "some of them".
 const RECENT_SYNC_TTL_MS = 20_000;
 // Beyond this many remembered carts, expired entries are swept — the maps
 // are keyed by cart contents, so without it they'd only ever grow.
@@ -288,8 +289,14 @@ export async function syncVariantStockByIds(variantIds: number[]): Promise<boole
     const { availability, snapshot } = await readFinaSnapshot(variants.map((variant) => variant.finaId!));
     await applyAvailability(variants, availability, snapshot);
 
-    recentSyncConfirmed.set(key, true);
-    return true;
+    // "Confirmed" only when EVERY requested variant is FINA-linked — a cart
+    // mixing linked and unlinked products used to count as confirmed as soon
+    // as one linked item was refreshed, so the unlinked ones (never
+    // stock-checked by FINA) went straight to CONFIRMED with no admin look.
+    // The linked ones are still refreshed either way.
+    const confirmed = variants.length === new Set(variantIds).size;
+    recentSyncConfirmed.set(key, confirmed);
+    return confirmed;
   } catch (err) {
     logger.error({ err }, "FINA checkout stock refresh failed");
     recentSyncConfirmed.set(key, false);
@@ -319,7 +326,9 @@ export async function syncVariantStockByIds(variantIds: number[]): Promise<boole
 export type OrderStockSyncResult = {
   checked: number;
   updated: number;
-  items: { productVariantId: number; previousStock: number; newStock: number | null }[];
+  // shortfall: units FINA is short of the not-yet-pushed web orders for
+  // this variant (0 = covered). See applyFinaAvailability.
+  items: { productVariantId: number; previousStock: number; newStock: number | null; shortfall: number }[];
 };
 
 // Shared by the admin's per-order and per-product "re-check FINA stock"
@@ -347,6 +356,7 @@ async function syncVariantsForAdmin(
           productVariantId: variant.id,
           previousStock: result?.previousStock ?? variant.stockQuantity,
           newStock: result?.newStock ?? null,
+          shortfall: result?.shortfall ?? 0,
         };
       }),
     };

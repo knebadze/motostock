@@ -9,6 +9,8 @@ import type {
   UpdateAttributeInput,
 } from "./attributes.schema.js";
 import { getCategoryTree } from "../categories/category-tree-cache.js";
+import { deleteUnlessPromoScoped } from "../../lib/promo-scope-guard.js";
+import { Prisma } from "../../generated/prisma/index.js";
 
 type NamedRefRow = { id: number; nameKa: string; nameEn: string; nameRu: string; slug: string };
 type UnitRefRow = {
@@ -232,7 +234,13 @@ export async function deleteAttribute(id: number) {
   }
 
   try {
-    await attributesRepository.delete(id);
+    // Its options go with it, so a code scoped to one of them counts too.
+    await deleteUnlessPromoScoped({
+      lockSql: Prisma.sql`SELECT "id" FROM "cla"."Attribute" WHERE "id" = ${id} FOR UPDATE`,
+      promoWhere: { OR: [{ attributeId: id }, { attributeOption: { attributeId: id } }] },
+      remove: (tx) => tx.attribute.delete({ where: { id } }),
+      entityLabel: "მახასიათებელი",
+    });
   } catch (error) {
     if (isForeignKeyViolation(error)) {
       throw new ApiError(

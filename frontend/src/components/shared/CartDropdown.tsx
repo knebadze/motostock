@@ -209,7 +209,9 @@ export function CartDropdown({ initialCount }: { initialCount: number }) {
                           increaseLabel={tCart("increaseQuantity")}
                           size="sm"
                         />
-                        <span className="text-sm font-semibold text-primary-text">{formatPrice(item.lineTotal)}</span>
+                        <span className="text-sm font-semibold text-primary-text">
+                          {item.priceUnavailable ? "—" : formatPrice(item.lineTotal)}
+                        </span>
                       </div>
                     </li>
                   );

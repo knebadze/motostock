@@ -6,6 +6,8 @@ import { applyBrandAdminFilters } from "../filters/brand/brand-filter-registry.j
 import { brandsRepository } from "./brands.repository.js";
 import type { BrandListQuery, CreateBrandInput, UpdateBrandInput } from "./brands.schema.js";
 import { invalidateVehicleCatalogOptions } from "../vehicle-catalog/vehicle-catalog-options-cache.js";
+import { deleteUnlessPromoScoped } from "../../lib/promo-scope-guard.js";
+import { Prisma } from "../../generated/prisma/index.js";
 
 type BrandRow = {
   id: number;
@@ -118,7 +120,12 @@ export async function deleteBrand(id: number) {
   }
 
   try {
-    await brandsRepository.delete(id);
+    await deleteUnlessPromoScoped({
+      lockSql: Prisma.sql`SELECT "id" FROM "cla"."Brand" WHERE "id" = ${id} FOR UPDATE`,
+      promoWhere: { brandId: id },
+      remove: (tx) => tx.brand.delete({ where: { id } }),
+      entityLabel: "მარკა",
+    });
     invalidateVehicleCatalogOptions();
   } catch (error) {
     if (isForeignKeyViolation(error)) {

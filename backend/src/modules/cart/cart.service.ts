@@ -141,10 +141,19 @@ export async function toResponse(row: CartItemRow) {
   // ever actually charges) — a USD-priced listing's own price and its
   // same-currency active discount (see vehicle-listing.prisma's
   // priceCurrency comment) both need converting before use here.
-  const rate = vehicleListing?.priceCurrency === "USD" ? ((await getUsdToGelRate()) ?? 1) : 1;
-  const vehicleListingPrice = vehicleListing ? vehicleListing.price * rate : null;
+  //
+  // Converted the same way checkout does (orders.service.ts: rate, then
+  // roundToCents) so the cart never shows a price checkout won't charge —
+  // it used to keep the raw 13499.973. No rate fetched yet: the line is
+  // flagged priceUnavailable (0, left out of the subtotal) instead of the
+  // old `?? 1`, which showed a USD price as GEL (~2.7x too low). Checkout
+  // refuses such an item anyway (getUsdToGelRateOrThrow).
+  const rate = vehicleListing?.priceCurrency === "USD" ? await getUsdToGelRate() : 1;
+  const priceUnavailable = vehicleListing != null && rate == null;
+  const toGel = (amount: number) => Math.round(amount * (rate ?? 0) * 100) / 100;
+  const vehicleListingPrice = vehicleListing ? toGel(vehicleListing.price) : null;
   const vehicleListingDiscountPrice = vehicleListing?.activeDiscount
-    ? vehicleListing.activeDiscount.discountPrice * rate
+    ? toGel(vehicleListing.activeDiscount.discountPrice)
     : null;
   const unitPrice =
     productVariant?.activeDiscount?.discountPrice ??
@@ -157,6 +166,7 @@ export async function toResponse(row: CartItemRow) {
     id: row.id,
     itemType: row.itemType,
     quantity: row.quantity,
+    priceUnavailable,
     unitPrice,
     lineTotal: Math.round(unitPrice * row.quantity * 100) / 100,
     productVariant,

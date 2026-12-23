@@ -16,12 +16,16 @@ export async function syncOrder(req: Request, res: Response) {
   const orderId = Number(req.params.orderId);
   const result = await finaSyncService.syncOrderStock(orderId);
 
-  // Every one of this order's FINA-linked items was found and refreshed —
-  // strong enough confirmation to auto-confirm a still-PENDING order (see
-  // orders-admin.service.ts's confirmOrderAfterFinaCheck), same bar an admin
-  // manually reviewing the sync result would apply themselves.
+  // Every one of this order's FINA-linked items was found and refreshed AND
+  // FINA actually holds enough of each to cover the web orders it hasn't
+  // recorded yet (this one included) — only then is a still-PENDING order
+  // auto-confirmed (see orders-admin.service.ts's confirmOrderAfterFinaCheck).
+  // Merely reaching FINA used to be enough, so an order FINA couldn't cover
+  // (the last unit sold at the register meanwhile) was confirmed anyway —
+  // the stored stock is clamped to 0, which hid the oversell.
+  const covered = result.items.every((item) => item.shortfall === 0);
   const order =
-    result.checked > 0 && result.updated === result.checked
+    result.checked > 0 && result.updated === result.checked && covered
       ? await confirmOrderAfterFinaCheck(orderId)
       : null;
 

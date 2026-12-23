@@ -1,5 +1,4 @@
 import { prisma } from "../../config/prisma.js";
-import type { Prisma } from "../../generated/prisma/index.js";
 import { cache } from "../../lib/cache.js";
 import { ApiError } from "../../lib/ApiError.js";
 import { runUniqueCheckedWrite } from "../../lib/prismaErrors.js";
@@ -15,6 +14,8 @@ import type {
 } from "./categories.schema.js";
 import { invalidateVehicleCatalogOptions } from "../vehicle-catalog/vehicle-catalog-options-cache.js";
 import { getCategoryTree, invalidateCategoryTree, loadCategoryTree, type CategoryTreeNode } from "./category-tree-cache.js";
+import { deleteUnlessPromoScoped } from "../../lib/promo-scope-guard.js";
+import { Prisma } from "../../generated/prisma/index.js";
 
 type CategoryRow = {
   id: number;
@@ -614,7 +615,14 @@ export async function deleteCategory(id: number) {
   }
 
   try {
-    await categoriesRepository.delete(id);
+    // A promo code scoped to this category would become store-wide — see
+    // deleteUnlessPromoScoped.
+    await deleteUnlessPromoScoped({
+      lockSql: Prisma.sql`SELECT "id" FROM "cla"."Category" WHERE "id" = ${id} FOR UPDATE`,
+      promoWhere: { categoryId: id },
+      remove: (tx) => tx.category.delete({ where: { id } }),
+      entityLabel: "კატეგორია",
+    });
     invalidateCategoryTree();
     invalidateCategoryItemCounts();
   } catch (error) {

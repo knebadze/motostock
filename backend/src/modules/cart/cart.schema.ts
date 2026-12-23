@@ -67,6 +67,9 @@ export const cartItemResponseSchema = registry.register(
     quantity: z.int(),
     unitPrice: z.number().openapi({ example: 89.99 }),
     lineTotal: z.number().openapi({ example: 179.98 }),
+    // A USD-priced vehicle listing while no USD→GEL rate is available yet:
+    // unitPrice/lineTotal are 0 and not in the subtotal; show "—".
+    priceUnavailable: z.boolean(),
     productVariant: cartProductVariantResponseSchema.nullable(),
     vehicleListing: vehicleListingResponseSchema.nullable(),
     // Set on GET /cart: false when the item's category was switched off for
