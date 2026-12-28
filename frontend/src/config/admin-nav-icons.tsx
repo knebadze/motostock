@@ -207,6 +207,24 @@ export const usersIcon = (
   </svg>
 );
 
+// Stacked photos — the page galleries (/admin/gallery).
+export const galleryIcon = (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="size-5"
+  >
+    <rect x="7" y="7" width="14" height="14" rx="2" />
+    <path d="M3 17V5a2 2 0 0 1 2-2h12" />
+    <path d="m7 17 4-4 3 3 2-2 5 5" />
+  </svg>
+);
+
 export const heroSlidesIcon = (
   <svg
     xmlns="http://www.w3.org/2000/svg"

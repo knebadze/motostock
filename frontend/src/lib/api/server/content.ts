@@ -9,6 +9,7 @@ import type { HeroSlide } from "../hero-slides";
 import type { Collection, CollectionCard, CollectionHeaderLink, PublicCollection } from "../collections";
 import type { SpecialOffer } from "../special-offers";
 import type { TeamMember } from "../team-members";
+import type { GalleryImage, GalleryPage } from "../gallery-images";
 import type { PublicBank } from "../banks";
 import type { HomepageSection } from "../homepage-sections";
 import type { CompanyInfo, WeekDay } from "../company-info";
@@ -260,6 +261,23 @@ export const getPublicSpecialOrderItemsFromServer = cache(async (): Promise<Spec
 // Public endpoint (the /drive page) — no admin session needed.
 export const getPublicDriveMenuFromServer = cache(async (): Promise<DriveMenuItem[]> => {
   return fetchFromServer<{ items: DriveMenuItem[] }, DriveMenuItem[]>("/drive-menu/public", {
+    fallback: [],
+    extract: (data) => data.items,
+  });
+});
+
+export const getGalleryImagesFromServer = cache(async (): Promise<GalleryImage[]> => {
+  return fetchFromServer<{ items: GalleryImage[] }, GalleryImage[]>("/gallery-images", {
+    fallback: [],
+    extract: (data) => data.items,
+    requireAuth: true,
+  });
+});
+
+// Public endpoint — one page's admin-managed gallery (/about, /service,
+// /drive); empty = the page hides its gallery section.
+export const getPublicGalleryFromServer = cache(async (page: GalleryPage): Promise<GalleryImage[]> => {
+  return fetchFromServer<{ items: GalleryImage[] }, GalleryImage[]>(`/gallery-images/public?page=${page}`, {
     fallback: [],
     extract: (data) => data.items,
   });

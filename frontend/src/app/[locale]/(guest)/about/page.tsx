@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ImageCarousel, type CarouselImage } from "@/components/shared/ImageCarousel";
-import { getPublicTeamMembersFromServer } from "@/lib/api/server";
+import { ImageCarousel } from "@/components/shared/ImageCarousel";
+import { getPublicGalleryFromServer, getPublicTeamMembersFromServer } from "@/lib/api/server";
+import { toCarouselImages } from "@/lib/gallery";
 import { resolveMediaUrl } from "@/lib/api/client";
 import { buildCanonicalUrl, getAlternateLanguages } from "@/lib/seo";
 import { siteConfig } from "@/config/site";
@@ -17,7 +18,6 @@ import { Breadcrumb } from "@/components/shop/Breadcrumb";
 const INTRO_IMAGE_SRC = "";
 // The banner photo, e.g. "/about/hero.jpg" (wide, ~1920×700). Empty = no photo yet.
 const ABOUT_HERO_IMAGE = "";
-const GALLERY_IMAGE_COUNT = 4;
 
 const whyUsIcons = {
   quality: (
@@ -75,7 +75,8 @@ export async function generateMetadata({
 export default async function AboutPage() {
   const t = await getTranslations("About");
   const locale = (await getLocale()) as "ka" | "en" | "ru";
-  const team = await getPublicTeamMembersFromServer();
+  // Gallery photos are admin-managed (/admin/gallery, page "ABOUT").
+  const [team, galleryRows] = await Promise.all([getPublicTeamMembersFromServer(), getPublicGalleryFromServer("ABOUT")]);
 
   const whyUsItems = [
     { icon: whyUsIcons.quality, title: t("whyUs1Title"), description: t("whyUs1Description") },
@@ -84,10 +85,7 @@ export default async function AboutPage() {
     { icon: whyUsIcons.support, title: t("whyUs4Title"), description: t("whyUs4Description") },
   ];
 
-  const galleryImages: CarouselImage[] = Array.from({ length: GALLERY_IMAGE_COUNT }, (_, index) => ({
-    src: "",
-    alt: t("galleryImageAlt", { number: index + 1 }),
-  }));
+  const galleryImages = toCarouselImages(galleryRows, (number) => t("galleryImageAlt", { number }));
 
   return (
     <>
@@ -116,10 +114,12 @@ export default async function AboutPage() {
         </div>
       </div>
 
-      <div className="mt-16">
-        <h2 className="mb-5 text-xl font-bold tracking-tight">{t("galleryHeading")}</h2>
-        <ImageCarousel images={galleryImages} />
-      </div>
+      {galleryImages.length > 0 && (
+        <div className="mt-16">
+          <h2 className="mb-5 text-xl font-bold tracking-tight">{t("galleryHeading")}</h2>
+          <ImageCarousel images={galleryImages} />
+        </div>
+      )}
 
       <div className="mt-16">
         <h2 className="mb-6 text-xl font-bold tracking-tight">{t("whyUsHeading")}</h2>

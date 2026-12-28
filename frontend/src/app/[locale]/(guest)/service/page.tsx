@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getCategoriesFromServer, getCompanyInfoFromServer, getPublicServiceTypesFromServer } from "@/lib/api/server";
+import {
+  getCategoriesFromServer,
+  getCompanyInfoFromServer,
+  getPublicGalleryFromServer,
+  getPublicServiceTypesFromServer,
+} from "@/lib/api/server";
+import { toCarouselImages } from "@/lib/gallery";
 import { buildCanonicalUrl, getAlternateLanguages, getSiteUrl } from "@/lib/seo";
 import { siteConfig } from "@/config/site";
 import { localizedLookupName } from "@/lib/api/lookups";
@@ -12,7 +18,7 @@ import { telHref } from "@/lib/format";
 import { VEHICLE_ROOT_CATEGORY_SLUG } from "@/lib/categories-tree";
 import { PageHero } from "@/components/shared/PageHero";
 import { Breadcrumb } from "@/components/shop/Breadcrumb";
-import { ImageCarousel, type CarouselImage } from "@/components/shared/ImageCarousel";
+import { ImageCarousel } from "@/components/shared/ImageCarousel";
 import { YouTubeVideoButton } from "@/components/shared/YouTubeVideoButton";
 import { WorkshopBookingForm } from "@/components/service/WorkshopBookingForm";
 
@@ -23,9 +29,6 @@ const SERVICE_HERO_IMAGE = "";
 // Optional banner video instead (muted loop), e.g. "/service/hero.mp4" —
 // keep it short and small (≤ ~5 MB); the photo above is its poster.
 const SERVICE_HERO_VIDEO = "";
-// "ჩვენი სახელოსნო" gallery: photos in public/service/, e.g.
-// "/service/workshop-1.jpg". Empty strings render as placeholders.
-const SERVICE_GALLERY: string[] = ["", "", ""];
 // Optional workshop video on YouTube — the id from its link
 // (youtube.com/watch?v=<id>). Empty = no video button.
 const SERVICE_YOUTUBE_VIDEO_ID = "";
@@ -98,12 +101,14 @@ const clockIcon = (
 export default async function ServicePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const localeKey = locale as Locale;
-  const [t, tContact, companyInfo, serviceTypes, categories] = await Promise.all([
+  // "ჩვენი სახელოსნო" gallery: admin-managed (/admin/gallery, page "SERVICE").
+  const [t, tContact, companyInfo, serviceTypes, categories, galleryRows] = await Promise.all([
     getTranslations({ locale, namespace: "Service" }),
     getTranslations({ locale, namespace: "Contact" }),
     getCompanyInfoFromServer(),
     getPublicServiceTypesFromServer(),
     getCategoriesFromServer(),
+    getPublicGalleryFromServer("SERVICE"),
   ]);
 
   const transportRoot = categories.find((category) => category.slug === VEHICLE_ROOT_CATEGORY_SLUG);
@@ -112,10 +117,7 @@ export default async function ServicePage({ params }: { params: Promise<{ locale
         .filter((category) => category.parentId === transportRoot.id)
         .map((category) => ({ id: category.id, name: category.name[localeKey] || category.name.ka }))
     : [];
-  const gallery: CarouselImage[] = SERVICE_GALLERY.map((src, index) => ({
-    src,
-    alt: t("galleryImageAlt", { number: index + 1 }),
-  }));
+  const gallery = toCarouselImages(galleryRows, (number) => t("galleryImageAlt", { number }));
 
   const siteUrl = getSiteUrl();
   const businessName = companyInfo.name || siteConfig.name;
@@ -294,23 +296,27 @@ export default async function ServicePage({ params }: { params: Promise<{ locale
           </section>
         </div>
 
-        {/* Gallery */}
-        <section>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("galleryHeading")}</h2>
-            {SERVICE_YOUTUBE_VIDEO_ID && (
-              <YouTubeVideoButton
-                videoId={SERVICE_YOUTUBE_VIDEO_ID}
-                label={t("watchVideo")}
-                title={t("videoTitle")}
-                variant="dark"
-              />
+        {/* Gallery — hidden while it has no photos (and no video). */}
+        {(gallery.length > 0 || SERVICE_YOUTUBE_VIDEO_ID) && (
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("galleryHeading")}</h2>
+              {SERVICE_YOUTUBE_VIDEO_ID && (
+                <YouTubeVideoButton
+                  videoId={SERVICE_YOUTUBE_VIDEO_ID}
+                  label={t("watchVideo")}
+                  title={t("videoTitle")}
+                  variant="dark"
+                />
+              )}
+            </div>
+            {gallery.length > 0 && (
+              <div className="mt-6 overflow-hidden rounded-2xl">
+                <ImageCarousel images={gallery} aspectClassName="aspect-video" />
+              </div>
             )}
-          </div>
-          <div className="mt-6 overflow-hidden rounded-2xl">
-            <ImageCarousel images={gallery} aspectClassName="aspect-video" />
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Hours and contact */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

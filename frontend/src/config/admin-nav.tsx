@@ -16,6 +16,7 @@ import {
   emailTemplatesIcon,
   errorLogIcon,
   faqIcon,
+  galleryIcon,
   filtersIcon,
   finaSyncIcon,
   fraudIcon,
@@ -193,6 +194,7 @@ export const adminNav: AdminNavSection[] = [
     items: [
       { label: "კომპანიის ინფორმაცია", href: "/admin/company-info", icon: companyInfoIcon },
       { label: "გუნდი", href: "/admin/team-members", icon: teamIcon },
+      { label: "გალერეა", href: "/admin/gallery", icon: galleryIcon },
       { label: "Drive — მენიუ", href: "/admin/drive-menu", icon: faqIcon },
       { label: "გამოწერის პროდუქცია", href: "/admin/special-order-items", icon: productsIcon },
       { label: "წესები და პირობები", href: "/admin/terms", icon: termsIcon },

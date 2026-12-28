@@ -4,22 +4,19 @@ import { getTranslations } from "next-intl/server";
 import { buildCanonicalUrl, getAlternateLanguages } from "@/lib/seo";
 import { siteConfig } from "@/config/site";
 import { buildSocialMetadata } from "@/lib/share-metadata";
-import { getPublicDriveMenuFromServer } from "@/lib/api/server";
+import { getPublicDriveMenuFromServer, getPublicGalleryFromServer } from "@/lib/api/server";
+import { toCarouselImages } from "@/lib/gallery";
 import { resolveMediaUrl } from "@/lib/api/client";
 import { formatPrice } from "@/lib/format";
 import { PageHero } from "@/components/shared/PageHero";
 import { Breadcrumb } from "@/components/shop/Breadcrumb";
-import { ImageCarousel, type CarouselImage } from "@/components/shared/ImageCarousel";
+import { ImageCarousel } from "@/components/shared/ImageCarousel";
 
 type Locale = "ka" | "en" | "ru";
 
 // The banner photo: put it in public/drive/ and set the path here, e.g.
 // "/drive/hero.jpg" (wide, ~1920×700). Empty = no photo yet.
 const DRIVE_HERO_IMAGE = "";
-
-// "ჩვენი სივრცე" gallery: photos in public/drive/, e.g. "/drive/space-1.jpg".
-// Each empty entry shows a placeholder slot until its photo is added.
-const DRIVE_GALLERY: string[] = ["", "", ""];
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -40,12 +37,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function DrivePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const localeKey = locale as Locale;
-  const [t, menu] = await Promise.all([getTranslations({ locale, namespace: "Drive" }), getPublicDriveMenuFromServer()]);
+  // "ჩვენი სივრცე" gallery: admin-managed (/admin/gallery, page "DRIVE").
+  const [t, menu, galleryRows] = await Promise.all([
+    getTranslations({ locale, namespace: "Drive" }),
+    getPublicDriveMenuFromServer(),
+    getPublicGalleryFromServer("DRIVE"),
+  ]);
 
-  const gallery: CarouselImage[] = DRIVE_GALLERY.map((src, index) => ({
-    src,
-    alt: t("galleryImageAlt", { number: index + 1 }),
-  }));
+  const gallery = toCarouselImages(galleryRows, (number) => t("galleryImageAlt", { number }));
 
   return (
     <>
@@ -99,12 +98,14 @@ export default async function DrivePage({ params }: { params: Promise<{ locale: 
           )}
         </section>
 
-        <section>
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("spaceHeading")}</h2>
-          <div className="mt-6 overflow-hidden rounded-2xl">
-            <ImageCarousel images={gallery} aspectClassName="aspect-video" />
-          </div>
-        </section>
+        {gallery.length > 0 && (
+          <section>
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("spaceHeading")}</h2>
+            <div className="mt-6 overflow-hidden rounded-2xl">
+              <ImageCarousel images={gallery} aspectClassName="aspect-video" />
+            </div>
+          </section>
+        )}
       </div>
     </>
   );
