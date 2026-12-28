@@ -61,7 +61,13 @@
     "groupViewAll": "Все товары группы",
     "garageCardTitle": "Мой гараж",
     "garageCardText": "Выберите транспорт, чтобы увидеть совместимые запчасти.",
-    "bookService": "Запись на сервис"
+    "bookService": "Запись на сервис",
+    "categoryBar": "Категории",
+    "bottomNav": {
+      "label": "Основная навигация",
+      "menu": "Меню",
+      "garage": "Гараж"
+    }
   },
   "SpecialOffers": {
     "limitedBadge": "Ограниченное время"

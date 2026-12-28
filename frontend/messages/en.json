@@ -61,7 +61,13 @@
     "groupViewAll": "All products in this group",
     "garageCardTitle": "My garage",
     "garageCardText": "Choose your vehicle to see compatible parts.",
-    "bookService": "Book a service"
+    "bookService": "Book a service",
+    "categoryBar": "Categories",
+    "bottomNav": {
+      "label": "Main navigation",
+      "menu": "Menu",
+      "garage": "Garage"
+    }
   },
   "SpecialOffers": {
     "limitedBadge": "Limited time"

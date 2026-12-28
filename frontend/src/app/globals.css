@@ -128,7 +128,22 @@ body {
      never overlaps real content (a short page's submit button, checkout
      fields) — 0px the rest of the time, so this is a no-op everywhere the
      banner doesn't render (e.g. the admin panel). */
-  /* + MobileActionBar.tsx's sticky bar (0 when not shown). */
-  padding-bottom: calc(var(--cookie-notice-height, 0px) + var(--mobile-action-bar-height, 0px));
+  /* + MobileActionBar.tsx's sticky bar (0 when not shown) + MobileBottomNav. */
+  padding-bottom: calc(
+    var(--cookie-notice-height, 0px) + var(--mobile-action-bar-height, 0px) + var(--mobile-bottom-nav-height, 0px)
+  );
   transition: padding-bottom 0.2s ease;
+}
+
+/* MobileBottomNav.tsx (storefront, below lg): its height, read by the
+   body padding above, CookieNotice/MobileActionBar (stacked above it), the
+   floating chat/scroll-to-top buttons, the toasts and the header's
+   full-screen panels. Only while the nav is actually on the page (:has), so
+   the admin panel and other pages without it stay at 0. The nav already
+   pads for the iPhone home indicator, so bars stacked above it don't. */
+@media (width < 64rem) {
+  :root:has(#mobile-bottom-nav) {
+    --mobile-bottom-nav-height: calc(4rem + 1px + env(safe-area-inset-bottom, 0px));
+    --bottom-safe-area: 0px;
+  }
 }

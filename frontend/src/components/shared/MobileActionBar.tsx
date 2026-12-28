@@ -53,8 +53,9 @@ export function MobileActionBar({
   return (
     <div
       ref={barRef}
-      className="fixed inset-x-0 z-40 border-t border-border bg-card/95 px-4 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"
-      style={{ bottom: "var(--cookie-notice-height, 0px)" }}
+      className="fixed inset-x-0 z-40 border-t border-border bg-card/95 px-4 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur pb-[calc(0.75rem+var(--bottom-safe-area,env(safe-area-inset-bottom)))] lg:hidden"
+      // Above CookieNotice and MobileBottomNav (see globals.css).
+      style={{ bottom: "calc(var(--cookie-notice-height, 0px) + var(--mobile-bottom-nav-height, 0px))" }}
     >
       <div className="mx-auto flex max-w-site items-center gap-3">{children}</div>
     </div>

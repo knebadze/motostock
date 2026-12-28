@@ -236,7 +236,7 @@ export default async function SpecialOrderPage({ params }: { params: Promise<{ l
           {/* Request form */}
           <section
             id="request-form"
-            className="scroll-mt-28 rounded-2xl border border-border bg-muted/50 p-5 sm:p-8 lg:scroll-mt-44"
+            className="scroll-mt-32 rounded-2xl border border-border bg-muted/50 p-5 sm:p-8 lg:scroll-mt-44"
           >
             <h2 className="mb-5 text-xl font-bold tracking-tight sm:text-2xl">{t("formHeading")}</h2>
             <SpecialOrderForm />

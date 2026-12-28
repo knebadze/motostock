@@ -60,7 +60,11 @@ export async function RootShell({
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
           {children}
-          <Toaster />
+          {/* Clear of the storefront's MobileBottomNav (0 elsewhere). */}
+          <Toaster
+            offset={{ bottom: "calc(24px + var(--mobile-bottom-nav-height, 0px))" }}
+            mobileOffset={{ bottom: "calc(16px + var(--mobile-bottom-nav-height, 0px))" }}
+          />
           <SessionLossRedirector />
         </ThemeProvider>
       </body>

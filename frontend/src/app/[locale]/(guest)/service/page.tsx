@@ -280,7 +280,7 @@ export default async function ServicePage({ params }: { params: Promise<{ locale
           {/* Booking form */}
           <section
             id="booking"
-            className="scroll-mt-28 self-start rounded-2xl border border-border bg-muted/50 p-5 sm:p-8 lg:scroll-mt-44"
+            className="scroll-mt-32 self-start rounded-2xl border border-border bg-muted/50 p-5 sm:p-8 lg:scroll-mt-44"
           >
             <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{t("bookingHeading")}</h2>
             <p className="mt-1 mb-5 text-sm text-muted-foreground">{t("bookingIntro")}</p>

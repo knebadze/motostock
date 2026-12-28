@@ -71,7 +71,7 @@ export default async function DrivePage({ params }: { params: Promise<{ locale: 
       />
 
       <div className="mx-auto grid max-w-site grid-cols-1 gap-12 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-16 lg:px-8">
-        <section id="menu" className="scroll-mt-28 lg:scroll-mt-44">
+        <section id="menu" className="scroll-mt-32 lg:scroll-mt-44">
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("menuHeading")}</h2>
           {menu.length === 0 ? (
             <p className="mt-6 text-muted-foreground">{t("menuEmpty")}</p>

@@ -61,7 +61,13 @@
     "groupViewAll": "ჯგუფის ყველა პროდუქტი",
     "garageCardTitle": "ჩემი გარაჟი",
     "garageCardText": "აირჩიე ტრანსპორტი თავსებადი ნაწილების სანახავად.",
-    "bookService": "სერვისზე ჩაწერა"
+    "bookService": "სერვისზე ჩაწერა",
+    "categoryBar": "კატეგორიები",
+    "bottomNav": {
+      "label": "მთავარი ნავიგაცია",
+      "menu": "მენიუ",
+      "garage": "გარაჟი"
+    }
   },
   "SpecialOffers": {
     "limitedBadge": "დროებით"

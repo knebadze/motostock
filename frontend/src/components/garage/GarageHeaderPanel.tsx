@@ -7,6 +7,7 @@ import type { GarageVehicle } from "@/lib/api/vehicle-catalog";
 import { formatGarageVehicleLabel } from "@/lib/format";
 import { VehicleSearchOrAdd, type VehiclePickMode } from "./VehicleSearchOrAdd";
 import { useGarageActions } from "./useGarageActions";
+import { BottomNavBadge, bottomNavTabClassName } from "@/components/shared/bottom-nav-tab";
 
 export type HeaderGarage = {
   isGuest: boolean;
@@ -37,8 +38,21 @@ export const garageIcon = (
 // panel — the garage's vehicles (pick the active one), an inline "add a
 // vehicle", and links to the one-time search and the garage page. Guests
 // get the same panel on their cookie garage, plus the "sign in to keep
-// these" notice.
-export function GarageHeaderPanel({ garage }: { garage: HeaderGarage }) {
+// these" notice. variant "bottomNav" = the same panel as a MobileBottomNav
+// tab (below lg), opening upward from the bar instead of down from the header.
+export function GarageHeaderPanel({
+  garage,
+  variant = "header",
+  label,
+  onOpen,
+}: {
+  garage: HeaderGarage;
+  variant?: "header" | "bottomNav";
+  /** bottomNav only: the tab's caption under the icon. */
+  label?: string;
+  /** Called when the panel opens (the bottom nav closes its other panels). */
+  onOpen?: () => void;
+}) {
   const t = useTranslations("GarageHub");
   const actions = useGarageActions(garage.isGuest);
   const [open, setOpen] = useState(false);
@@ -48,6 +62,8 @@ export function GarageHeaderPanel({ garage }: { garage: HeaderGarage }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
+  const isBottomNav = variant === "bottomNav";
+  const panelId = isBottomNav ? "garage-panel-mobile" : "garage-panel";
   const garageHref = garage.isGuest ? "/garage" : "/account/garage";
   const active = garage.vehicles.find((vehicle) => vehicle.vehicleCatalog.id === garage.activeVehicleCatalogId);
 
@@ -79,31 +95,55 @@ export function GarageHeaderPanel({ garage }: { garage: HeaderGarage }) {
         ref={triggerRef}
         type="button"
         onClick={() => {
+          if (!open) onOpen?.();
           setOpen((current) => !current);
           setPickerMode(garage.vehicles.length === 0 ? "search" : null);
         }}
         aria-expanded={open}
-        aria-controls="garage-panel"
+        aria-controls={panelId}
         aria-label={t("title")}
-        className={`flex h-9 shrink-0 items-center gap-2 rounded-full border px-2 text-sm font-semibold transition-colors sm:h-10 sm:px-3.5 ${
-          open ? "border-primary text-primary-text" : "border-border text-foreground hover:border-primary hover:text-primary-text"
-        }`}
+        className={
+          isBottomNav
+            ? bottomNavTabClassName(open)
+            : `flex h-9 shrink-0 items-center gap-2 rounded-full border px-2 text-sm font-semibold transition-colors sm:h-10 sm:px-3.5 ${
+                open
+                  ? "border-primary text-primary-text"
+                  : "border-border text-foreground hover:border-primary hover:text-primary-text"
+              }`
+        }
       >
-        {garageIcon}
-        <span className="hidden max-w-40 truncate xl:inline">
-          {active ? formatGarageVehicleLabel(active) : t("title")}
-        </span>
-        {garage.vehicles.length > 0 && (
-          <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground xl:hidden">
-            {garage.vehicles.length}
-          </span>
+        {isBottomNav ? (
+          <>
+            <span className="relative [&>svg]:size-6">
+              {garageIcon}
+              {garage.vehicles.length > 0 && <BottomNavBadge count={garage.vehicles.length} />}
+            </span>
+            <span className="max-w-full truncate">{label}</span>
+          </>
+        ) : (
+          <>
+            {garageIcon}
+            <span className="hidden max-w-40 truncate xl:inline">
+              {active ? formatGarageVehicleLabel(active) : t("title")}
+            </span>
+            {garage.vehicles.length > 0 && (
+              <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground xl:hidden">
+                {garage.vehicles.length}
+              </span>
+            )}
+          </>
         )}
       </button>
 
       {open && (
         <div
-          id="garage-panel"
-          className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-8rem)] overflow-y-auto border-b border-border bg-background shadow-xl"
+          id={panelId}
+          className={
+            isBottomNav
+              ? // Upward from the fixed bottom bar (its containing block).
+                "absolute inset-x-0 bottom-full z-50 max-h-[calc(100dvh-4rem-var(--mobile-bottom-nav-height,0px))] overflow-y-auto overscroll-contain border-t border-border bg-background shadow-[0_-8px_24px_rgba(0,0,0,0.12)]"
+              : "absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-8rem)] overflow-y-auto border-b border-border bg-background shadow-xl"
+          }
         >
           <div className="mx-auto flex max-w-site flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-center justify-between gap-3">

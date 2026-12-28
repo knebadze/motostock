@@ -255,7 +255,7 @@ export function ChatWidget({ whatsappChatEnabled }: { whatsappChatEnabled: boole
             cookieNoticeVisible ? "bottom-40 sm:bottom-44" : "bottom-22 sm:bottom-24"
           }`}
           // translate: lifted above MobileActionBar's sticky bar when it's showing.
-          style={{ maxHeight: "min(28rem, 70vh)", translate: "0 calc(-1 * var(--mobile-action-bar-height, 0px))" }}
+          style={{ maxHeight: "min(28rem, 70vh)", translate: "0 calc(-1 * (var(--mobile-action-bar-height, 0px) + var(--mobile-bottom-nav-height, 0px)))" }}
         >
           <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
             <h2 className="text-sm font-bold tracking-tight">{t("title")}</h2>
@@ -398,7 +398,7 @@ export function ChatWidget({ whatsappChatEnabled }: { whatsappChatEnabled: boole
         onClick={() => setOpen((current) => !current)}
         aria-label={open ? t("closeLabel") : t("openLabel")}
         // Lifted above MobileActionBar's sticky bar when it's showing.
-        style={{ translate: "0 calc(-1 * var(--mobile-action-bar-height, 0px))" }}
+        style={{ translate: "0 calc(-1 * (var(--mobile-action-bar-height, 0px) + var(--mobile-bottom-nav-height, 0px)))" }}
         className={`fixed right-4 z-50 flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-[bottom] duration-200 hover:bg-primary-hover sm:right-6 ${
           cookieNoticeVisible ? "bottom-24 sm:bottom-28" : "bottom-6"
         }`}
