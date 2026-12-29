@@ -145,6 +145,8 @@ export type ListOrdersFilters = {
   createdTo?: string;
   flaggedOnly?: boolean;
   finaFailedOnly?: boolean;
+  // Last-unit orders still waiting for the shelf check.
+  awaitingVerificationOnly?: boolean;
   userId?: number;
   page?: number;
   pageSize?: number;
@@ -176,12 +178,15 @@ export async function updateOrderStatus(
   cancellationNote?: string,
   // Only used when moving a courier order to SHIPPED (goes into its email).
   trackingNumber?: string,
+  // Cancelling as "not on the shelf" (reason OUT_OF_STOCK): the missing lines.
+  missingOrderItemIds?: number[],
 ): Promise<AdminOrder> {
   const { data } = await apiClient.patch<{ order: AdminOrder }>(`/orders/${id}/status`, {
     statusId,
     cancellationReasonId,
     cancellationNote,
     trackingNumber,
+    missingOrderItemIds,
   });
   return data.order;
 }

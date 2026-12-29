@@ -95,8 +95,10 @@ export const finaSyncRepository = {
 
     return prisma.$transaction(
       async (tx) => {
-        const locked = await tx.$queryRaw<{ id: number; stockQuantity: number; finaSnapshotAt: Date | null }[]>`
-          SELECT id, "stockQuantity", "finaSnapshotAt" FROM "dbo"."ProductVariant"
+        const locked = await tx.$queryRaw<
+          { id: number; stockQuantity: number; finaSnapshotAt: Date | null; finaHeldQuantity: number }[]
+        >`
+          SELECT id, "stockQuantity", "finaSnapshotAt", "finaHeldQuantity" FROM "dbo"."ProductVariant"
           WHERE id IN (${idList})
           ORDER BY id
           FOR UPDATE
@@ -136,23 +138,35 @@ export const finaSyncRepository = {
           // stock is clamped to 0, but callers need the shortfall itself
           // (fina-sync.controller.ts's syncOrder must not confirm an order
           // FINA can't cover).
-          const rawStock = availableById.get(row.id)! + (adjustmentById.get(row.id) ?? 0);
+          const finaStock = availableById.get(row.id)! + (adjustmentById.get(row.id) ?? 0);
+          // Held units (finaHeldQuantity — found missing from the shelf, but
+          // FINA still counts them) stay off the site. If FINA's number
+          // hasn't moved, finaStock = stockQuantity + held; however much it
+          // fell below that is FINA catching up (the accountant's write-off)
+          // and releases that many held units. A rise (new stock) releases
+          // nothing.
+          const finaDrop = Math.max(0, row.stockQuantity + row.finaHeldQuantity - finaStock);
+          const held = Math.max(0, row.finaHeldQuantity - finaDrop);
+          const rawStock = finaStock - held;
           return {
             id: row.id,
             previousStock: row.stockQuantity,
             newStock: Math.max(0, rawStock),
             shortfall: Math.max(0, -rawStock),
+            held,
           };
         });
 
         // Explicit ::int casts - without them Postgres can't infer a type
         // for the parameters inside a bare VALUES list and defaults to text
         // ("operator does not exist: integer = text").
-        const values = Prisma.join(results.map((row) => Prisma.sql`(${row.id}::int, ${row.newStock}::int)`));
+        const values = Prisma.join(
+          results.map((row) => Prisma.sql`(${row.id}::int, ${row.newStock}::int, ${row.held}::int)`),
+        );
         await tx.$executeRaw`
           UPDATE "dbo"."ProductVariant" AS pv
-          SET "stockQuantity" = v.stock, "finaSnapshotAt" = ${takenAt}
-          FROM (VALUES ${values}) AS v(id, stock)
+          SET "stockQuantity" = v.stock, "finaHeldQuantity" = v.held, "finaSnapshotAt" = ${takenAt}
+          FROM (VALUES ${values}) AS v(id, stock, held)
           WHERE pv.id = v.id
         `;
 
@@ -168,7 +182,7 @@ export const finaSyncRepository = {
           });
         }
 
-        return results;
+        return results.map(({ held: _held, ...row }) => row);
       },
       // Locks are held only for a couple of queries/updates - a concurrent
       // checkout waits milliseconds, not the FINA round-trip (that already

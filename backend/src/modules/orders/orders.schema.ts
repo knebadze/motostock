@@ -78,6 +78,9 @@ export const updateOrderStatusSchema = registry.register(
     cancellationNote: z.string().trim().min(1).optional(),
     // Only used when moving a COURIER order to SHIPPED.
     trackingNumber: z.string().trim().min(1).max(100).optional(),
+    // Cancelling with reason OUT_OF_STOCK after the shelf check: the order
+    // lines that weren't there (their stock isn't restored).
+    missingOrderItemIds: z.array(z.int().positive()).max(100).optional(),
   }),
 );
 export const updateOrderTrackingSchema = registry.register(
@@ -133,6 +136,10 @@ export const orderItemResponseSchema = registry.register(
     quantity: z.int(),
     unitPrice: z.number().openapi({ example: 89.99 }),
     lineTotal: z.number().openapi({ example: 179.98 }),
+    // Placed orders only (not the checkout preview) — last-unit check, see
+    // OrderItem.lastUnitAtOrder / missingAtVerification.
+    lastUnitAtOrder: z.boolean().optional(),
+    missingAtVerification: z.boolean().optional(),
   }),
 );
 
@@ -258,6 +265,10 @@ export const orderResponseSchema = registry.register(
     deliveryTimeSnapshot: z.string().nullable(),
     // Courier tracking number (COURIER orders, entered by staff).
     trackingNumber: z.string().nullable(),
+    // Last-unit check: waits for staff to find the item on the shelf
+    // (stockVerifiedAt null = not checked yet).
+    needsStockVerification: z.boolean(),
+    stockVerifiedAt: z.iso.datetime().nullable(),
     total: z.number(),
     createdAt: z.iso.datetime(),
     // Oldest first.
@@ -352,6 +363,9 @@ export const listOrdersQuerySchema = z.object({
   // Narrows to orders whose FINA push failed — the dashboard's "needs
   // action" tile links here (see dashboard.service.ts).
   finaFailedOnly: queryBoolean.optional(),
+  // Last-unit orders still waiting for the shelf check — the cashier's
+  // to-do list (see Order.needsStockVerification).
+  awaitingVerificationOnly: queryBoolean.optional(),
   // One customer's orders — the admin user-detail modal's "all orders" link.
   userId: z.coerce.number().int().positive().optional(),
   // Real server-side pagination (skip/take), same pattern as
@@ -395,6 +409,10 @@ export const adminOrderSummaryResponseSchema = registry.register(
     paymentMethod: orderPaymentMethodSchema,
     buyer: buyerSummarySchema,
     hasRiskFlags: z.boolean(),
+    // Last-unit order not checked on the shelf yet.
+    awaitingStockVerification: z.boolean(),
+    // ...and already past its deadline (staff were alerted).
+    stockVerificationOverdue: z.boolean(),
     finaSyncStatus: finaOrderSyncStatusSchema,
   }),
 );
@@ -413,6 +431,9 @@ export const adminOrderResponseSchema = registry.register(
     // FINA may or may not have the last document — the admin must check
     // FINA and resolve (POST /orders/{id}/fina-resolve) instead of retrying.
     finaPushUncertain: z.boolean(),
+    // Last-unit check still open: when staff get alerted (createdAt +
+    // Settings orderStockVerificationHours). null — nothing to check.
+    stockVerificationDeadline: z.iso.datetime().nullable(),
     statusHistory: z.array(
       orderStatusHistoryEntrySchema.extend({
         // null — automatic (checkout, FINA re-check) or a backfilled entry.

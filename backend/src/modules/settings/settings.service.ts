@@ -26,6 +26,9 @@ import {
   PAYMENT_CARD_ENABLED_KEY,
   PAYMENT_ON_DELIVERY_ENABLED_KEY,
   PAYMENT_IN_STORE_ENABLED_KEY,
+  ORDER_STOCK_VERIFICATION_THRESHOLD_KEY,
+  ORDER_STOCK_VERIFICATION_HOURS_KEY,
+  ORDER_STOCK_VERIFICATION_DEFAULTS,
   RETURN_PERIOD_DAYS_DEFAULT,
   FRAUD_VELOCITY_ORDER_COUNT_KEY,
   FRAUD_VELOCITY_WINDOW_MINUTES_KEY,
@@ -197,6 +200,20 @@ export async function getDeliveryExpressTime(): Promise<string> {
   return cached(DELIVERY_EXPRESS_TIME_KEY, async () => {
     const setting = await settingsRepository.findByKey(DELIVERY_EXPRESS_TIME_KEY);
     return setting?.value ?? "";
+  });
+}
+
+export async function getOrderStockVerificationThreshold(): Promise<number> {
+  return cached(ORDER_STOCK_VERIFICATION_THRESHOLD_KEY, async () => {
+    const setting = await settingsRepository.findByKey(ORDER_STOCK_VERIFICATION_THRESHOLD_KEY);
+    return setting?.value != null ? Number(setting.value) : ORDER_STOCK_VERIFICATION_DEFAULTS.threshold;
+  });
+}
+
+export async function getOrderStockVerificationHours(): Promise<number> {
+  return cached(ORDER_STOCK_VERIFICATION_HOURS_KEY, async () => {
+    const setting = await settingsRepository.findByKey(ORDER_STOCK_VERIFICATION_HOURS_KEY);
+    return setting?.value != null ? Number(setting.value) : ORDER_STOCK_VERIFICATION_DEFAULTS.hours;
   });
 }
 
@@ -621,6 +638,8 @@ export async function getSettings() {
     paymentCardEnabled: await isEnabledByDefault(PAYMENT_CARD_ENABLED_KEY),
     paymentOnDeliveryEnabled: await isEnabledByDefault(PAYMENT_ON_DELIVERY_ENABLED_KEY),
     paymentInStoreEnabled: await isEnabledByDefault(PAYMENT_IN_STORE_ENABLED_KEY),
+    orderStockVerificationThreshold: await getOrderStockVerificationThreshold(),
+    orderStockVerificationHours: await getOrderStockVerificationHours(),
     fraudVelocityOrderCount: await getFraudVelocityOrderCount(),
     fraudVelocityWindowMinutes: await getFraudVelocityWindowMinutes(),
     fraudNewAccountWindowHours: await getFraudNewAccountWindowHours(),
@@ -776,6 +795,12 @@ export async function updateSettings(input: UpdateSettingsInput) {
     await settingsRepository.upsert(PAYMENT_CARD_ENABLED_KEY, String(input.paymentCardEnabled), tx);
     await settingsRepository.upsert(PAYMENT_ON_DELIVERY_ENABLED_KEY, String(input.paymentOnDeliveryEnabled), tx);
     await settingsRepository.upsert(PAYMENT_IN_STORE_ENABLED_KEY, String(input.paymentInStoreEnabled), tx);
+    await settingsRepository.upsert(
+      ORDER_STOCK_VERIFICATION_THRESHOLD_KEY,
+      String(input.orderStockVerificationThreshold),
+      tx,
+    );
+    await settingsRepository.upsert(ORDER_STOCK_VERIFICATION_HOURS_KEY, String(input.orderStockVerificationHours), tx);
     await settingsRepository.upsert(
       FRAUD_VELOCITY_ORDER_COUNT_KEY,
       String(input.fraudVelocityOrderCount),

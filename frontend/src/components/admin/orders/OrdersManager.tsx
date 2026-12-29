@@ -86,6 +86,22 @@ const columns: DataTableColumn<AdminOrderSummary>[] = [
       <div className="flex items-center gap-1.5">
         {order.hasRiskFlags && <RiskFlagIcon />}
         <span>{order.orderCode}</span>
+        {order.awaitingStockVerification && (
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+              order.stockVerificationOverdue
+                ? "bg-destructive/15 text-destructive"
+                : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+            }`}
+            title={
+              order.stockVerificationOverdue
+                ? "დადასტურების ვადა გავიდა — თარო გადაამოწმეთ"
+                : "ბოლო ცალი — მოლარემ თაროზე უნდა გადაამოწმოს"
+            }
+          >
+            {order.stockVerificationOverdue ? "გადასამოწმებელი — ვადაგასული" : "გადასამოწმებელი"}
+          </span>
+        )}
       </div>
     ),
   },
@@ -176,6 +192,9 @@ export function OrdersManager({
   const [createdTo, setCreatedTo] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(initialFilters.flaggedOnly ?? false);
   const [finaFailedOnly, setFinaFailedOnly] = useState(initialFilters.finaFailedOnly ?? false);
+  const [awaitingVerificationOnly, setAwaitingVerificationOnly] = useState(
+    initialFilters.awaitingVerificationOnly ?? false,
+  );
   const [viewingOrderId, setViewingOrderId] = useState<number | null>(initialOpenOrderId ?? null);
   // No dedicated control — only set via the user-detail deep link, shown as
   // a removable notice above the table instead.
@@ -193,6 +212,7 @@ export function OrdersManager({
     createdTo !== "" ||
     flaggedOnly ||
     finaFailedOnly ||
+    awaitingVerificationOnly ||
     (userIdFilter != null && scopeUserId == null);
 
   function currentFilters(): ListOrdersFilters {
@@ -205,6 +225,7 @@ export function OrdersManager({
       createdTo: createdTo || undefined,
       flaggedOnly: flaggedOnly || undefined,
       finaFailedOnly: finaFailedOnly || undefined,
+      awaitingVerificationOnly: awaitingVerificationOnly || undefined,
       userId: userIdFilter,
     };
   }
@@ -239,6 +260,7 @@ export function OrdersManager({
     setCreatedTo("");
     setFlaggedOnly(false);
     setFinaFailedOnly(false);
+    setAwaitingVerificationOnly(false);
     setUserIdFilter(scopeUserId);
     load(() => fetchOrdersPage({ userId: scopeUserId }, 1), onLoadError);
   }
@@ -364,6 +386,15 @@ export function OrdersManager({
             className="size-4 accent-primary"
           />
           მხოლოდ FINA შეცდომით
+        </label>
+        <label className="flex items-center gap-2 pb-2 text-sm font-medium text-foreground">
+          <input
+            type="checkbox"
+            checked={awaitingVerificationOnly}
+            onChange={(event) => setAwaitingVerificationOnly(event.target.checked)}
+            className="size-4 accent-primary"
+          />
+          მხოლოდ გადასამოწმებელი (ბოლო ცალი)
         </label>
         <button
           type="button"

@@ -19,6 +19,11 @@ model ProductVariant {
   // (fina-sync.repository.ts's applyFinaAvailability) — an older snapshot
   // (a slow full sync) must not overwrite a newer one (a checkout refresh).
   finaSnapshotAt DateTime?
+  // Units staff found missing from the shelf (order cancelled as out of
+  // stock) while FINA still counts them — a sale FINA never got. Subtracted
+  // from FINA's number until FINA itself drops by as much (the accountant
+  // wrote it off), see fina-sync.repository.ts's applyFinaAvailability.
+  finaHeldQuantity Int @default(0)
   conditionId    Int?
   condition      Condition?               @relation(fields: [conditionId], references: [id], onDelete: SetNull)
   statusId       Int?

@@ -27,6 +27,8 @@ import {
   getAdminNotificationEmail,
   getCheckoutMethods,
   getUsdToGelRateOrThrow,
+  getOrderStockVerificationThreshold,
+  getOrderStockVerificationHours,
 } from "../settings/settings.service.js";
 import { lookupsRepository } from "../lookups/lookups.repository.js";
 import { getLookupDelegate } from "../lookups/lookups.registry.js";
@@ -527,7 +529,7 @@ async function resolveBank(
 }
 
 function toItemResponse(
-  item: { id: number | null } & Omit<PlaceOrderItemInput, "vehicleListingId">,
+  item: { id: number | null; missingAtVerification?: boolean } & Omit<PlaceOrderItemInput, "vehicleListingId">,
 ) {
   return {
     id: item.id,
@@ -538,6 +540,8 @@ function toItemResponse(
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     lineTotal: item.lineTotal,
+    ...(item.lastUnitAtOrder !== undefined ? { lastUnitAtOrder: item.lastUnitAtOrder } : {}),
+    ...(item.missingAtVerification !== undefined ? { missingAtVerification: item.missingAtVerification } : {}),
   };
 }
 
@@ -638,6 +642,8 @@ export function toOrderResponse(order: OrderRow) {
         quantity: item.quantity,
         unitPrice: Number(item.unitPrice),
         lineTotal: Number(item.lineTotal),
+        lastUnitAtOrder: item.lastUnitAtOrder,
+        missingAtVerification: item.missingAtVerification,
       }),
     ),
     subtotal: Number(order.subtotal),
@@ -646,6 +652,8 @@ export function toOrderResponse(order: OrderRow) {
     deliveryCost: Number(order.deliveryCost),
     deliveryTimeSnapshot: order.deliveryTimeSnapshot,
     trackingNumber: order.trackingNumber,
+    needsStockVerification: order.needsStockVerification,
+    stockVerifiedAt: order.stockVerifiedAt,
     total: Number(order.total),
     createdAt: order.createdAt,
     statusHistory: order.statusHistory.map((entry) => ({ status: entry.status, createdAt: entry.createdAt })),
@@ -663,6 +671,20 @@ export function toOrderResponse(order: OrderRow) {
 // Admin-only additions on top of toOrderResponse — who changed each status,
 // the internal request notes, and the cancellation reason. Shared by the
 // admin order detail and the status-update response.
+// When staff get alerted about an unchecked last-unit order (see
+// stock-verification.service.ts) — shown to staff; null when there's
+// nothing to check (anymore).
+export async function getStockVerificationDeadline(order: {
+  needsStockVerification: boolean;
+  stockVerifiedAt: Date | null;
+  cancelledAt: Date | null;
+  createdAt: Date;
+}): Promise<Date | null> {
+  if (!order.needsStockVerification || order.stockVerifiedAt != null || order.cancelledAt != null) return null;
+  const hours = await getOrderStockVerificationHours();
+  return new Date(order.createdAt.getTime() + hours * 60 * 60 * 1000);
+}
+
 export function toAdminOrderExtras(order: OrderRow) {
   return {
     statusHistory: order.statusHistory.map((entry) => ({
@@ -763,12 +785,22 @@ export async function placeOrder(userId: number, input: CheckoutInput, ipAddress
   const delivery = await resolveDelivery(userId, input.deliveryMethod, input.addressId, input.deliverySpeed);
   const bankId = await resolveBank(input.paymentMethod, input.bankId);
 
-  const items: PlaceOrderItemInput[] = breakdown.items.map(({ stockQuantity: _stockQuantity, ...item }) => item);
+  // Last-unit check: an item that had `threshold` or fewer units left before
+  // this order is checked on the shelf by staff before the order is
+  // confirmed (FINA can say "1 left" for an item that's misplaced or
+  // damaged) — see stock-verification.service.ts.
+  const verificationThreshold = await getOrderStockVerificationThreshold();
+  const items: PlaceOrderItemInput[] = breakdown.items.map(({ stockQuantity, ...item }) => ({
+    ...item,
+    lastUnitAtOrder: verificationThreshold > 0 && stockQuantity <= verificationThreshold,
+  }));
+  const needsStockVerification = items.some((item) => item.lastUnitAtOrder);
   const total = Math.round((breakdown.total + delivery.deliveryCost) * 100) / 100;
   const promoCodeId = breakdown.promoCode?.id ?? null;
 
   const [statusId, soldStatusId] = await Promise.all([
-    resolveInitialOrderStatusId(breakdown.finaConfirmed),
+    // Never auto-confirmed while it awaits the shelf check.
+    resolveInitialOrderStatusId(breakdown.finaConfirmed && !needsStockVerification),
     resolveSoldStatusId(),
   ]);
 
@@ -801,6 +833,7 @@ export async function placeOrder(userId: number, input: CheckoutInput, ipAddress
         // push can't be lost to a crash/redeploy right after commit — see
         // processOrderFinaPush below and the sweep in server.ts.
         finaSyncStatus: orderNeedsFinaPush(items) ? "PENDING" : "NOT_APPLICABLE",
+        needsStockVerification,
         items,
         soldStatusId,
         cartItemIds: breakdown.cartItemIds,

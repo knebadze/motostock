@@ -60,6 +60,8 @@ export const dashboardStatsResponseSchema = registry.register(
       confirmedOrders: z.int(),
       finaFailedOrders: z.int(),
       flaggedPendingOrders: z.int(),
+      awaitingStockVerification: z.int(),
+      overdueStockVerification: z.int(),
     }),
     // Same window as revenueLast30Days above (see
     // dashboard.service.ts's getDashboardRecentActivityWindowDays) — a

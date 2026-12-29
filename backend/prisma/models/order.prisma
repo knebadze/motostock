@@ -126,6 +126,16 @@ model Order {
   // Courier's tracking number (COURIER orders) — entered by staff, shown on
   // the customer's order page and in the "shipped" email.
   trackingNumber       String?
+  // Last-unit check (Settings orderStockVerificationThreshold): set at
+  // placement when an item had that few units left — the order then stays
+  // PENDING (never auto-confirmed) until staff check the shelf. Confirming
+  // stamps stockVerifiedAt; still unconfirmed after
+  // orderStockVerificationHours the sweep alerts staff once (email +
+  // WhatsApp, stockVerificationAlertedAt) — never cancels it
+  // (orders/stock-verification.service.ts).
+  needsStockVerification     Boolean   @default(false)
+  stockVerifiedAt            DateTime?
+  stockVerificationAlertedAt DateTime?
 
   // Same SetNull reasoning as addressId — the code/percent are also
   // snapshotted so the order stays readable even if the PromoCode is later
@@ -255,5 +265,6 @@ model Order {
   // Recent-document lookups in applyFinaAvailability's stock adjustment.
   @@index([finaSaleSyncedAt])
   @@index([finaReturnSyncedAt])
+  @@index([needsStockVerification, stockVerifiedAt])
   @@schema("dbo")
 }

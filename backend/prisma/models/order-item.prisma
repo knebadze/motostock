@@ -21,6 +21,11 @@ model OrderItem {
   imageUrl   String?
 
   quantity      Int
+  // Last-unit check (see Order.needsStockVerification): this line is one
+  // staff must find on the shelf; missingAtVerification = they didn't
+  // (the order was cancelled as out of stock, this line's stock not restored).
+  lastUnitAtOrder       Boolean @default(false)
+  missingAtVerification Boolean @default(false)
   unitPrice     Decimal @db.Decimal(10, 2)
   // The FINA product id this line was SOLD under (set when the sale push
   // succeeds). The cancellation's return document is built from this, not

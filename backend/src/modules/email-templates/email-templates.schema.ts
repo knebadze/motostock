@@ -14,6 +14,8 @@ export const emailTemplateKeySchema = z.enum([
   "CALLBACK_REQUEST_ADMIN",
   "BIRTHDAY",
   "BACK_IN_STOCK",
+  "ORDER_OUT_OF_STOCK",
+  "STOCK_VERIFICATION_OVERDUE_ADMIN",
 ]);
 export type EmailTemplateKeyInput = z.infer<typeof emailTemplateKeySchema>;
 

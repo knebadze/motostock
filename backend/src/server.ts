@@ -28,6 +28,7 @@ import {
 } from "./modules/scheduled-jobs/scheduled-jobs.service.js";
 import { ApiError } from "./lib/ApiError.js";
 import { sendDueStockNotifications } from "./modules/stock-notifications/stock-notifications.service.js";
+import { alertOverdueStockVerifications } from "./modules/orders/stock-verification.service.js";
 import { recoverInterruptedCampaignSends } from "./modules/newsletter-campaigns/newsletter-campaigns.service.js";
 
 // Every logger.error(...) (the same calls that fill the admin ErrorLog) also
@@ -169,13 +170,18 @@ const dailyScheduledJobCronTasks: ScheduledTask[] = JOB_DEFINITIONS.map((job) =>
   }),
 );
 
-// Back-in-stock alerts: every 15 minutes, email whoever is waiting on a
-// variant that has stock again (FINA sync, an admin edit, a cancelled order
-// — whatever brought it back). Not a registry job: those are daily/monthly.
+// Every 15 minutes: back-in-stock alerts (email whoever is waiting on a
+// variant that has stock again — FINA sync, an admin edit, a cancelled
+// order, whatever brought it back), then the last-unit check's timeout
+// (alert staff about orders they didn't confirm in time — Settings
+// orderStockVerificationHours). Not registry jobs: those are daily/monthly.
 const stockNotificationCronTask = cron.schedule(
   "*/15 * * * *",
-  () => {
-    sendDueStockNotifications().catch((err: unknown) =>
+  async () => {
+    await alertOverdueStockVerifications().catch((err: unknown) =>
+      logger.error({ err }, "Stock verification sweep failed"),
+    );
+    await sendDueStockNotifications().catch((err: unknown) =>
       logger.error({ err }, "Back-in-stock notification sweep failed"),
     );
   },

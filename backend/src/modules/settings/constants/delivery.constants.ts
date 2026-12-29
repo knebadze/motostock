@@ -21,6 +21,14 @@ export const PAYMENT_CARD_ENABLED_KEY = "payment_card_enabled";
 export const PAYMENT_ON_DELIVERY_ENABLED_KEY = "payment_on_delivery_enabled";
 export const PAYMENT_IN_STORE_ENABLED_KEY = "payment_in_store_enabled";
 
+// Last-unit check: an order taking an item that had this many units or
+// fewer left (before the order) skips auto-confirmation and waits for staff
+// to check the shelf (0 = off). Unconfirmed after ORDER_STOCK_VERIFICATION_HOURS
+// it's cancelled automatically (see orders/stock-verification.service.ts).
+export const ORDER_STOCK_VERIFICATION_THRESHOLD_KEY = "order_stock_verification_threshold";
+export const ORDER_STOCK_VERIFICATION_HOURS_KEY = "order_stock_verification_hours";
+export const ORDER_STOCK_VERIFICATION_DEFAULTS = { threshold: 1, hours: 24 };
+
 export const DELIVERY_SETTING_KEYS = [
   DELIVERY_TBILISI_PRICE_KEY,
   DELIVERY_TBILISI_TIME_KEY,
@@ -34,4 +42,6 @@ export const DELIVERY_SETTING_KEYS = [
   PAYMENT_CARD_ENABLED_KEY,
   PAYMENT_ON_DELIVERY_ENABLED_KEY,
   PAYMENT_IN_STORE_ENABLED_KEY,
+  ORDER_STOCK_VERIFICATION_THRESHOLD_KEY,
+  ORDER_STOCK_VERIFICATION_HOURS_KEY,
 ];

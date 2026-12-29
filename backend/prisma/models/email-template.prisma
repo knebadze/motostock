@@ -31,6 +31,9 @@ enum EmailTemplateKey {
   // "Notify me when it's back in stock" (stock-notifications module) — sent
   // in the language the customer signed up in; vars productName, productUrl.
   BACK_IN_STOCK
+  ORDER_OUT_OF_STOCK
+  // Admin address: a last-unit order passed its verification deadline.
+  STOCK_VERIFICATION_OVERDUE_ADMIN
 
   @@schema("dbo")
 }

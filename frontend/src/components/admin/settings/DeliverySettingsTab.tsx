@@ -18,6 +18,8 @@ type DeliveryDraft = Pick<
   | "paymentCardEnabled"
   | "paymentOnDeliveryEnabled"
   | "paymentInStoreEnabled"
+  | "orderStockVerificationThreshold"
+  | "orderStockVerificationHours"
 >;
 
 function deliveryDraftFrom(settings: Settings): DeliveryDraft {
@@ -34,6 +36,8 @@ function deliveryDraftFrom(settings: Settings): DeliveryDraft {
     paymentCardEnabled: settings.paymentCardEnabled,
     paymentOnDeliveryEnabled: settings.paymentOnDeliveryEnabled,
     paymentInStoreEnabled: settings.paymentInStoreEnabled,
+    orderStockVerificationThreshold: settings.orderStockVerificationThreshold,
+    orderStockVerificationHours: settings.orderStockVerificationHours,
   };
 }
 
@@ -190,6 +194,69 @@ export function DeliverySettingsTab({
                 }
                 className={inputClassName}
               />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p className="text-sm font-semibold text-foreground">ბოლო ცალის გადამოწმება</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            თუ შეკვეთილი ნივთი მარაგში ბოლო ცალი(ები)ა, შეკვეთა ავტომატურად არ დადასტურდება — მოლარემ თაროზე უნდა
+            გადაამოწმოს და შეკვეთის ფანჯარაში დაადასტუროს, ან გააუქმოს „არ არის მარაგში“. ვადაში დაუდასტურებელ შეკვეთაზე
+            ადმინს ეცნობება ელფოსტით და WhatsApp-ზე — შეკვეთა არ უქმდება.
+          </p>
+          <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="order-stock-verification-threshold" className="text-sm font-medium">
+                გადამოწმება, როცა მარაგში დარჩა (ცალი)
+              </label>
+              <input
+                id="order-stock-verification-threshold"
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                value={deliveryDraft.orderStockVerificationThreshold}
+                onChange={(event) =>
+                  setDeliveryDraft((draft) => ({
+                    ...draft,
+                    orderStockVerificationThreshold: Math.max(
+                      0,
+                      Math.min(100, Math.round(Number(event.target.value) || 0)),
+                    ),
+                  }))
+                }
+                className={inputClassName}
+              />
+              <p className="text-xs text-muted-foreground">
+                1 — მხოლოდ ბოლო ცალზე. 0 — გადამოწმება გამორთულია.
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="order-stock-verification-hours" className="text-sm font-medium">
+                ადმინის გაფრთხილება (საათი)
+              </label>
+              <input
+                id="order-stock-verification-hours"
+                type="number"
+                min={1}
+                max={168}
+                step={1}
+                value={deliveryDraft.orderStockVerificationHours}
+                onChange={(event) =>
+                  setDeliveryDraft((draft) => ({
+                    ...draft,
+                    orderStockVerificationHours: Math.max(
+                      1,
+                      Math.min(168, Math.round(Number(event.target.value) || 1)),
+                    ),
+                  }))
+                }
+                className={inputClassName}
+              />
+              <p className="text-xs text-muted-foreground">
+                შეკვეთიდან ამდენ საათში დაუდასტურებელ შეკვეთაზე ადმინი მიიღებს შეტყობინებას (1–168, მაგ. 24 ან 48).
+              </p>
             </div>
           </div>
         </div>

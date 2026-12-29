@@ -145,6 +145,11 @@ function OrderDetailPageView({
                 {order.shippingSnapshot.apartment ? `, ${order.shippingSnapshot.apartment}` : ""}
               </p>
             )}
+            {order.needsStockVerification && order.stockVerifiedAt == null && order.status.key !== "CANCELLED" && (
+              <p className="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-foreground">
+                {tOrders("stockVerificationPending")}
+              </p>
+            )}
             {order.trackingNumber && (
               <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <span>{tOrders("trackingNumber")}:</span>

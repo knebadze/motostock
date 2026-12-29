@@ -72,6 +72,8 @@ export async function getDashboardStats() {
     confirmedOrders,
     finaFailedOrders,
     flaggedPendingOrders,
+    awaitingStockVerification,
+    overdueStockVerification,
   ] = await Promise.all([
     prisma.order.count(),
     prisma.user.count(),
@@ -156,6 +158,10 @@ export async function getDashboardStats() {
     prisma.order.count({ where: { finaSyncStatus: "FAILED" } }),
     // Risk-flagged orders only matter while they can still be stopped.
     prisma.order.count({ where: { status: { key: "PENDING" }, riskFlags: { some: {} } } }),
+    // Last-unit orders still to be checked on the shelf, and those of them
+    // already past the deadline (staff alerted — stock-verification.service.ts).
+    prisma.order.count({ where: { needsStockVerification: true, stockVerifiedAt: null, cancelledAt: null } }),
+    prisma.order.count({ where: { ...{ needsStockVerification: true, stockVerifiedAt: null, cancelledAt: null }, stockVerificationAlertedAt: { not: null } } }),
   ]);
 
   const ordersByStatus = orderStatuses.map((status) => ({
@@ -210,7 +216,14 @@ export async function getDashboardStats() {
     revenueLast30Days: Number(revenueAgg._sum.total ?? 0),
     salesToday: toSalesSummary(salesTodayAgg),
     salesThisWeek: toSalesSummary(salesThisWeekAgg),
-    needsAction: { pendingOrders, confirmedOrders, finaFailedOrders, flaggedPendingOrders },
+    needsAction: {
+      pendingOrders,
+      confirmedOrders,
+      finaFailedOrders,
+      flaggedPendingOrders,
+      awaitingStockVerification,
+      overdueStockVerification,
+    },
     ordersByStatus,
     recentOrders,
     lowStockItems,

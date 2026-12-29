@@ -4,7 +4,12 @@ import type { CartItemType } from "../../generated/prisma/index.js";
 import { cartRepository, type CartOwner } from "../cart/cart.repository.js";
 import { addCartItem } from "../cart/cart.service.js";
 import { ordersRepository } from "./orders.repository.js";
-import { toOrderResponse, toAdminOrderExtras, computeEstimatedDeliveryDate } from "./orders.service.js";
+import {
+  toOrderResponse,
+  toAdminOrderExtras,
+  computeEstimatedDeliveryDate,
+  getStockVerificationDeadline,
+} from "./orders.service.js";
 import {
   generateOrderInvoicePdf,
   generateOrderPackingSlipPdf,
@@ -210,6 +215,12 @@ export async function listAllOrders(filters: ListOrdersQuery) {
     createdAt: row.createdAt,
     buyer: row.user,
     hasRiskFlags: row._count.riskFlags > 0,
+    awaitingStockVerification: row.needsStockVerification && row.stockVerifiedAt == null && row.cancelledAt == null,
+    stockVerificationOverdue:
+      row.needsStockVerification &&
+      row.stockVerifiedAt == null &&
+      row.cancelledAt == null &&
+      row.stockVerificationAlertedAt != null,
     finaSyncStatus: row.finaSyncStatus,
     estimatedDeliveryDate: computeEstimatedDeliveryDate(
       row.createdAt,
@@ -240,6 +251,7 @@ export async function getAnyOrder(id: number) {
     finaOutOperationId: row.finaOutOperationId,
     finaLastError: row.finaLastError,
     finaPushUncertain: row.finaPushUncertain,
+    stockVerificationDeadline: await getStockVerificationDeadline(row),
     ...toAdminOrderExtras(row),
   };
 }

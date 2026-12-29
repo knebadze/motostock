@@ -27,6 +27,8 @@ const SETTINGS_FALLBACK: Settings = {
   paymentCardEnabled: true,
   paymentOnDeliveryEnabled: true,
   paymentInStoreEnabled: true,
+  orderStockVerificationThreshold: 1,
+  orderStockVerificationHours: 24,
   fraudVelocityOrderCount: 3,
   fraudVelocityWindowMinutes: 30,
   fraudNewAccountWindowHours: 24,

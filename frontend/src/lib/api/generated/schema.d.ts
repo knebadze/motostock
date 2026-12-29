@@ -14016,6 +14016,7 @@ export interface paths {
                     createdTo?: string;
                     flaggedOnly?: boolean | ("0" | "1" | "true" | "false");
                     finaFailedOnly?: boolean | ("0" | "1" | "true" | "false");
+                    awaitingVerificationOnly?: boolean | ("0" | "1" | "true" | "false");
                     userId?: number;
                     page?: number;
                     pageSize?: number;
@@ -20372,6 +20373,10 @@ export interface components {
             paymentOnDeliveryEnabled: boolean;
             /** @example true */
             paymentInStoreEnabled: boolean;
+            /** @example 1 */
+            orderStockVerificationThreshold: number;
+            /** @example 24 */
+            orderStockVerificationHours: number;
             /** @example 3 */
             fraudVelocityOrderCount: number;
             /** @example 30 */
@@ -20492,6 +20497,10 @@ export interface components {
             paymentOnDeliveryEnabled: boolean;
             /** @example true */
             paymentInStoreEnabled: boolean;
+            /** @example 1 */
+            orderStockVerificationThreshold: number;
+            /** @example 24 */
+            orderStockVerificationHours: number;
             /** @example 3 */
             fraudVelocityOrderCount: number;
             /** @example 30 */
@@ -21191,6 +21200,7 @@ export interface components {
             cancellationReasonId?: number;
             cancellationNote?: string;
             trackingNumber?: string;
+            missingOrderItemIds?: number[];
         };
         UpdateOrderTrackingInput: {
             trackingNumber: string | null;
@@ -21211,6 +21221,8 @@ export interface components {
             unitPrice: number;
             /** @example 179.98 */
             lineTotal: number;
+            lastUnitAtOrder?: boolean;
+            missingAtVerification?: boolean;
         };
         CheckoutPreview: {
             items: (components["schemas"]["OrderItem"] & {
@@ -21304,6 +21316,9 @@ export interface components {
             deliveryCost: number;
             deliveryTimeSnapshot: string | null;
             trackingNumber: string | null;
+            needsStockVerification: boolean;
+            /** Format: date-time */
+            stockVerifiedAt: string | null;
             total: number;
             /** Format: date-time */
             createdAt: string;
@@ -21359,6 +21374,8 @@ export interface components {
                 email: string;
             };
             hasRiskFlags: boolean;
+            awaitingStockVerification: boolean;
+            stockVerificationOverdue: boolean;
             /** @enum {string} */
             finaSyncStatus: "NOT_APPLICABLE" | "PENDING" | "SYNCED" | "FAILED";
         };
@@ -21390,6 +21407,8 @@ export interface components {
             finaOutOperationId: number | null;
             finaLastError: string | null;
             finaPushUncertain: boolean;
+            /** Format: date-time */
+            stockVerificationDeadline: string | null;
         };
         AdminOrderRequest: components["schemas"]["OrderRequest"] & {
             adminNote: string | null;
@@ -21638,7 +21657,7 @@ export interface components {
             /** @example 1 */
             id: number;
             /** @enum {string} */
-            key: "ORDER_PLACED" | "ORDER_CONFIRMED" | "ORDER_SHIPPED" | "ORDER_DELIVERED" | "ORDER_CANCELLED" | "ORDER_READY_FOR_PICKUP" | "NEW_ORDER_ADMIN" | "ORDER_REQUEST_ADMIN" | "CALLBACK_REQUEST_ADMIN" | "BIRTHDAY" | "BACK_IN_STOCK";
+            key: "ORDER_PLACED" | "ORDER_CONFIRMED" | "ORDER_SHIPPED" | "ORDER_DELIVERED" | "ORDER_CANCELLED" | "ORDER_READY_FOR_PICKUP" | "NEW_ORDER_ADMIN" | "ORDER_REQUEST_ADMIN" | "CALLBACK_REQUEST_ADMIN" | "BIRTHDAY" | "BACK_IN_STOCK" | "ORDER_OUT_OF_STOCK" | "STOCK_VERIFICATION_OVERDUE_ADMIN";
             subject: {
                 ka: string;
                 en: string;
@@ -22778,6 +22797,8 @@ export interface components {
                 confirmedOrders: number;
                 finaFailedOrders: number;
                 flaggedPendingOrders: number;
+                awaitingStockVerification: number;
+                overdueStockVerification: number;
             };
             ordersByStatus: {
                 status: components["schemas"]["LookupItem"];

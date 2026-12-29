@@ -23,6 +23,7 @@ import { listLookupItems, type LookupItem } from "@/lib/api/lookups";
 import { FinaSyncBadge } from "./FinaSyncBadge";
 import { FinaResolvePanel } from "./FinaResolvePanel";
 import { PaymentStatusBadge } from "./PaymentStatusBadge";
+import { StockVerificationPanel } from "./StockVerificationPanel";
 import { DELIVERY_SPEED_LABELS, DELIVERY_METHOD_LABELS, PAYMENT_METHOD_LABELS, RISK_FLAG_LABELS } from "./order-labels";
 
 
@@ -279,6 +280,32 @@ export function OrderDetailModal({
               </div>
             )}
           </div>
+
+          {order.needsStockVerification && order.stockVerifiedAt == null && order.status.key !== "CANCELLED" && (
+            <StockVerificationPanel
+              order={order}
+              statuses={statuses}
+              cancellationReasons={cancellationReasons}
+              onUpdated={(updated) => {
+                setOrder(updated);
+                setStatusId(String(updated.status.id));
+                onStatusChanged();
+              }}
+            />
+          )}
+          {order.items.some((item) => item.missingAtVerification) && (
+            <div className="rounded-xl border border-border bg-muted/50 p-4 text-sm">
+              <p className="font-semibold text-foreground">გაუქმდა — ნივთი არ აღმოჩნდა მარაგში</p>
+              <p className="mt-1 text-muted-foreground">
+                საიტზე 0-ზე დარჩა:{" "}
+                {order.items
+                  .filter((item) => item.missingAtVerification)
+                  .map((item) => `${item.itemName.ka} (${item.quantity} ც.)`)
+                  .join(", ")}{" "}
+                — სანამ FINA-ში არ აისახება (ბუღალტერი ასახავს, სინქრონიზაცია მოიტანს).
+              </p>
+            </div>
+          )}
 
           {order.finaSyncStatus !== "NOT_APPLICABLE" && (
             <div className="flex flex-col gap-2 rounded-xl border border-border p-4">
@@ -543,6 +570,15 @@ export function OrderDetailModal({
                     <div className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-sm font-medium text-foreground">
                         {item.itemName.ka}
+                        {item.missingAtVerification ? (
+                          <span className="ml-2 rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:text-red-400">
+                            არ აღმოჩნდა
+                          </span>
+                        ) : item.lastUnitAtOrder ? (
+                          <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                            ბოლო ცალი
+                          </span>
+                        ) : null}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {item.quantity} × {formatPrice(item.unitPrice)}

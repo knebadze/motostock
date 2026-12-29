@@ -17,9 +17,12 @@ import {
   resolveSoldStatusId,
   resolveAvailableStatusId,
   resolveInitialOrderStatusId,
+  getStockVerificationDeadline,
 } from "./orders.service.js";
 import { getAnyOrder } from "./orders-query.service.js";
 import { getCompanyInfo } from "../company-info/company-info.service.js";
+import { stockNotificationsRepository } from "../stock-notifications/stock-notifications.repository.js";
+import { logger } from "../../lib/logger.js";
 
 // Status-transition/FINA-retry half of the admin order surface — split out
 // of orders.service.ts (which keeps the checkout/placement flow and the
@@ -40,7 +43,7 @@ const STATUS_KEY_TO_EMAIL_TEMPLATE: Partial<Record<string, EmailTemplateKey>> = 
   CANCELLED: "ORDER_CANCELLED",
 };
 
-function toOrderStatusUpdateResponse(order: OrderRow) {
+async function toOrderStatusUpdateResponse(order: OrderRow) {
   return {
     ...toOrderResponse(order),
     buyer: order.user,
@@ -54,6 +57,7 @@ function toOrderStatusUpdateResponse(order: OrderRow) {
     finaOutOperationId: order.finaOutOperationId,
     finaLastError: order.finaLastError,
     finaPushUncertain: order.finaPushUncertain,
+    stockVerificationDeadline: await getStockVerificationDeadline(order),
   };
 }
 
@@ -127,6 +131,11 @@ export async function updateOrderStatus(
   // Optional, entered together with the move to SHIPPED (it goes into that
   // email); editable later via setOrderTrackingNumber.
   trackingNumber?: string,
+  // Cancelling as "not on the shelf" (last-unit check): the order lines
+  // staff couldn't find. Requires the OUT_OF_STOCK reason; those lines'
+  // stock is NOT restored (it doesn't exist) and the customer gets the
+  // ORDER_OUT_OF_STOCK email instead of the plain cancellation one.
+  missingOrderItemIds: number[] = [],
 ) {
   const status = await orderStatusesRepository.findById(statusId);
   if (!status) {
@@ -137,6 +146,7 @@ export async function updateOrderStatus(
   if (isCancelling && cancellationReasonId == null) {
     throw new ApiError(400, "შეკვეთის გაუქმებისას მიზეზის მითითება საჭიროა");
   }
+  let reasonKey: string | null = null;
   if (isCancelling) {
     const reason = await lookupsRepository.findById(
       getLookupDelegate("cancellation-reasons"),
@@ -145,6 +155,10 @@ export async function updateOrderStatus(
     if (!reason) {
       throw new ApiError(400, "მითითებული მიზეზი ვერ მოიძებნა");
     }
+    reasonKey = (reason as { key?: string }).key ?? null;
+  }
+  if (missingOrderItemIds.length > 0 && (!isCancelling || reasonKey !== "OUT_OF_STOCK")) {
+    throw new ApiError(400, "„არ არის მარაგში“ მხოლოდ „მარაგი ამოიწურა“ მიზეზით გაუქმებისას შეიძლება მიეთითოს");
   }
 
   const existing = await ordersRepository.findById(id);
@@ -189,6 +203,13 @@ export async function updateOrderStatus(
   assertStatusTransitionAllowed(existing, status.key);
   assertStatusMatchesDeliveryMethod(existing, status.key);
 
+  const missingIds = new Set(missingOrderItemIds);
+  if ([...missingIds].some((itemId) => !existing.items.some((item) => item.id === itemId))) {
+    throw new ApiError(400, "მითითებული პოზიცია ამ შეკვეთას არ ეკუთვნის");
+  }
+  // Moving a last-unit order forward = staff found it on the shelf.
+  const verifiesStock = !isCancelling && existing.needsStockVerification && existing.stockVerifiedAt == null;
+
   // Cancelling restores the stock placeOrder originally decremented. No
   // other transition (e.g. CONFIRMED -> SHIPPED) ever touches stock.
   let stockAdjustment: Parameters<typeof ordersRepository.updateStatus>[3];
@@ -199,7 +220,7 @@ export async function updateOrderStatus(
     ]);
     stockAdjustment = {
       direction: "RESTORE",
-      items: existing.items.map((item) => ({
+      items: existing.items.filter((item) => !missingIds.has(item.id)).map((item) => ({
         productVariantId: item.productVariantId,
         vehicleListingId: item.vehicleListingId,
         quantity: item.quantity,
@@ -212,6 +233,12 @@ export async function updateOrderStatus(
       // confirmed) resolve to NOT_APPLICABLE at push time, since a return
       // with no recorded sale is skipped.
       queueFinaReturn: existing.finaSyncStatus !== "NOT_APPLICABLE",
+      missingOrderItemIds: [...missingIds],
+      heldItems: existing.items.flatMap((item) =>
+        missingIds.has(item.id) && item.productVariantId != null
+          ? [{ productVariantId: item.productVariantId, quantity: item.quantity }]
+          : [],
+      ),
     };
   }
 
@@ -222,6 +249,7 @@ export async function updateOrderStatus(
       cancellationReasonId: isCancelling ? cancellationReasonId! : null,
       cancellationNote: isCancelling ? (cancellationNote ?? null) : null,
       ...(status.key === "SHIPPED" && trackingNumber ? { trackingNumber } : {}),
+      ...(verifiesStock ? { stockVerifiedAt: new Date() } : {}),
     },
     stockAdjustment,
     existing.statusId,
@@ -234,6 +262,12 @@ export async function updateOrderStatus(
   // PENDING sweep retries whatever this attempt can't finish.
   if (stockAdjustment?.queueFinaReturn) {
     await processOrderFinaPush(existing.id);
+  }
+
+  const missingItems = existing.items.filter((item) => missingIds.has(item.id));
+  if (missingItems.length > 0) {
+    await notifyOutOfStock(order, missingItems);
+    return toOrderStatusUpdateResponse(order);
   }
 
   const templateKey = STATUS_KEY_TO_EMAIL_TEMPLATE[status.key];
@@ -254,6 +288,25 @@ export async function updateOrderStatus(
   }
 
   return toOrderStatusUpdateResponse(order);
+}
+
+// "Checked the shelf, it isn't there": tells the customer (apology, money
+// not taken / given back) and signs them up for the back-in-stock email for
+// each missing product variant, so they hear when it's back.
+async function notifyOutOfStock(order: OrderRow, missingItems: OrderRow["items"]) {
+  const email = order.user.email.toLowerCase();
+  for (const item of missingItems) {
+    if (item.productVariantId == null) continue;
+    await stockNotificationsRepository
+      .upsert(item.productVariantId, email, "ka")
+      .catch((err: unknown) => logger.error({ err, orderId: order.id }, "back-in-stock auto-subscribe failed"));
+  }
+  await sendEmailTemplate("ORDER_OUT_OF_STOCK", order.user.email, {
+    customerName: `${order.user.firstName} ${order.user.lastName}`.trim(),
+    orderCode: order.orderCode,
+    total: Number(order.total).toFixed(2),
+    missingItems: missingItems.map((item) => item.itemNameKa).join(", "),
+  });
 }
 
 // Staff edit of a COURIER order's tracking number (null clears it). Not
@@ -306,6 +359,9 @@ export async function resolveOrderFinaSync(orderId: number, input: ResolveFinaPu
 export async function confirmOrderAfterFinaCheck(orderId: number) {
   const order = await ordersRepository.findById(orderId);
   if (!order || order.status.key !== "PENDING") return null;
+  // A last-unit order waits for the shelf check — FINA saying "in stock"
+  // is exactly what that check doesn't trust.
+  if (order.needsStockVerification && order.stockVerifiedAt == null) return null;
 
   const confirmedStatusId = await resolveInitialOrderStatusId(true);
   return updateOrderStatus(orderId, confirmedStatusId);

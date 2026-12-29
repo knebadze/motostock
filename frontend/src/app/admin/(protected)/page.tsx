@@ -45,6 +45,13 @@ export default async function DashboardPage() {
       tone: "text-destructive",
     },
     {
+      label: "მარაგის გადამოწმება — ვადაგასული",
+      hint: `ბოლო ცალი, ჯამში გადასამოწმებელი: ${stats.needsAction.awaitingStockVerification}`,
+      count: stats.needsAction.overdueStockVerification,
+      href: "/admin/orders?verify=1",
+      tone: "text-destructive",
+    },
+    {
       label: "FINA-ში ვერ გაიგზავნა",
       hint: "ხელით გასაშვები",
       count: stats.needsAction.finaFailedOrders,

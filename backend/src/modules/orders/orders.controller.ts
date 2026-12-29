@@ -129,6 +129,7 @@ export async function updateStatus(
     req.body.cancellationNote,
     requireUserId(req),
     req.body.trackingNumber,
+    req.body.missingOrderItemIds,
   );
   res.status(200).json({ order });
 }

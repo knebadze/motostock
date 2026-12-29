@@ -31,6 +31,10 @@ export const updateSettingsSchema = registry.register(
     paymentCardEnabled: z.boolean().openapi({ example: true }),
     paymentOnDeliveryEnabled: z.boolean().openapi({ example: true }),
     paymentInStoreEnabled: z.boolean().openapi({ example: true }),
+    // 0 = last-unit check off. Hours capped at 7 days — a card payment
+    // hold doesn't last much longer than that.
+    orderStockVerificationThreshold: z.int().min(0).max(100).openapi({ example: 1 }),
+    orderStockVerificationHours: z.int().min(1).max(168).openapi({ example: 24 }),
     fraudVelocityOrderCount: z.int().positive().openapi({ example: 3 }),
     fraudVelocityWindowMinutes: z.int().positive().openapi({ example: 30 }),
     fraudNewAccountWindowHours: z.int().positive().openapi({ example: 24 }),
@@ -118,6 +122,10 @@ export const settingsResponseSchema = registry.register(
     paymentCardEnabled: z.boolean().openapi({ example: true }),
     paymentOnDeliveryEnabled: z.boolean().openapi({ example: true }),
     paymentInStoreEnabled: z.boolean().openapi({ example: true }),
+    // 0 = last-unit check off. Hours capped at 7 days — a card payment
+    // hold doesn't last much longer than that.
+    orderStockVerificationThreshold: z.int().min(0).max(100).openapi({ example: 1 }),
+    orderStockVerificationHours: z.int().min(1).max(168).openapi({ example: 24 }),
     fraudVelocityOrderCount: z.int().positive().openapi({ example: 3 }),
     fraudVelocityWindowMinutes: z.int().positive().openapi({ example: 30 }),
     fraudNewAccountWindowHours: z.int().positive().openapi({ example: 24 }),

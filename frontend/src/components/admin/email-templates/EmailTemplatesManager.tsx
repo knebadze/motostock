@@ -19,6 +19,8 @@ const TYPE_LABELS: Record<EmailTemplate["key"], string> = {
   CALLBACK_REQUEST_ADMIN: "დარეკვის თხოვნა (ადმინი)",
   BIRTHDAY: "დაბადების დღე",
   BACK_IN_STOCK: "მარაგში დაბრუნდა",
+  ORDER_OUT_OF_STOCK: "შეკვეთა — ნივთი არ აღმოჩნდა მარაგში",
+  STOCK_VERIFICATION_OVERDUE_ADMIN: "გადაუმოწმებელი შეკვეთა — ვადა გავიდა (ადმინი)",
 };
 
 // Not every key gets the same variables at send time (see
@@ -39,6 +41,8 @@ const AVAILABLE_PLACEHOLDERS: Record<EmailTemplate["key"], string[]> = {
   CALLBACK_REQUEST_ADMIN: ["customerName", "phone", "itemTitle", "preferredTime", "note"],
   BIRTHDAY: ["customerName"],
   BACK_IN_STOCK: ["productName", "productUrl"],
+  ORDER_OUT_OF_STOCK: ["customerName", "orderCode", "total", "missingItems"],
+  STOCK_VERIFICATION_OVERDUE_ADMIN: ["orderCode", "customerName", "phone", "total", "items", "hours", "ordersUrl"],
 };
 
 const inputClassName =

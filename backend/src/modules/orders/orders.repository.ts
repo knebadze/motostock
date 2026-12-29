@@ -57,6 +57,7 @@ function buildAdminWhere(filters: {
   createdTo?: string;
   flaggedOnly?: boolean;
   finaFailedOnly?: boolean;
+  awaitingVerificationOnly?: boolean;
   userId?: number;
 }): Prisma.OrderWhereInput | undefined {
   const and: Prisma.OrderWhereInput[] = [];
@@ -71,6 +72,10 @@ function buildAdminWhere(filters: {
 
   if (filters.finaFailedOnly) {
     and.push({ finaSyncStatus: "FAILED" });
+  }
+
+  if (filters.awaitingVerificationOnly) {
+    and.push({ needsStockVerification: true, stockVerifiedAt: null, cancelledAt: null });
   }
 
   if (filters.search) {
@@ -119,6 +124,8 @@ export type PlaceOrderItemInput = {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  // Last-unit check — see OrderItem.lastUnitAtOrder.
+  lastUnitAtOrder?: boolean;
 };
 
 export type StockAdjustmentItem = {
@@ -155,6 +162,8 @@ export type PlaceOrderInput = {
   // PENDING when the order has anything to push to FINA (outbox — see
   // fina-sync.service.ts's orderNeedsFinaPush).
   finaSyncStatus: FinaOrderSyncStatus;
+  // Last-unit check — see Order.needsStockVerification.
+  needsStockVerification: boolean;
   items: PlaceOrderItemInput[];
   // Resolved once by orders.service.ts (same "look up the lookup row by
   // its stable key" pattern as statusId/PENDING above) — applied below to
@@ -232,10 +241,42 @@ export const ordersRepository = {
   // swap on statusId, same technique as the stock updates' `stockQuantity:
   // { gte }` guard. Whichever request loses the race sees `count === 0` and
   // throws, instead of silently double-restoring stock.
+  // Last-unit orders nobody confirmed before `cutoff` (oldest first) — see
+  // stock-verification.service.ts.
+  // Overdue last-unit checks staff haven't been alerted about yet.
+  findOverdueStockVerifications(cutoff: Date, limit: number) {
+    return prisma.order.findMany({
+      where: {
+        needsStockVerification: true,
+        stockVerifiedAt: null,
+        stockVerificationAlertedAt: null,
+        cancelledAt: null,
+        createdAt: { lt: cutoff },
+      },
+      select: {
+        id: true,
+        orderCode: true,
+        total: true,
+        createdAt: true,
+        user: { select: { firstName: true, lastName: true, phone: true } },
+        items: { where: { lastUnitAtOrder: true }, select: { itemNameKa: true } },
+      },
+      orderBy: { createdAt: "asc" },
+      take: limit,
+    });
+  },
+
   async updateStatus(
     id: number,
     statusId: number,
-    cancellation: { cancellationReasonId: number | null; cancellationNote: string | null; trackingNumber?: string },
+    cancellation: {
+      cancellationReasonId: number | null;
+      cancellationNote: string | null;
+      trackingNumber?: string;
+      // Last-unit check passed (the first staff move forward) — see
+      // Order.stockVerifiedAt.
+      stockVerifiedAt?: Date;
+    },
     stockAdjustment: {
       direction: "RESTORE";
       items: StockAdjustmentItem[];
@@ -244,6 +285,13 @@ export const ordersRepository = {
       // Queue the FINA return push (outbox) in this same transaction — set
       // when the order was ever FINA-relevant (see updateOrderStatus).
       queueFinaReturn: boolean;
+      // Lines staff couldn't find on the shelf — flagged missingAtVerification
+      // (they're already left out of `items`, so their stock stays down).
+      missingOrderItemIds?: number[];
+      // Those lines' variants: FINA-linked ones get finaHeldQuantity raised,
+      // so the next FINA sync (which still counts the unit) can't put it
+      // back on the site — see fina-sync.repository.ts.
+      heldItems?: { productVariantId: number; quantity: number }[];
     } | undefined,
     expectedCurrentStatusId: number,
     // Staff member making the change (null — automatic, e.g. the FINA
@@ -289,11 +337,27 @@ export const ordersRepository = {
         data: { status: "RESOLVED", resolvedAt: new Date(), resolvedByUserId: changedByUserId },
       });
 
+      if (stockAdjustment.missingOrderItemIds?.length) {
+        await tx.orderItem.updateMany({
+          where: { orderId: id, id: { in: stockAdjustment.missingOrderItemIds } },
+          data: { missingAtVerification: true },
+        });
+      }
+
       // Variant rows locked in id order — same order as
       // fina-sync.repository.ts's applyFinaAvailability, so a concurrent
       // FINA stock write and this can't deadlock.
-      for (const item of sortByVariantId(stockAdjustment.items)) {
-        if (item.productVariantId != null) {
+      const restoreAndHold = sortByVariantId([
+        ...stockAdjustment.items.map((item) => ({ ...item, hold: false })),
+        ...(stockAdjustment.heldItems ?? []).map((item) => ({ ...item, vehicleListingId: null, hold: true })),
+      ]);
+      for (const item of restoreAndHold) {
+        if (item.hold && item.productVariantId != null) {
+          await tx.productVariant.updateMany({
+            where: { id: item.productVariantId, finaId: { not: null } },
+            data: { finaHeldQuantity: { increment: item.quantity } },
+          });
+        } else if (item.productVariantId != null) {
           await tx.productVariant.update({
             where: { id: item.productVariantId },
             data: { stockQuantity: { increment: item.quantity } },

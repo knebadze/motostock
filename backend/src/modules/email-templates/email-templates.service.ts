@@ -78,6 +78,29 @@ const DEFAULTS: Record<
     bodyEn: "<p>Hi {{customerName}},</p><p>Your order #{{orderCode}} has been cancelled. Contact us if you have any questions.</p>",
     bodyRu: "<p>Здравствуйте, {{customerName}}!</p><p>Ваш заказ №{{orderCode}} отменён. Свяжитесь с нами, если у вас есть вопросы.</p>",
   },
+  // Last-unit check failed: staff didn't find the item on the shelf, the
+  // order is cancelled (orders-admin.service.ts's notifyOutOfStock). Extra
+  // var missingItems (comma-separated names). The customer is also signed
+  // up for the BACK_IN_STOCK email for those items.
+  ORDER_OUT_OF_STOCK: {
+    subjectKa: "ბოდიშს გიხდით — შეკვეთა {{orderCode}} ვერ შესრულდება",
+    subjectEn: "We're sorry — order {{orderCode}} can't be fulfilled",
+    subjectRu: "Приносим извинения — заказ {{orderCode}} не может быть выполнен",
+    bodyKa: "<p>გამარჯობა, {{customerName}}!</p><p>შეკვეთის #{{orderCode}} გადამოწმებისას აღმოჩნდა, რომ მარაგში აღარ გვაქვს: <strong>{{missingItems}}</strong>. ამიტომ შეკვეთა გაუქმდა.</p><p>თუ შეკვეთა ბარათით გადაიხადეთ, თანხა არ ჩამოგეჭრებათ — დაბლოკილი ან გადახდილი თანხა სრულად დაგიბრუნდებათ.</p><p>როგორც კი ნივთი ისევ მარაგში იქნება, ელფოსტით შეგატყობინებთ. ბოდიშს გიხდით შეფერხებისთვის.</p>",
+    bodyEn: "<p>Hi {{customerName}},</p><p>While checking order #{{orderCode}} we found that this is no longer in stock: <strong>{{missingItems}}</strong>, so the order has been cancelled.</p><p>If you paid by card, you won't be charged — any held or paid amount will be returned to you in full.</p><p>We'll email you as soon as it's back in stock. We apologise for the inconvenience.</p>",
+    bodyRu: "<p>Здравствуйте, {{customerName}}!</p><p>При проверке заказа №{{orderCode}} выяснилось, что этого товара больше нет в наличии: <strong>{{missingItems}}</strong>, поэтому заказ отменён.</p><p>Если вы оплатили картой, деньги не будут списаны — заблокированная или оплаченная сумма будет полностью возвращена.</p><p>Мы сообщим вам по электронной почте, как только товар снова появится. Приносим извинения за неудобства.</p>",
+  },
+  // Admin address: a last-unit order is past its verification deadline
+  // (orders/stock-verification.service.ts) — vars orderCode, customerName,
+  // phone, total, items, hours, ordersUrl.
+  STOCK_VERIFICATION_OVERDUE_ADMIN: {
+    subjectKa: "⚠️ გადაუმოწმებელი შეკვეთა — {{orderCode}}",
+    subjectEn: "⚠️ Unverified order — {{orderCode}}",
+    subjectRu: "⚠️ Непроверенный заказ — {{orderCode}}",
+    bodyKa: "<p>შეკვეთა #{{orderCode}} უკვე {{hours}} საათია მარაგის გადამოწმებას ელოდება.</p><p>შესამოწმებელი ნივთი: <strong>{{items}}</strong></p><p>მომხმარებელი: {{customerName}} ({{phone}}), თანხა: {{total}} ₾</p><p>შეამოწმეთ თარო და ადმინ პანელში დაადასტურეთ ან მონიშნეთ „არ არის მარაგში“: <a href=\"{{ordersUrl}}\">{{ordersUrl}}</a></p>",
+    bodyEn: "<p>Order #{{orderCode}} has been waiting {{hours}} hours for a stock check.</p><p>Item to check: <strong>{{items}}</strong></p><p>Customer: {{customerName}} ({{phone}}), total: {{total}} GEL</p><p>Check the shelf and confirm it or mark it out of stock in the admin panel: <a href=\"{{ordersUrl}}\">{{ordersUrl}}</a></p>",
+    bodyRu: "<p>Заказ №{{orderCode}} уже {{hours}} ч. ждёт проверки наличия.</p><p>Товар для проверки: <strong>{{items}}</strong></p><p>Клиент: {{customerName}} ({{phone}}), сумма: {{total}} GEL</p><p>Проверьте полку и подтвердите заказ или отметьте «нет в наличии» в админ-панели: <a href=\"{{ordersUrl}}\">{{ordersUrl}}</a></p>",
+  },
   // Sent to the admin-configurable address, not a customer — vars are the
   // same customerName/orderCode/total set, phrased for the admin reader.
   NEW_ORDER_ADMIN: {
