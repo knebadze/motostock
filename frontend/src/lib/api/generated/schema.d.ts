@@ -21657,7 +21657,7 @@ export interface components {
             /** @example 1 */
             id: number;
             /** @enum {string} */
-            key: "ORDER_PLACED" | "ORDER_CONFIRMED" | "ORDER_SHIPPED" | "ORDER_DELIVERED" | "ORDER_CANCELLED" | "ORDER_READY_FOR_PICKUP" | "NEW_ORDER_ADMIN" | "ORDER_REQUEST_ADMIN" | "CALLBACK_REQUEST_ADMIN" | "BIRTHDAY" | "BACK_IN_STOCK" | "ORDER_OUT_OF_STOCK" | "STOCK_VERIFICATION_OVERDUE_ADMIN";
+            key: "ORDER_PLACED" | "ORDER_CONFIRMED" | "ORDER_SHIPPED" | "ORDER_DELIVERED" | "ORDER_CANCELLED" | "ORDER_READY_FOR_PICKUP" | "NEW_ORDER_ADMIN" | "ORDER_REQUEST_ADMIN" | "CALLBACK_REQUEST_ADMIN" | "BIRTHDAY" | "BACK_IN_STOCK" | "ORDER_OUT_OF_STOCK" | "STOCK_VERIFICATION_OVERDUE_ADMIN" | "LAST_UNIT_ORDER_ADMIN";
             subject: {
                 ka: string;
                 en: string;

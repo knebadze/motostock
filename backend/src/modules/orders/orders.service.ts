@@ -37,6 +37,7 @@ import { ordersRepository, type PlaceOrderItemInput } from "./orders.repository.
 import { isVehicleListingPurchasable } from "../vehicle-listing/vehicle-listing-availability.js";
 import type { CheckoutInput } from "./orders.schema.js";
 import { getOnlinePurchaseBlockedCategoryIds } from "../categories/categories.service.js";
+import { alertLastUnitOrderPlaced } from "./stock-verification.service.js";
 
 // Checkout pricing + order placement, plus the mapper/status-resolution
 // helpers shared with the rest of the module. Split from a single 1100+
@@ -853,6 +854,17 @@ export async function placeOrder(userId: number, input: CheckoutInput, ipAddress
         orderCode: order.orderCode,
         total: Number(order.total).toFixed(2),
       }).catch((err: unknown) => logger.error({ err, orderId: order.id }, "ORDER_PLACED email failed"));
+
+      // Last unit sold online: tell the shop at once (email + WhatsApp) to
+      // set it aside — the register may not see the web sale until its own
+      // FINA sync. Detached like the emails above.
+      if (needsStockVerification) {
+        const contactPhone =
+          (delivery.shippingSnapshot as { phone?: string } | undefined)?.phone ?? user.phone ?? null;
+        void alertLastUnitOrderPlaced({ ...order, user: { ...order.user, phone: contactPhone } }).catch((err: unknown) =>
+          logger.error({ err, orderId: order.id }, "Last-unit order alert failed"),
+        );
+      }
 
       void getAdminNotificationEmail()
         .then((adminNotificationEmail) => {

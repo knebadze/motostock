@@ -90,6 +90,18 @@ const DEFAULTS: Record<
     bodyEn: "<p>Hi {{customerName}},</p><p>While checking order #{{orderCode}} we found that this is no longer in stock: <strong>{{missingItems}}</strong>, so the order has been cancelled.</p><p>If you paid by card, you won't be charged — any held or paid amount will be returned to you in full.</p><p>We'll email you as soon as it's back in stock. We apologise for the inconvenience.</p>",
     bodyRu: "<p>Здравствуйте, {{customerName}}!</p><p>При проверке заказа №{{orderCode}} выяснилось, что этого товара больше нет в наличии: <strong>{{missingItems}}</strong>, поэтому заказ отменён.</p><p>Если вы оплатили картой, деньги не будут списаны — заблокированная или оплаченная сумма будет полностью возвращена.</p><p>Мы сообщим вам по электронной почте, как только товар снова появится. Приносим извинения за неудобства.</p>",
   },
+  // Admin address: a last-unit order was just placed — set the unit aside
+  // before it sells in the shop (orders/stock-verification.service.ts's
+  // alertLastUnitOrderPlaced) — vars orderCode, customerName, phone, total,
+  // items, delivery, ordersUrl.
+  LAST_UNIT_ORDER_ADMIN: {
+    subjectKa: "🛒 ბოლო ცალი გაიყიდა საიტზე — გადადეთ თაროდან ({{orderCode}})",
+    subjectEn: "🛒 Last unit sold online — set it aside ({{orderCode}})",
+    subjectRu: "🛒 Последняя единица продана на сайте — отложите её ({{orderCode}})",
+    bodyKa: "<p>საიტზე გაიყიდა მარაგის ბოლო ცალი: <strong>{{items}}</strong></p><p>გადადეთ თაროდან, რომ მაღაზიაში არ გაიყიდოს.</p><p>შეკვეთა #{{orderCode}} — {{delivery}}, {{total}} ₾</p><p>მომხმარებელი: {{customerName}} ({{phone}})</p><p>შემდეგ დაადასტურეთ ადმინ პანელში: <a href=\"{{ordersUrl}}\">{{ordersUrl}}</a></p>",
+    bodyEn: "<p>The last unit in stock was just sold online: <strong>{{items}}</strong></p><p>Set it aside so it isn't sold in the shop.</p><p>Order #{{orderCode}} — {{delivery}}, {{total}} GEL</p><p>Customer: {{customerName}} ({{phone}})</p><p>Then confirm it in the admin panel: <a href=\"{{ordersUrl}}\">{{ordersUrl}}</a></p>",
+    bodyRu: "<p>На сайте продана последняя единица товара: <strong>{{items}}</strong></p><p>Отложите её, чтобы её не продали в магазине.</p><p>Заказ №{{orderCode}} — {{delivery}}, {{total}} GEL</p><p>Клиент: {{customerName}} ({{phone}})</p><p>Затем подтвердите заказ в админ-панели: <a href=\"{{ordersUrl}}\">{{ordersUrl}}</a></p>",
+  },
   // Admin address: a last-unit order is past its verification deadline
   // (orders/stock-verification.service.ts) — vars orderCode, customerName,
   // phone, total, items, hours, ordersUrl.

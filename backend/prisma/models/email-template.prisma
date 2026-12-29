@@ -34,6 +34,8 @@ enum EmailTemplateKey {
   ORDER_OUT_OF_STOCK
   // Admin address: a last-unit order passed its verification deadline.
   STOCK_VERIFICATION_OVERDUE_ADMIN
+  // Admin address: a last-unit order just came in — set the unit aside.
+  LAST_UNIT_ORDER_ADMIN
 
   @@schema("dbo")
 }
